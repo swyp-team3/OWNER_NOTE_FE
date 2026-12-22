@@ -21,6 +21,8 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
+`expo-speech-recognition` is pinned to 58.0.2 on purpose (57 can fall back to online recognition on iOS). Do not let `expo install --fix` change it.
+
 Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
