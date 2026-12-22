@@ -49,7 +49,8 @@ function EstimateEditor({ deal }: { deal?: Deal }) {
 
   // 원문을 고치러 뒤로 갔다 와도 채운 칸이 남는다.
   useEffect(() => {
-    if (!deal && form !== initialForm) setDraftForm(form);
+    if (deal || form === initialForm) return;
+    setDraftForm(JSON.stringify(form) === JSON.stringify(emptyForm()) ? null : form);
   }, [deal, form, initialForm, setDraftForm]);
 
   const patch = (next: Partial<EstimateForm>) => setForm((prev) => ({ ...prev, ...next }));
