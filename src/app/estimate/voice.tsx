@@ -62,7 +62,7 @@ export default function VoiceEstimate() {
         <Text className="text-center text-sm text-slate-500">오류 코드: {errorCode}</Text>
       )}
       <Pressable
-        className={`min-h-[56px] justify-center self-center rounded-full px-8 py-4 ${phase === "listening" ? "bg-red-600" : "bg-blue-600"}`}
+        className={`min-h-[56px] justify-center self-center rounded-full px-8 py-4 active:scale-[0.97] ${phase === "listening" ? "bg-red-600 active:bg-red-700" : "bg-blue-600 active:bg-blue-700"}`}
         accessibilityRole="button"
         onPress={toggle}
       >
@@ -70,7 +70,7 @@ export default function VoiceEstimate() {
       </Pressable>
       {phase === "denied" && (
         <Pressable
-          className="min-h-[44px] justify-center self-center px-4"
+          className="min-h-[44px] justify-center self-center px-4 active:opacity-50"
           accessibilityRole="button"
           onPress={() => void Linking.openSettings()}
         >

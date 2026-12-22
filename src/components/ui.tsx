@@ -19,14 +19,14 @@ export function Screen({ title, back = true, children }: ScreenProps) {
       >
         {back ? (
           <Pressable
-            className="min-h-[44px] justify-center self-start pr-4"
+            className="min-h-[44px] justify-center self-start pr-4 active:opacity-50"
             accessibilityRole="button"
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           >
             <Text className="text-base font-semibold text-blue-700">뒤로</Text>
           </Pressable>
         ) : null}
-        <Text className="text-2xl font-bold text-slate-900" accessibilityRole="header">
+        <Text className="text-2xl font-bold tracking-tight text-slate-900" accessibilityRole="header">
           {title}
         </Text>
         {children}
@@ -38,10 +38,10 @@ export function Screen({ title, back = true, children }: ScreenProps) {
 type ButtonProps = { label: string; onPress: () => void; kind?: "primary" | "plain"; disabled?: boolean };
 
 export function Button({ label, onPress, kind = "primary", disabled = false }: ButtonProps) {
-  const box = kind === "primary" ? "bg-blue-600" : "border border-slate-300 bg-white";
+  const box = kind === "primary" ? "bg-blue-600 active:bg-blue-700" : "border border-slate-300 bg-white active:bg-slate-100";
   return (
     <Pressable
-      className={`min-h-[52px] items-center justify-center rounded-xl px-5 py-3 ${box} ${disabled ? "opacity-40" : ""}`}
+      className={`min-h-[52px] items-center justify-center rounded-xl px-5 py-3 active:scale-[0.97] ${box} ${disabled ? "opacity-40" : ""}`}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}

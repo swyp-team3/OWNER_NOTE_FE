@@ -15,7 +15,7 @@ export function VatPicker({ value, onChange, error }: VatPickerProps) {
           return (
             <Pressable
               key={mode}
-              className={`min-h-[48px] flex-1 items-center justify-center rounded-xl border px-2 ${checked ? "border-blue-600 bg-blue-50" : "border-slate-300 bg-white"}`}
+              className={`min-h-[48px] flex-1 items-center justify-center rounded-xl border px-2 active:scale-[0.97] ${checked ? "border-blue-600 bg-blue-50" : "border-slate-300 bg-white"}`}
               accessibilityRole="radio"
               accessibilityState={{ checked }}
               onPress={() => onChange(mode)}

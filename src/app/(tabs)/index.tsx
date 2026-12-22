@@ -14,13 +14,13 @@ export default function Home() {
   return (
     <Screen title="워크앤페이" back={false}>
       <Pressable
-        className="gap-1 rounded-xl bg-slate-100 p-5"
+        className="gap-1 rounded-xl bg-slate-100 p-5 active:bg-slate-200"
         accessibilityRole="button"
         accessibilityHint="받을 돈 목록을 엽니다"
         onPress={() => router.navigate("/ledger")}
       >
         <Text className="text-base text-slate-700">받을 돈</Text>
-        <Text className="text-3xl font-bold text-slate-900">{formatWon(receivableTotal(deals))}</Text>
+        <Text className="text-3xl font-bold tracking-tight text-slate-900">{formatWon(receivableTotal(deals))}</Text>
         <Text className="text-sm text-slate-600">
           {count > 0 ? `${count}건 · 눌러서 목록 보기` : "아직 받을 돈이 없어요."}
         </Text>

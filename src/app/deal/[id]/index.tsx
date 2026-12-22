@@ -57,7 +57,7 @@ export default function DealDetail() {
     <Screen title={deal.customerName || "고객 이름 없음"}>
       <View className="gap-1">
         <Text className="text-base text-slate-700">{deal.jobName || "작업 이름 없음"}</Text>
-        <Text className="text-3xl font-bold text-slate-900">{formatWon(total)}</Text>
+        <Text className="text-3xl font-bold tracking-tight text-slate-900">{formatWon(total)}</Text>
         <Text className="text-base text-slate-700">상태: {STATUS_LABEL[status]}</Text>
         {deal.workDate ? <Text className="text-sm text-slate-600">작업일 {deal.workDate}</Text> : null}
         {deal.address ? <Text className="text-sm text-slate-600">{deal.address}</Text> : null}
@@ -108,7 +108,7 @@ export default function DealDetail() {
                   </View>
                   {state !== "todo" && step !== "write" && (status !== "paid" || step === "pay") ? (
                     <Pressable
-                      className="min-h-[44px] min-w-[44px] justify-center px-2"
+                      className="min-h-[44px] min-w-[44px] justify-center px-2 active:opacity-50"
                       accessibilityRole="button"
                       accessibilityLabel={`${STEP_LABEL[step]} 되돌리기`}
                       onPress={() => setStep(deal.id, step, "todo")}

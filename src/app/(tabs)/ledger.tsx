@@ -18,7 +18,7 @@ export default function Ledger() {
 
   return (
     <Screen title="받을 돈" back={false}>
-      <Text className="text-3xl font-bold text-slate-900">{formatWon(receivableTotal(deals))}</Text>
+      <Text className="text-3xl font-bold tracking-tight text-slate-900">{formatWon(receivableTotal(deals))}</Text>
       {lastPaid ? (
         <View className="gap-3 rounded-xl bg-slate-100 p-4" accessibilityLiveRegion="polite">
           <Text className="text-base text-slate-900">
@@ -38,7 +38,7 @@ export default function Ledger() {
           return (
             <View key={deal.id} className="gap-3 rounded-xl border border-slate-200 p-4">
               <Pressable
-                className="min-h-[44px] gap-1"
+                className="min-h-[44px] gap-1 active:opacity-50"
                 accessibilityRole="button"
                 accessibilityHint="거래 상세를 엽니다"
                 onPress={() => router.push(`/deal/${deal.id}`)}

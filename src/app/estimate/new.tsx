@@ -20,7 +20,7 @@ export default function NewEstimate() {
         {METHODS.map(({ title, description, href }) => (
           <Pressable
             key={title}
-            className="min-h-[76px] justify-center gap-1 rounded-xl border border-slate-300 bg-white px-5 py-4 active:bg-slate-100"
+            className="min-h-[76px] justify-center gap-1 rounded-xl border border-slate-300 bg-white px-5 py-4 active:scale-[0.98] active:bg-slate-100"
             accessibilityRole="button"
             onPress={() => router.push(href)}
           >

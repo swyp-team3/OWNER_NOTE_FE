@@ -15,7 +15,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 export function DealRow({ deal }: { deal: Deal }) {
   return (
     <Pressable
-      className="min-h-[64px] flex-row items-center gap-3 border-b border-slate-200 py-3"
+      className="min-h-[64px] flex-row items-center gap-3 border-b border-slate-200 py-3 active:bg-slate-100"
       accessibilityRole="button"
       onPress={() => router.push(`/deal/${deal.id}`)}
     >
@@ -47,7 +47,7 @@ export default function Estimates() {
           return (
             <Pressable
               key={value}
-              className={`min-h-[44px] min-w-[44px] items-center justify-center rounded-full border px-4 ${selected ? "border-slate-900 bg-slate-900" : "border-slate-300 bg-white"}`}
+              className={`min-h-[44px] min-w-[44px] items-center justify-center rounded-full border px-4 active:scale-[0.97] ${selected ? "border-slate-900 bg-slate-900" : "border-slate-300 bg-white"}`}
               accessibilityRole="button"
               accessibilityState={{ selected }}
               onPress={() => setFilter(value)}

@@ -119,7 +119,7 @@ function EstimateEditor({ deal }: { deal?: Deal }) {
             <Text className="text-base font-semibold text-slate-900">품목 {index + 1}</Text>
             {form.lines.length > 1 && (
               <Pressable
-                className="min-h-[44px] min-w-[44px] items-center justify-center px-2"
+                className="min-h-[44px] min-w-[44px] items-center justify-center px-2 active:opacity-50"
                 accessibilityRole="button"
                 accessibilityLabel={`품목 ${index + 1} 삭제`}
                 onPress={() => setForm((prev) => ({ ...prev, lines: prev.lines.filter((_, i) => i !== index) }))}
