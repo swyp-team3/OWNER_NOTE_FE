@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "워크앤페이",
+    "slug": "workandpay",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.swyp.workandpay",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "견적을 말로 입력하기 위해 마이크·음성 인식을 씁니다",
+          "speechRecognitionPermission": "견적을 말로 입력하기 위해 마이크·음성 인식을 씁니다"
+        }
+      ],
+      "expo-notifications",
+      "expo-font"
+    ],
+    "scheme": "workandpay"
+  }
+}
