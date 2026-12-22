@@ -36,4 +36,4 @@ node --test src/features/estimate/*.test.mjs src/lib/*/*.test.mjs src/dev/*.test
 | `src/components` | 공통 화면 부품 |
 | `src/lib` | 금액·날짜 계산 |
 | `src/store` | 앱 안 임시 저장 |
-| `src/dev` | 개발용 테스트 거래(출시용 안드로이드 번들에는 들어가지 않음) |
+| `src/dev` | 개발용 테스트 거래(출시용 번들(안드로이드·아이폰)에는 들어가지 않음) |
