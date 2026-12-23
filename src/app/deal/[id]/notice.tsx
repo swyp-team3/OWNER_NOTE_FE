@@ -46,7 +46,7 @@ function Body({ deal }: { deal: Deal }) {
     <Screen
       title="입금 안내 보내기"
       left="back"
-      tab="list"
+      tab="settle"
       footer={
         <Pair>
           <Button

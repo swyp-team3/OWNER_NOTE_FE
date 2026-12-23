@@ -110,6 +110,16 @@ function PaymentBody({ deal, onClose, onDone }: { deal: Deal; onClose: () => voi
         </Text>
         <Text className="text-xl text-neutral-900">남은 금액 {formatWon(left)}</Text>
       </View>
+      <Pressable
+        className="min-h-[44px] justify-center self-start rounded-full border border-neutral-300 px-4 active:bg-neutral-100"
+        accessibilityRole="button"
+        onPress={() => {
+          setAmount(formatNumber(left));
+          setError("");
+        }}
+      >
+        <Text className="text-sm font-semibold text-neutral-800">전액 받음</Text>
+      </Pressable>
       <Field
         label="받은 금액"
         suffix="원"
