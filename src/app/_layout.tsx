@@ -9,8 +9,8 @@ if (Platform.OS !== "web") Appearance.setColorScheme("light");
 
 export default function RootLayout() {
   return (
-    <View className="flex-1 bg-neutral-300">
-      <View className="mx-auto w-full max-w-[430px] flex-1 bg-white">
+    <View className="flex-1 bg-neutral-200">
+      <View className="mx-auto w-full max-w-[768px] flex-1 bg-white">
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false }}>
           {["index", "list", "new/index", "settle", "settings/index"].map((name) => (

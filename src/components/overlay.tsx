@@ -26,9 +26,9 @@ export function Sheet({ open, onClose, title, text, children }: OverlayProps) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View className="mx-auto w-full max-w-[430px] flex-1 justify-end overflow-hidden bg-black/45">
+        <View className="flex-1 justify-end overflow-hidden bg-black/45">
           <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
-          <Animated.View style={{ transform: [{ translateY: y }], maxHeight: "92%" }}>
+          <Animated.View style={{ width: "100%", maxWidth: 768, alignSelf: "center", transform: [{ translateY: y }], maxHeight: "92%" }}>
             <ScrollView
               className="rounded-t-3xl bg-white"
               contentContainerClassName="gap-3 px-5 pt-3"
@@ -54,9 +54,9 @@ export function Sheet({ open, onClose, title, text, children }: OverlayProps) {
 export function Dialog({ open, onClose, title, text, children }: OverlayProps) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View className="mx-auto w-full max-w-[430px] flex-1 justify-center bg-black/45 px-8">
+      <View className="flex-1 justify-center bg-black/45 px-8">
         <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
-        <View className="gap-3 rounded-2xl bg-white p-5" accessibilityViewIsModal>
+        <View className="w-full max-w-[400px] gap-3 self-center rounded-2xl bg-white p-5" accessibilityViewIsModal>
           <Text className="text-lg font-bold text-neutral-900" accessibilityRole="header">
             {title}
           </Text>
