@@ -20,7 +20,7 @@ export default function DealDetail() {
   const { id, tell } = useLocalSearchParams<{ id: string; tell?: string }>();
   const deal = useDeal(id);
   const business = useApp((s) => s.business);
-  const { update, updateWithUndo, remove, say, patch, markSent } = useApp.getState();
+  const { update, updateWithUndo, say, patch, markSent } = useApp.getState();
   const finishWork = useFinishWork();
   const due = useDue();
   const menu = useOpen();
@@ -234,7 +234,7 @@ export default function DealDetail() {
           }}
         />
         <MenuItem
-          title="견적 삭제하기"
+          title="견적 취소하기"
           text="고객 링크에 “취소된 견적”으로 표시돼요"
           onPress={() => {
             menu.hide();
@@ -283,18 +283,16 @@ export default function DealDetail() {
           />
         </Pair>
       </Dialog>
-      <Dialog open={erase.open} onClose={erase.hide} title="견적을 삭제할까요?" text={`${deal.customerName} · ${deal.title}\n삭제하면 되돌릴 수 없어요.`}>
+      <Dialog open={erase.open} onClose={erase.hide} title="견적을 취소할까요?" text={`${deal.customerName} · ${deal.title}\n취소하면 되돌릴 수 없어요.`}>
         <Pair>
-          <Button label="취소" kind="plain" onPress={erase.hide} />
+          <Button label="닫기" kind="plain" onPress={erase.hide} />
           <Button
-            label="삭제"
+            label="견적 취소"
             onPress={() => {
               erase.hide();
-              // 보낸 견적은 고객 링크에 '취소된 견적'으로 보여야 해서 취소됨으로 남긴다(와이어프레임 9-b, 9-i).
-              if (stage === "draft") remove(deal.id);
-              else update(deal.id, () => ({ stage: "canceled", canceledAt: now() }));
-              say("견적을 삭제했어요");
-              router.dismissTo("/list");
+              // 지우지 않고 이 화면에 '취소된 거래'로 남긴다(와이어프레임 9-i, 팀 결정 12-23).
+              update(deal.id, () => ({ stage: "canceled", canceledAt: now() }));
+              say("견적을 취소했어요");
             }}
           />
         </Pair>

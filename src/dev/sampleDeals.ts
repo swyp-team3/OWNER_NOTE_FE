@@ -19,7 +19,6 @@ export function sampleDeals(now: Date = new Date()): Deal[] {
     workDate: null,
     workTime: null,
     lines: [{ name: title, quantity: 1, unitPrice: price }],
-    draftLines: null,
     vatMode: 'none',
     dueDate: null,
     note: '',

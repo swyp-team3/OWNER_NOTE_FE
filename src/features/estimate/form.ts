@@ -54,7 +54,7 @@ export function dealToForm(deal: Deal, copy = false): EstimateForm {
     title,
     workDate: copy ? null : workDate,
     workTime: copy ? null : workTime,
-    lines: (deal.draftLines ?? deal.lines).map((line) => ({ ...line })),
+    lines: deal.lines.map((line) => ({ ...line })),
     vatMode,
     dueDate: copy ? null : dueDate,
     note,

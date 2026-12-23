@@ -43,6 +43,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
   const editForm = useApp((s) => s.editForm);
   const saveForm = useApp((s) => s.saveForm);
   const patch = useApp((s) => s.patch);
+  const remove = useApp((s) => s.remove);
   const say = useApp((s) => s.say);
   const business = useApp((s) => s.business);
   const prices = useApp((s) => s.prices);
@@ -58,7 +59,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
 
   const errors = tried ? formErrors(form) : null;
   const amounts = formAmounts(form);
-  const dirty = form.dealId === null || JSON.stringify(form) !== first;
+  const dirty = !sent || JSON.stringify(form) !== first;
 
   usePreventRemove(dirty && !done, ({ data }) => setLeaving(() => () => navigation.dispatch(data.action)));
   // 막기를 푼 다음에 이동해야 저장하고 나갈 때 다시 묻지 않는다.
@@ -79,20 +80,13 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
       else router.replace(`/estimate/${id}/preview`);
     });
   };
-  const keep = () => {
-    setLeaving(null);
-    go(() => {
-      saveForm();
-      say("임시 저장했어요");
-      router.dismissTo("/list");
-    });
-  };
   const discard = () => {
     const move = leaving;
     setLeaving(null);
     go(() => {
-      patch({ form: null });
       move?.();
+      if (!sent && form.dealId) remove(form.dealId);
+      patch({ form: null });
     });
   };
 
@@ -101,7 +95,6 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
       title="견적서 작성"
       left="back"
       onLeft={() => (dirty ? setLeaving(() => () => router.dismissTo(sent ? `/deal/${form.dealId}` : "/new")) : go(() => (patch({ form: null }), router.back())))}
-      right={sent ? undefined : { label: "임시 저장", onPress: keep }}
       guard={dirty ? (move) => setLeaving(() => move) : undefined}
       tab={sent ? "list" : "new"}
       gray
@@ -266,9 +259,8 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
         open={leaving !== null}
         onClose={() => setLeaving(null)}
         title={sent ? "수정을 그만할까요?" : "작성을 그만할까요?"}
-        text={sent ? "지금 나가면 고친 내용이 사라져요." : "지금 나가면 작성한 내용이 사라져요.\n임시 저장하면 견적 목록에서 이어서 쓸 수 있어요."}
+        text={sent ? "지금 나가면 고친 내용이 사라져요." : "지금 나가면 작성한 내용이 사라져요."}
       >
-        {sent ? null : <Button label="임시 저장하고 나가기" onPress={keep} />}
         <Button label="저장하지 않고 나가기" kind="plain" onPress={discard} />
         <Button label="계속 쓰기" kind="soft" onPress={() => setLeaving(null)} />
       </Dialog>

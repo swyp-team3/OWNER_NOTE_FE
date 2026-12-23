@@ -1,7 +1,8 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
-import { Sheet } from "../../../components/overlay";
+import { Dialog, Sheet } from "../../../components/overlay";
 import { Button, Card, goBack, MakeSteps, NotFound, Pair, Screen, TextLink } from "../../../components/ui";
 import { BusinessFields, useBusinessForm } from "../../../features/deal/BusinessForm";
 import { QuotePaper } from "../../../features/deal/QuotePaper";
@@ -15,6 +16,16 @@ export default function Preview() {
   const business = useApp((s) => s.business);
   const signedIn = useApp((s) => s.signedIn);
   const markSent = useApp((s) => s.markSent);
+  const remove = useApp((s) => s.remove);
+  const navigation = useNavigation();
+  const draft = deal?.stage === "draft";
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  // 뒤로 나가면 보내지 않은 견적이 사라지므로 묻는다. 수정하기와 보내기는 화면을 바꾸는 이동이라 그대로 보낸다.
+  usePreventRemove(draft, ({ data }) => {
+    const move = () => navigation.dispatch(data.action);
+    if (["GO_BACK", "POP"].includes(data.action.type)) setLeaving(() => move);
+    else move();
+  });
   const [step, setStep] = useState<"join" | "business" | "send" | null>(null);
   // 로그인하고 돌아오면 이어서 보내기 창을 연다. 뒤로 돌아온 화면은 새로 만들어지지 않아 주소로 알아챈다.
   useEffect(() => {
@@ -24,7 +35,6 @@ export default function Preview() {
   }, [send, signedIn, business]);
   if (!deal) return <NotFound />;
 
-  const draft = deal.stage === "draft";
   const start = () => setStep(!signedIn ? "join" : !business ? "business" : "send");
   const close = () => setStep(null);
 
@@ -34,6 +44,7 @@ export default function Preview() {
       left="back"
       onLeft={() => (draft ? router.replace(`/estimate/edit?id=${deal.id}`) : goBack("/list"))}
       tab={draft ? "new" : "list"}
+      guard={draft ? (move) => setLeaving(() => move) : undefined}
       gray
       footer={
         draft ? (
@@ -79,6 +90,18 @@ export default function Preview() {
           router.replace(`/estimate/${deal.id}/sent`);
         }}
       />
+      <Dialog open={leaving !== null} onClose={() => setLeaving(null)} title="작성을 그만할까요?" text="아직 보내지 않은 견적이에요. 지금 나가면 작성한 내용이 사라져요.">
+        <Button
+          label="저장하지 않고 나가기"
+          kind="plain"
+          onPress={() => {
+            setLeaving(null);
+            leaving?.();
+            remove(deal.id);
+          }}
+        />
+        <Button label="계속 쓰기" kind="soft" onPress={() => setLeaving(null)} />
+      </Dialog>
     </Screen>
   );
 }

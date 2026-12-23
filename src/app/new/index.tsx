@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { Button, MicIcon, Screen } from "../../components/ui";
-import { useApp } from "../../store/useApp";
+import { MicIcon, Screen } from "../../components/ui";
 
 const WAYS = [
   { href: "/new/paste", title: "카톡·문자 붙여넣기", text: "고객이 보낸 문의 메시지를 그대로 붙여넣어요" },
@@ -11,21 +10,8 @@ const WAYS = [
 
 // 2-a 작성 방법 선택
 export default function NewEstimate() {
-  const form = useApp((s) => s.form);
-  const draft = useApp((s) => s.deals.find((d) => d.stage === "draft"));
-  const unfinished = form && !form.dealId && form.lines.length ? form : null;
-  const target = unfinished ?? draft;
   return (
     <Screen title="새 견적" left="close" onLeft={() => router.dismissTo("/")} tab="new">
-      {target ? (
-        <View className="flex-row items-center gap-3 rounded-2xl bg-neutral-100 p-4">
-          <View className="flex-1 gap-1">
-            <Text className="text-[13px] text-neutral-600">작성 중인 견적이 있어요</Text>
-            <Text className="text-[15px] font-semibold text-neutral-900">{[target.customerName, target.title].filter(Boolean).join(" · ") || "제목 없는 견적"}</Text>
-          </View>
-          <Button small kind="plain" label="이어서 쓰기" onPress={() => router.push(unfinished ? "/estimate/edit" : `/estimate/edit?id=${draft!.id}`)} />
-        </View>
-      ) : null}
       <Pressable
         className="items-center gap-3 rounded-2xl border border-neutral-300 px-5 py-7 active:scale-[0.98] active:bg-neutral-100"
         accessibilityRole="button"

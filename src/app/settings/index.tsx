@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 import { Dialog, useOpen } from "../../components/overlay";
-import { Badge, Button, Card, Check, Line, Pair, Screen } from "../../components/ui";
+import { Button, Card, Check, Line, Pair, Screen } from "../../components/ui";
 import { useCustomers } from "../../features/deal/useCustomers";
 import { VAT_LABEL } from "../../features/estimate/form";
 import { formatWon, isReceivable, remaining } from "../../lib/deal/deal";
@@ -53,14 +53,6 @@ export default function Settings() {
         <Line />
         <Toggle title="입금 예정일 알림" text="예정일 당일 · 지난 뒤 알려 드려요" on={alerts.due} onChange={(on) => patch({ alerts: { ...alerts, due: on } })} />
       </Group>
-      <Card>
-        <View className="flex-row items-center justify-between">
-          <Text className="text-base font-bold text-neutral-900">곧 나올 유료 기능</Text>
-          <Badge text="출시 예정" />
-        </View>
-        <Text className="text-[13px] text-neutral-600">거래 내역 내보내기, 증빙 발급 연동 등</Text>
-        <Button small kind="plain" label="미리 신청하기" onPress={() => router.push("/settings/soon")} />
-      </Card>
       <Card>
         <Item title="고객센터 · 문의" onPress={soon} />
         <Line />

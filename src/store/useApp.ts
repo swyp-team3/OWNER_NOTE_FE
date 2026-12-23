@@ -21,7 +21,6 @@ type Data = {
   form: EstimateForm | null; // 쓰고 있는 견적
   alerts: { viewed: boolean; due: boolean };
   readAt: string | null;
-  interests: string[];
 };
 
 type State = Data & {
@@ -54,7 +53,6 @@ export const INITIAL: Data = {
   form: null,
   alerts: { viewed: true, due: true },
   readAt: null,
-  interests: [],
 };
 
 const now = () => new Date().toISOString();
@@ -77,7 +75,7 @@ export const useApp = create<State>()(
         const { form, deals } = get();
         if (!form) throw new Error("저장할 견적이 없습니다");
         const { dealId, spokenAmount: _, lines, ...rest } = form;
-        const fields = { ...rest, customerName: rest.customerName.trim(), title: rest.title.trim(), lines: pricedLines(lines), draftLines: lines.some((l) => l.unitPrice === null) ? lines : null };
+        const fields = { ...rest, customerName: rest.customerName.trim(), title: rest.title.trim(), lines: pricedLines(lines) };
         const old = deals.find((d) => d.id === dealId);
         if (old) {
           const sent = old.stage !== "draft";
@@ -96,7 +94,8 @@ export const useApp = create<State>()(
           return old.id;
         }
         const today = todayInSeoul();
-        const no = nextQuoteNo(deals, today);
+        const kept = deals.filter((d) => d.stage !== "draft"); // 보내지 않고 닫은 견적은 이어 쓰지 않는다
+        const no = nextQuoteNo(kept, today);
         const id = `${Date.now().toString(36)}${deals.length}`;
         const deal: Deal = {
           ...fields,
@@ -120,7 +119,7 @@ export const useApp = create<State>()(
           revisedAt: null,
           previous: null,
         };
-        set({ deals: [deal, ...deals], form: null, heard: "" });
+        set({ deals: [deal, ...kept], form: null, heard: "" });
         return id;
       },
 

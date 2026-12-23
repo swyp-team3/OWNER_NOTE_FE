@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Badge, Button, Chips, Empty, Screen } from "../components/ui";
-import { openDeal, useDue } from "../features/deal/parts";
+import { useDue } from "../features/deal/parts";
 import { shortDate, stamp } from "../lib/deal/date";
 import { formatWon, paidTotal, quoteTotal, remaining, statusLabel, type Deal } from "../lib/deal/deal";
 import { useApp } from "../store/useApp";
@@ -10,9 +10,9 @@ import { useApp } from "../store/useApp";
 type Filter = "all" | "sent" | "viewed";
 const latest = (d: Deal) => [d.createdAt, d.sentAt, d.viewedAt, d.acceptedAt, d.doneAt, d.billedAt, d.canceledAt, d.revisedAt].filter(Boolean).sort().at(-1)!;
 
-// 22 견적 목록
+// 22 견적 목록. 임시 저장이 없어 보내지 않은 견적은 나오지 않는다(팀 결정 12-23).
 export default function List() {
-  const deals = useApp((s) => s.deals);
+  const deals = useApp((s) => s.deals).filter((d) => d.stage !== "draft");
   const due = useDue();
   const [filter, setFilter] = useState<Filter>("all");
   const [oldFirst, setOldFirst] = useState(false);
@@ -24,7 +24,6 @@ export default function List() {
   const items = [...pick[filter]].sort((a, b) => latest(b).localeCompare(latest(a)) * (oldFirst ? -1 : 1));
 
   const note = (d: Deal) => {
-    if (d.stage === "draft") return `${stamp(d.createdAt)} 저장`;
     if (d.stage === "sent") return d.viewedAt ? `${stamp(d.viewedAt)} 열람 (${d.viewCount}회)` : `${stamp(d.sentAt!)} 보냄`;
     if (d.stage === "canceled") return `${stamp(d.canceledAt!)} 취소`;
     if (d.stage === "billing") return `입금 예정 ${due(d).label}`;
@@ -59,7 +58,7 @@ export default function List() {
           key={deal.id}
           className="gap-1.5 rounded-2xl border border-neutral-300 p-4 active:bg-neutral-100"
           accessibilityRole="button"
-          onPress={() => openDeal(deal)}
+          onPress={() => router.push(`/deal/${deal.id}`)}
         >
           <View className="flex-row items-center justify-between gap-2 pb-1">
             <Badge dark={["confirmed", "working"].includes(deal.stage)} text={statusLabel(deal)} />

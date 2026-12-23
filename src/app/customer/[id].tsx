@@ -68,7 +68,7 @@ export default function CustomerView() {
 
   if (deal.stage === "canceled")
     return frame(
-      <Empty mark="!" title="취소된 견적이에요" text={`${from}에서 이 견적을 취소했어요.\n궁금한 점은 사장님께 문의해 주세요.`}>
+      <Empty mark="!" title="취소된 견적입니다" text={`${from}에서 이 견적을 취소했어요.\n궁금한 점은 사장님께 문의해 주세요.`}>
         <ContactButtons phone={business?.phone ?? ""} />
       </Empty>,
     );

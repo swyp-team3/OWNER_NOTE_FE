@@ -18,7 +18,7 @@ export function useCustomers(): Customer[] {
   const deals = useApp((s) => s.deals);
   return useMemo(() => {
     const map = new Map<string, Customer>();
-    for (const deal of [...deals].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+    for (const deal of deals.filter((d) => d.stage !== "draft").sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
       const key = customerKey(deal);
       if (!key) continue;
       const found = map.get(key);

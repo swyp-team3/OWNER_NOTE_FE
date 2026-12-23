@@ -22,7 +22,6 @@ export type Deal = {
   workDate: string | null; // YYYY-MM-DD
   workTime: string | null; // HH:MM
   lines: DealLine[];
-  draftLines: { name: string; quantity: number; unitPrice: number | null }[] | null; // 금액을 안 넣은 품목이 있는 임시 저장
   vatMode: VatMode;
   dueDate: string | null; // YYYY-MM-DD
   note: string;
