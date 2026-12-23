@@ -8,7 +8,7 @@ import { organize } from "../../features/estimate/organize";
 import { useVoiceInput, type VoicePhase } from "../../features/voice/useVoiceInput";
 import { parseQuoteText } from "../../lib/parse/parseQuoteText";
 
-const TYPE = "아래 칸을 눌러 직접 적거나, 키보드의 마이크로 말해 주세요.";
+const TYPE = "아래 칸을 누르고 키보드의 마이크로 말하거나, 직접 적어 주세요.";
 
 const MESSAGE: Record<VoicePhase, string> = {
   idle: "버튼을 누르고 말해 주세요",
@@ -18,9 +18,9 @@ const MESSAGE: Record<VoicePhase, string> = {
   done: "더 말하려면 버튼을 다시 눌러 주세요",
   noSpeech: "말소리를 듣지 못했어요. 다시 눌러 주세요",
   denied: "마이크 권한이 꺼져 있어요",
-  unsupported: `여기에서는 말하기 버튼을 쓸 수 없어요.\n${TYPE}`,
+  unsupported: `${Platform.OS === "web" ? "이 브라우저" : "이 폰"}에서는 말하기 버튼을 쓸 수 없어요.\n${TYPE}`,
   dictationOff: "아이폰 설정의 일반 > 키보드에서 받아쓰기를 켜고 다시 눌러 주세요",
-  modelDownloading: `한국어 음성 파일을 내려받고 있어요.\n${TYPE}`,
+  modelDownloading: `한국어 음성 파일을 내려받고 있어요. 처음 한 번만 받고, 와이파이가 좋아요.\n${TYPE}`,
   modelRequested: "한국어 음성 파일을 요청했어요. 다 받으면 다시 눌러 주세요",
   modelReady: "음성 파일을 받았어요. 버튼을 누르고 말해 주세요",
   modelFailed: "음성 파일을 받지 못했어요. 인터넷에 연결하고 다시 눌러 주세요",
