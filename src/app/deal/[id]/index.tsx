@@ -145,6 +145,7 @@ export default function DealDetail() {
           <Text className="text-2xl font-bold tracking-tight text-neutral-900">{stage === "paid" ? `${formatWon(received)} 받음` : formatWon(total)}</Text>
         )}
         {live ? <ContactButtons phone={deal.phone} /> : null}
+        {accepted && live && left > 0 ? <Button small kind="plain" label="+ 입금 기록" onPress={() => setPaying(deal)} /> : null}
       </Card>
 
       {stage === "sent" ? (

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { Dialog, useOpen } from "../../components/overlay";
-import { Badge, Button, Card, Empty, Heading, Line, NotFound, Pair, Row, Screen } from "../../components/ui";
+import { Badge, Button, Card, Empty, Heading, Line, NotFound, Pair, Row, Screen, TextLink } from "../../components/ui";
 import { ContactButtons } from "../../features/deal/parts";
 import { QuotePaper } from "../../features/deal/QuotePaper";
 import { accountText } from "../../features/estimate/form";
@@ -172,6 +172,7 @@ export default function CustomerView() {
           {account}
           {contact}
           <Text className="py-2 text-center text-[13px] text-neutral-600">워크앤페이로 만든 견적서</Text>
+          <TextLink label="나도 말로 견적서 만들기 ›" center onPress={() => say("고객이 누르면 앱 소개가 열릴 자리예요")} />
         </>,
         <>
           <Text className="text-center text-[13px] text-neutral-600">수락하면 {from}에 바로 알려져요</Text>
