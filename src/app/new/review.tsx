@@ -17,6 +17,7 @@ const LABEL: Record<TextKey, string> = { customerName: "고객", phone: "연락�
 export default function Review() {
   const form = useApp((s) => s.form);
   const heard = useApp((s) => s.heard);
+  const pasted = useApp((s) => s.pasted);
   const asked = useApp((s) => s.businessAsked);
   const editForm = useApp((s) => s.editForm);
   const [editing, setEditing] = useState<TextKey | null>(null);
@@ -48,7 +49,7 @@ export default function Review() {
       tab="new"
       footer={
         <Pair>
-          <Button label="다시 말하기" kind="plain" onPress={() => router.replace("/new/voice")} />
+          <Button label={pasted ? "다시 붙여넣기" : "다시 말하기"} kind="plain" onPress={() => router.replace(pasted ? "/new/paste" : "/new/voice")} />
           <Button label="견적서 만들기" onPress={() => router.replace(asked ? "/estimate/edit" : "/business?first=1")} />
         </Pair>
       }
@@ -57,10 +58,10 @@ export default function Review() {
       <Card soft>
         <Text className="text-[15px] font-bold text-neutral-900">자동으로 정리한 초안이에요</Text>
         <Text className="text-sm leading-6 text-neutral-700">
-          틀린 곳이 있으면 눌러서 고쳐 주세요. 말하지 않은 내용은 비워 두었어요. 지금은 AI를 연결하기 전이라 간단한 규칙으로 나눴어요.
+          틀린 곳이 있으면 눌러서 고쳐 주세요. {pasted ? "글에 없는" : "말하지 않은"} 내용은 비워 두었어요. 지금은 AI를 연결하기 전이라 간단한 규칙으로 나눴어요.
         </Text>
         <Pressable className="min-h-[36px] justify-center self-start active:opacity-50" accessibilityRole="button" onPress={words.show}>
-          <Text className="text-sm font-bold text-neutral-900">말한 내용 보기 ›</Text>
+          <Text className="text-sm font-bold text-neutral-900">{pasted ? "붙여넣은 글 보기 ›" : "말한 내용 보기 ›"}</Text>
         </Pressable>
       </Card>
       {field("customerName")}
@@ -85,7 +86,7 @@ export default function Review() {
         {sum ? (
           <>
             <Line />
-            <Row label="말한 금액 합계" value={formatWon(sum)} />
+            <Row label={pasted ? "적힌 금액 합계" : "말한 금액 합계"} value={formatWon(sum)} />
           </>
         ) : null}
       </Card>
@@ -106,7 +107,7 @@ export default function Review() {
           }}
         />
       </Sheet>
-      <Sheet open={words.open} onClose={words.hide} title="말한 내용">
+      <Sheet open={words.open} onClose={words.hide} title={pasted ? "붙여넣은 글" : "말한 내용"}>
         <Card soft>
           <Text className="text-base leading-7 text-neutral-900">{heard}</Text>
         </Card>
@@ -140,16 +141,17 @@ export default function Review() {
 }
 
 function Slot({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
+  const empty = useApp((s) => s.pasted) ? "글에 없어요" : "말하지 않았어요";
   return (
     <Pressable
       className={`min-h-[68px] flex-row items-center justify-between gap-3 rounded-2xl border px-4 py-3 active:bg-neutral-100 ${value ? "border-neutral-300" : "border-dashed border-neutral-400"}`}
       accessibilityRole="button"
-      accessibilityLabel={`${label} ${value || "말하지 않았어요"} ${value ? "수정" : "입력"}`}
+      accessibilityLabel={`${label} ${value || empty} ${value ? "수정" : "입력"}`}
       onPress={onPress}
     >
       <View className="flex-1 gap-0.5">
         <Text className="text-[13px] text-neutral-600">{label}</Text>
-        <Text className={`text-base ${value ? "font-semibold text-neutral-900" : "text-neutral-600"}`}>{value || "말하지 않았어요"}</Text>
+        <Text className={`text-base ${value ? "font-semibold text-neutral-900" : "text-neutral-600"}`}>{value || empty}</Text>
       </View>
       <Text className="text-sm text-neutral-700">{value ? "수정" : "입력"}</Text>
     </Pressable>

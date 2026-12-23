@@ -30,7 +30,7 @@ export default function Paste() {
             label="견적 항목으로 정리"
             disabled={!text.trim()}
             onPress={() => {
-              if (organize(text)) router.replace("/new/review");
+              if (organize(text, true)) router.replace("/new/review");
               else setError("견적에 넣을 내용을 찾지 못했어요. 직접 입력으로 써 주세요.");
             }}
           />

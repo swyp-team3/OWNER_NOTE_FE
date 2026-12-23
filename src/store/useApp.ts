@@ -18,6 +18,7 @@ type Data = {
   vatDefault: VatMode;
   prices: Price[];
   heard: string; // 말하거나 붙여넣은 글
+  pasted: boolean; // heard가 붙여넣은 글인지
   form: EstimateForm | null; // 쓰고 있는 견적
   alerts: { viewed: boolean; due: boolean };
   readAt: string | null;
@@ -51,6 +52,7 @@ export const INITIAL: Data = {
   vatDefault: "separate",
   prices: [],
   heard: "",
+  pasted: false,
   form: null,
   alerts: { viewed: true, due: true },
   readAt: null,
