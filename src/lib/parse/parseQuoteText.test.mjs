@@ -95,3 +95,10 @@ test('날짜 바로 뒤의 금액', () => {
   assert.equal(r.workDate, '2026-12-28');
   assert.equal(r.amount, 200_000);
 });
+
+test('시각 바로 뒤 에어컨의 에를 조사로 떼지 않는다', () => {
+  const q = parseQuoteText('김민수 고객님, 내일 오후 2시 에어컨 두 대 청소, 16만 원', '2026-12-23');
+  assert.equal(q.title, '에어컨 청소 2대');
+  assert.equal(q.workTime, '14:00');
+  assert.equal(parseQuoteText('내일 두 시에 에어컨 청소', '2026-12-23').title, '에어컨 청소');
+});

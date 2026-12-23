@@ -76,7 +76,7 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     take(/(글피|모레|내일|오늘)/, (m) => addDays(today, { 오늘: 0, 내일: 1, 모레: 2, 글피: 3 }[m[1] as '오늘']));
 
   const workTime = take(
-    new RegExp(`(오전|오후|아침|점심|저녁|밤|새벽)?\\s*(${COUNT})\\s*시(?!간|공|작|설)\\s*(?:(반)|(\\d{1,2})\\s*분)?\\s*(?:쯤|경|정도)?(?:에)?`),
+    new RegExp(`(오전|오후|아침|점심|저녁|밤|새벽)?\\s*(${COUNT})\\s*시(?!간|공|작|설)\\s*(?:(반)|(\\d{1,2})\\s*분)?\\s*(?:쯤|경|정도)?(?:에(?![가-힣]))?`),
     (m) => {
       let hour = count(m[2]);
       if (hour > 24) return null;
