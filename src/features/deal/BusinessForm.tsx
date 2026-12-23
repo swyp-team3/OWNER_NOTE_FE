@@ -50,7 +50,7 @@ export function BusinessFields({ form, numberHint }: { form: ReturnType<typeof u
         <Text className="text-base font-bold text-neutral-900">입금 계좌</Text>
         <PickField value={info.bank} placeholder="은행 선택" action="›" onPress={bank.show} />
         {errors.bank ? <Text className="text-[13px] font-semibold text-neutral-900">{errors.bank}</Text> : null}
-        <Field placeholder="계좌번호" keyboardType="numbers-and-punctuation" value={info.account} error={errors.account} onChangeText={set("account")} />
+        <Field placeholder="계좌번호" keyboardType="numbers-and-punctuation" value={info.account} error={errors.account} onChangeText={(v) => set("account")(v.replace(/[^\d-]/g, ""))} />
         <Field placeholder="예금주" value={info.holder} error={errors.holder} onChangeText={set("holder")} />
       </View>
       <Field

@@ -30,8 +30,8 @@ export default function Settings() {
       >
         <View className="h-12 w-12 rounded-full bg-neutral-200" />
         <View className="flex-1 gap-0.5">
-          <Text className="text-base font-bold text-neutral-900">{business?.name ?? (signedIn ? "상호를 넣어 주세요" : "로그인해 주세요")}</Text>
-          <Text className="text-[13px] text-neutral-600">{[business?.phone, signedIn && `${signedIn} 로그인`].filter(Boolean).join(" · ") || "견적을 보내려면 로그인이 필요해요"}</Text>
+          <Text className="text-base font-bold text-neutral-900">{signedIn ? (business?.name ?? "상호를 넣어 주세요") : "로그인해 주세요"}</Text>
+          <Text className="text-[13px] text-neutral-600">{signedIn ? [business?.phone, `${signedIn} 로그인`].filter(Boolean).join(" · ") : "견적을 보내려면 로그인이 필요해요"}</Text>
         </View>
         <Text className="text-xl text-neutral-500">›</Text>
       </Pressable>
