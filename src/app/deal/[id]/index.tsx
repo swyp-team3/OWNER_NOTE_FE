@@ -82,7 +82,7 @@ export default function DealDetail() {
     },
     {
       label: "청구",
-      note: deal.billedAt ? `${stamp(deal.billedAt)} 청구서 보냄` : "금액이 바뀌면 청구서로 알려요",
+      note: deal.billedAt ? `${stamp(deal.billedAt)} 청구서 보냄` : stage === "paid" ? "청구서 없이 완료" : "금액이 바뀌면 청구서로 알려요",
       action: <Button small label="청구서 쓰기" onPress={() => router.push(`/deal/${deal.id}/bill`)} />,
     },
     {
@@ -278,8 +278,8 @@ export default function DealDetail() {
       <Dialog
         open={warn.open}
         onClose={warn.hide}
-        title="수정하면 고객 수락이 취소돼요"
-        text={`${deal.customerName} 님이 수락한 견적이에요. 수정하면 고객에게 다시 보내고 수락을 받아야 해요.`}
+        title={deal.acceptedBy === "owner" ? "수정하면 견적 확정이 취소돼요" : "수정하면 고객 수락이 취소돼요"}
+        text={`${deal.acceptedBy === "owner" ? "" : `${deal.customerName} 님이 `}${deal.acceptedAt ? `${stamp(deal.acceptedAt)}에 ` : ""}${deal.acceptedBy === "owner" ? "직접 확정한" : "수락한"} 견적이에요. 수정하면 고객에게 다시 보내고 수락을 받아야 해요.`}
       >
         <View className="rounded-xl bg-neutral-100 p-3">
           <Text className="text-sm leading-5 text-neutral-800">작업 후 금액만 바뀌었다면 청구서로 추가·차감하는 것이 더 간편해요.</Text>

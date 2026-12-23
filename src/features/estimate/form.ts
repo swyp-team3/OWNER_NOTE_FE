@@ -43,6 +43,23 @@ export function parsedToForm(parsed: ParsedQuote, vatMode: VatMode): EstimateFor
   return { ...emptyForm(vatMode), customerName, phone, address, title, workDate, workTime, lines, dueDate: workDate, spokenAmount: parsed.amount };
 }
 
+export type GivenCustomer = Pick<EstimateForm, 'customerName' | 'phone' | 'address' | 'customerType'>;
+/** 고객을 정해 두고 쓰는 견적이면 글에 없는 고객 칸을 채운다. 글에 다른 이름이 있으면 글을 따른다. */
+export function fillCustomer(form: EstimateForm, given: GivenCustomer | null): EstimateForm {
+  if (!given || (form.customerName && form.customerName !== given.customerName)) return form;
+  return { ...form, ...given, phone: form.phone || given.phone, address: form.address || given.address };
+}
+
+const plain = (name: string) => name.replace(/\s/g, '');
+/** 이름이 같은 저장된 단가 (띄어쓰기는 무시) */
+export const savedPriceOf = <T extends { name: string }>(name: string, prices: readonly T[]) => prices.find((p) => plain(p.name) === plain(name));
+
+/** 금액을 말하지 않은 품목에 저장된 단가를 넣는다. '10만~15만 원'처럼 금액을 말했는데 못 정한 글이면 비워 둔다. */
+export function fillSavedPrices(form: EstimateForm, prices: readonly { name: string; unitPrice: number }[], text: string): EstimateForm {
+  if (form.spokenAmount !== null || /\d\s*원|[\d일이삼사오육칠팔구십백천]\s*만/.test(text)) return form;
+  return { ...form, lines: form.lines.map((line) => ({ ...line, unitPrice: line.unitPrice ?? savedPriceOf(line.name, prices)?.unitPrice ?? null })) };
+}
+
 export function dealToForm(deal: Deal, copy = false): EstimateForm {
   const { customerName, phone, customerType, address, title, workDate, workTime, vatMode, dueDate, note } = deal;
   return {

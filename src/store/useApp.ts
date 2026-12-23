@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { emptyForm, pricedLines, type BusinessInfo, type EstimateForm } from "../features/estimate/form";
+import { emptyForm, pricedLines, type BusinessInfo, type EstimateForm, type GivenCustomer } from "../features/estimate/form";
 import { nextQuoteNo, quoteTotal, settledStage, type Adjustment, type Deal, type Payment, type SendVia } from "../lib/deal/deal";
 import type { VatMode } from "../lib/quote/calculateQuote";
 import { todayInSeoul } from "../lib/receivable/receivable";
@@ -20,6 +20,7 @@ type Data = {
   heard: string; // 말하거나 붙여넣은 글
   pasted: boolean; // heard가 붙여넣은 글인지
   form: EstimateForm | null; // 쓰고 있는 견적
+  given: GivenCustomer | null; // 고객 상세에서 정해 둔 고객
   alerts: { viewed: boolean; due: boolean };
   readAt: string | null;
 };
@@ -54,6 +55,7 @@ export const INITIAL: Data = {
   heard: "",
   pasted: false,
   form: null,
+  given: null,
   alerts: { viewed: true, due: true },
   readAt: null,
 };
@@ -127,7 +129,7 @@ export const useApp = create<State>()(
           revisedAt: null,
           previous: null,
         };
-        set({ deals: [deal, ...kept], form: null, heard: "" });
+        set({ deals: [deal, ...kept], form: null, given: null, heard: "" });
         return id;
       },
 

@@ -60,7 +60,10 @@ export default function Home() {
             className="min-h-[60px] flex-row items-center justify-center gap-3 rounded-3xl bg-neutral-900 active:scale-[0.98] active:bg-neutral-700"
             accessibilityRole="button"
             accessibilityLabel="말로 견적"
-            onPress={() => router.push("/new/voice")}
+            onPress={() => {
+              useApp.setState({ given: null });
+              router.push("/new/voice");
+            }}
           >
             <MicIcon size={24} />
             <Text className="text-xl font-bold text-white">말로 견적</Text>

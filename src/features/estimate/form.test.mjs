@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseQuoteText } from '../../lib/parse/parseQuoteText.ts';
-import { businessErrors, emptyForm, formAmounts, formErrors, formatPhone, parsedToForm, readWon, retitle } from './form.ts';
+import { businessErrors, emptyForm, formAmounts, formErrors, fillCustomer, fillSavedPrices, formatPhone, parsedToForm, readWon, retitle } from './form.ts';
 
 test('말한 글이 견적 칸에 들어가고, 부가세 별도면 최종 금액이 달라진다', () => {
   const parsed = parseQuoteText('내일 오후 두 시에 김민수 고객님 댁 에어컨 두 대 청소 십육만 원', '2026-12-21');
@@ -11,6 +11,22 @@ test('말한 글이 견적 칸에 들어가고, 부가세 별도면 최종 금�
   assert.equal(form.spokenAmount, 160_000);
   assert.equal(formAmounts(form).total, 176_000);
   assert.equal(formErrors(form), null);
+});
+
+test('금액을 말하지 않은 품목에만 저장된 단가를 넣는다', () => {
+  const make = (text) => fillSavedPrices(parsedToForm(parseQuoteText(text, '2026-12-21'), 'separate'), [{ name: '에어컨청소', unitPrice: 80_000 }], text);
+  assert.deepEqual(make('김민수 고객님 댁 에어컨 청소 두 대').lines, [{ name: '에어컨 청소', quantity: 2, unitPrice: 80_000 }]);
+  assert.equal(formAmounts(make('김민수 고객님 댁 에어컨 청소 두 대 십만 원')).supply, 100_000);
+  assert.equal(make('에어컨 청소 두 대 10만~15만원').lines[0].unitPrice, null);
+  assert.equal(make('보일러 점검 한 대').lines[0].unitPrice, null);
+});
+
+test('정해 둔 고객은 글에 없는 칸만 채우고, 다른 이름을 말하면 글을 따른다', () => {
+  const given = { customerName: '김민수', phone: '010-9876-5432', address: '강남', customerType: 'business' };
+  const make = (values) => fillCustomer({ ...emptyForm('none'), ...values }, given);
+  assert.deepEqual([make({}).customerName, make({}).phone, make({}).customerType], ['김민수', '010-9876-5432', 'business']);
+  assert.equal(make({ customerName: '김민수', address: '송파' }).address, '송파');
+  assert.equal(make({ customerName: '박지영' }).phone, '');
 });
 
 test('빠진 칸을 알려 준다', () => {

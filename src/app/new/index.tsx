@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { MicIcon, Screen } from "../../components/ui";
+import { Button, Card, MicIcon, Screen } from "../../components/ui";
+import { useApp } from "../../store/useApp";
 
 const WAYS = [
   { href: "/new/paste", title: "카톡·문자 붙여넣기", text: "고객이 보낸 문의 메시지를 그대로 붙여넣어요" },
@@ -10,8 +11,17 @@ const WAYS = [
 
 // 2-a 작성 방법 선택
 export default function NewEstimate() {
+  const given = useApp((s) => s.given);
   return (
     <Screen title="새 견적" left="close" onLeft={() => router.dismissTo("/")} tab="new">
+      {given ? (
+        <Card soft>
+          <View className="flex-row items-center gap-3">
+            <Text className="flex-1 text-[15px] font-semibold text-neutral-900">{given.customerName} 님 견적을 써요</Text>
+            <Button small kind="plain" label="고객 빼기" onPress={() => useApp.setState({ given: null })} />
+          </View>
+        </Card>
+      ) : null}
       <Pressable
         className="items-center gap-3 rounded-2xl border border-neutral-300 px-5 py-7 active:scale-[0.98] active:bg-neutral-100"
         accessibilityRole="button"

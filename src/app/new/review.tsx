@@ -3,9 +3,9 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { DateSheet } from "../../components/calendar";
 import { Dialog, Sheet, useOpen } from "../../components/overlay";
-import { Button, Card, Field, Line, MakeSteps, Pair, Row, Screen } from "../../components/ui";
+import { Badge, Button, Card, Field, Line, MakeSteps, Pair, Row, Screen } from "../../components/ui";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
-import { formatPhone } from "../../features/estimate/form";
+import { formatPhone, savedPriceOf } from "../../features/estimate/form";
 import { workLabel } from "../../lib/deal/date";
 import { formatWon } from "../../lib/deal/deal";
 import { useApp } from "../../store/useApp";
@@ -19,6 +19,7 @@ export default function Review() {
   const heard = useApp((s) => s.heard);
   const pasted = useApp((s) => s.pasted);
   const asked = useApp((s) => s.businessAsked);
+  const prices = useApp((s) => s.prices);
   const editForm = useApp((s) => s.editForm);
   const [editing, setEditing] = useState<TextKey | null>(null);
   const [value, setValue] = useState("");
@@ -77,6 +78,9 @@ export default function Review() {
               <Text className="text-[13px] text-neutral-600">
                 {line.quantity} × {line.unitPrice === null ? "금액 없음" : formatWon(line.unitPrice)}
               </Text>
+              {form.spokenAmount === null && line.unitPrice !== null && savedPriceOf(line.name, prices)?.unitPrice === line.unitPrice ? (
+                <Badge text={`저장된 단가 ${formatWon(line.unitPrice)} 적용`} />
+              ) : null}
             </View>
             <Text className="text-base font-bold text-neutral-900">{line.unitPrice === null ? "입력" : formatWon(line.quantity * line.unitPrice)}</Text>
             <Text className="text-sm text-neutral-700">수정</Text>
@@ -86,7 +90,7 @@ export default function Review() {
         {sum ? (
           <>
             <Line />
-            <Row label={pasted ? "적힌 금액 합계" : "말한 금액 합계"} value={formatWon(sum)} />
+            <Row label={form.spokenAmount === null ? "금액 합계" : pasted ? "적힌 금액 합계" : "말한 금액 합계"} value={formatWon(sum)} />
           </>
         ) : null}
       </Card>

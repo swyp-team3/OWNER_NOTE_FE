@@ -15,7 +15,7 @@ import { TYPE } from "../customers";
 export default function CustomerDetail() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const customer = useCustomers().find((c) => c.key === key);
-  const newForm = useApp((s) => s.newForm);
+  const patch = useApp((s) => s.patch);
   const edit = useOpen();
   if (!customer)
     return (
@@ -36,7 +36,7 @@ export default function CustomerDetail() {
         <Button
           label="이 고객으로 견적 쓰기"
           onPress={() => {
-            newForm({ customerName: name, phone, address, customerType });
+            patch({ form: null, given: { customerName: name, phone, address, customerType } });
             router.dismissTo("/new");
           }}
         />

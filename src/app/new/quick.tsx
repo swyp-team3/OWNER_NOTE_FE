@@ -17,10 +17,7 @@ export default function Quick() {
   const newForm = useApp((s) => s.newForm);
   const customers = useCustomers();
   // 고객 상세의 '이 고객으로 견적 쓰기'에서 넘어온 고객
-  const [given] = useState(() => {
-    const { form } = useApp.getState();
-    return form && !form.dealId && !form.lines.length && form.customerName ? form : null;
-  });
+  const [given] = useState(() => useApp.getState().given);
   const [name, setName] = useState(given?.customerName ?? "");
   const [picked, setPicked] = useState<Picked | null>(given);
   const [title, setTitle] = useState("");

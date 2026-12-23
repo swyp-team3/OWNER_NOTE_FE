@@ -94,7 +94,7 @@ export default function CustomerView() {
         {partial ? (
           <Card>
             <Heading>{`${deal.customerName} 님 · ${deal.title}`}</Heading>
-            <Row label="청구 금액 (부가세 포함)" value={formatWon(left + paidTotal(deal))} />
+            <Row label={deal.vatMode === "none" ? "청구 금액" : "청구 금액 (부가세 포함)"} value={formatWon(left + paidTotal(deal))} />
             {deal.payments.map((p, i) => (
               <Row key={i} label={`받은 돈 · ${shortDate(p.date)} ${p.deposit ? "계약금" : "입금"}`} value={`− ${formatWon(p.amount)}`} />
             ))}
@@ -118,9 +118,9 @@ export default function CustomerView() {
           <View className="h-20 w-20 items-center justify-center rounded-full bg-neutral-900">
             <Text className="text-3xl text-white">✓</Text>
           </View>
-          <Text className="text-xl font-bold text-neutral-900">견적을 수락했어요</Text>
+          <Text className="text-xl font-bold text-neutral-900">{deal.acceptedBy === "owner" ? "견적이 확정됐어요" : "견적을 수락했어요"}</Text>
           <Text className="text-sm text-neutral-600">
-            {stamp(deal.acceptedAt)} · {from}에 알렸어요
+            {stamp(deal.acceptedAt)} · {deal.acceptedBy === "owner" ? `${from}에서 확정했어요` : `${from}에 알렸어요`}
           </Text>
         </View>
         <Card>

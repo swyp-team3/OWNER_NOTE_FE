@@ -47,6 +47,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
   const say = useApp((s) => s.say);
   const business = useApp((s) => s.business);
   const prices = useApp((s) => s.prices);
+  const savePrice = useApp((s) => s.savePrice);
   const [first] = useState(() => JSON.stringify(form));
   const [item, setItem] = useState<ItemTarget>(null);
   const [tried, setTried] = useState(false);
@@ -230,6 +231,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
             accessibilityRole="button"
             onPress={() => {
               editForm({ lines: [...form.lines, { name: p.name, quantity: 1, unitPrice: p.unitPrice }] });
+              savePrice(p.name, p.unitPrice); // 최근 사용 날짜를 오늘로
               priceList.hide();
             }}
           >
