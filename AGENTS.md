@@ -15,7 +15,6 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
 npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
@@ -23,7 +22,7 @@ npx expo install --fix      # fix incompatible package versions
 
 `expo-speech-recognition` is pinned to 58.0.2 on purpose (57 can fall back to online recognition on iOS). Do not let `expo install --fix` change it.
 
-Run lint and typecheck before declaring any task done.
+Run typecheck and tests before declaring any task done.
 
 ## Navigation & Routing
 
@@ -41,3 +40,16 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Project rules (워크앤페이)
+
+- 화면은 피그마 와이어프레임을 그대로 따른다. 화면 번호는 와이어프레임 번호를 쓰고 파일 위 주석에 적는다. 새 화면 번호를 만들지 않는다.
+- 공통 부품은 `src/components`에 있는 것부터 쓴다. 두 화면 이상이 쓰면 `components`, 거래·견적에 관한 것이면 `features`에 둔다.
+- 서버 주소, 요청·응답 형식, 인증 방식은 백엔드 명세를 따른다. 명세에 없는 API를 만들어 쓰지 않는다. `src/lib`와 `src/store`의 타입과 계산은 임시다.
+- API 키 같은 비밀 값을 앱에 넣지 않는다. `EXPO_PUBLIC_`으로 시작하는 값은 앱을 뜯으면 보인다. AI 호출은 서버에서 한다.
+- 예시 거래(`src/dev`)는 개발할 때와 시험용 웹에만 넣는다. 출시 화면에 가짜 거래나 링크를 넣지 않는다.
+- 금액·날짜·글 나누기 규칙을 바꾸면 같은 폴더의 `*.test.mjs`에 시험을 붙인다.
+- 누르는 곳은 44 이상, 글자는 12 이상, 버튼과 아이콘에는 화면 읽기 이름을 넣는다.
+- 끝내기 전에 타입 검사와 시험(README '검사')을 돌린다. 화면으로 보지 않았으면 "실행 전"이라고 알린다.
+- 파일 삭제, 패키지 추가, 배포·빌드 제출은 먼저 사람에게 확인받는다.
+- 커밋과 PR 제목은 `<type>: <한국어 제목>`으로 쓴다. `.env`는 올리지 않는다.
