@@ -8,7 +8,7 @@ import { useFinishWork } from "../../../features/deal/useFinishWork";
 import { dealToForm } from "../../../features/estimate/form";
 import { SendSheet } from "../../../features/send/SendSheet";
 import { shortDate, stamp, workLabel } from "../../../lib/deal/date";
-import { formatWon, paidTotal, quoteTotal, remaining, statusLabel, type Deal } from "../../../lib/deal/deal";
+import { depositTotal, formatWon, paidTotal, quoteTotal, remaining, statusLabel, type Deal } from "../../../lib/deal/deal";
 import { useApp, useDeal } from "../../../store/useApp";
 
 const VIA = { kakao: "카카오톡", sms: "문자" };
@@ -42,6 +42,7 @@ export default function DealDetail() {
   const total = quoteTotal(deal);
   const left = remaining(deal);
   const received = paidTotal(deal);
+  const deposit = depositTotal(deal);
   const accepted = !["draft", "sent", "canceled"].includes(stage);
   const live = !["paid", "canceled"].includes(stage);
   const edit = () => {
@@ -90,7 +91,7 @@ export default function DealDetail() {
         stage === "paid"
           ? deal.payments.map((p) => `${shortDate(p.date)} ${p.method} ${formatWon(p.amount)}`).join("\n")
           : received
-            ? `${deal.payments[0].deposit ? "계약금" : "받은 돈"} ${formatWon(received)} · 남은 금액 ${formatWon(left)}`
+            ? `${deposit === received ? "계약금" : "받은 돈"} ${formatWon(received)} · 남은 금액 ${formatWon(left)}`
             : deal.dueDate
               ? `입금 예정일 ${shortDate(deal.dueDate)}`
               : "입금 예정일 미정",
@@ -116,7 +117,7 @@ export default function DealDetail() {
         <View className="flex-row items-center justify-between gap-2">
           <View className="flex-row gap-1.5">
             <Badge dark={stage !== "sent"} text={accepted && stage === "confirmed" ? "수락" : statusLabel(deal)} />
-            {received && live ? <Badge text={deal.payments[0].deposit ? "계약금 받음" : "일부 받음"} /> : null}
+            {received && live ? <Badge text={deposit === received ? "계약금 받음" : "일부 받음"} /> : null}
           </View>
           <Text className="text-[13px] text-neutral-600">{deal.no}</Text>
         </View>
@@ -125,12 +126,18 @@ export default function DealDetail() {
           {[`${deal.customerName} 님`, deal.workDate && `작업 ${workLabel(deal.workDate, deal.workTime)}`].filter(Boolean).join(" · ")}
           {deal.phone ? `\n${deal.phone}` : ""}
         </Text>
-        {received && live ? (
+        {live && left !== total ? (
           <>
             <Line />
             <Row label="견적 금액" value={formatWon(total)} />
+            {deal.added.map((a, i) => (
+              <Row key={`a${i}`} label={`추가 · ${a.name}`} value={`+ ${formatWon(a.amount)}`} />
+            ))}
+            {deal.deducted.map((a, i) => (
+              <Row key={`d${i}`} label={`차감 · ${a.name}`} value={`− ${formatWon(a.amount)}`} />
+            ))}
             {deal.payments.map((p, i) => (
-              <Row key={i} label={`받은 돈 · ${shortDate(p.date)}${p.deposit ? " 계약금" : ""}`} value={formatWon(p.amount)} />
+              <Row key={i} label={`받은 돈 · ${shortDate(p.date)}${p.deposit ? " 계약금" : ""}`} value={`− ${formatWon(p.amount)}`} />
             ))}
             <Row strong label="남은 금액" value={formatWon(left)} />
           </>
@@ -184,10 +191,14 @@ export default function DealDetail() {
         })}
       </Card>
 
-      {received && live && deal.payments[0].deposit ? (
+      {deposit && live ? (
         <View className="rounded-2xl bg-neutral-900 p-4">
-          <Text className="text-[15px] text-white">계약금 {formatWon(received)}이 있어요</Text>
+          <Text className="text-[15px] text-white">계약금 {formatWon(deposit)}이 있어요</Text>
         </View>
+      ) : null}
+
+      {stage === "billing" && deal.billedAt ? (
+        <Button label="청구서 고치기 · 다시 보내기" kind="plain" onPress={() => router.push(`/deal/${deal.id}/bill`)} />
       ) : null}
 
       {stage === "canceled" ? (

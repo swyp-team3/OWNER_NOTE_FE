@@ -131,6 +131,10 @@ export default function CustomerView() {
         <Card>
           <Heading>결제 안내</Heading>
           <Row label="결제 금액" value={formatWon(total)} />
+          {deal.payments.map((p, i) => (
+            <Row key={i} label={`받은 돈 · ${shortDate(p.date)} ${p.deposit ? "계약금" : "입금"}`} value={`− ${formatWon(p.amount)}`} />
+          ))}
+          {deal.payments.length ? <Row strong label="남은 금액" value={formatWon(Math.max(total - paidTotal(deal), 0))} /> : null}
         </Card>
         {account}
         <Button label="견적서 다시 보기" kind="plain" onPress={() => setPaper("quote")} />

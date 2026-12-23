@@ -124,7 +124,7 @@ export default function Review() {
         onSave={(workDate, workTime) => editForm({ workDate, workTime, dueDate: form.dueDate === form.workDate ? workDate : form.dueDate })}
       />
       <ItemSheet target={item} onClose={() => setItem(null)} />
-      <Dialog open={leaving !== null} onClose={() => setLeaving(null)} title="작성을 그만할까요?" text="정리한 내용은 견적 작성 탭에서 이어서 쓸 수 있어요.">
+      <Dialog open={leaving !== null} onClose={() => setLeaving(null)} title="작성을 그만할까요?" text="지금 나가면 정리한 내용이 사라져요.">
         <Pair>
           <Button label="계속 쓰기" kind="plain" onPress={() => setLeaving(null)} />
           <Button

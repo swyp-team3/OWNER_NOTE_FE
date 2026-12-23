@@ -13,18 +13,23 @@ export type ParsedQuote = {
   amount: number | null;
 };
 
-const NATIVE: Record<string, number> = {
-  열두: 12, 열한: 11, 열: 10, 아홉: 9, 여덟: 8, 일곱: 7, 여섯: 6, 다섯: 5, 네: 4, 세: 3, 두: 2, 한: 1,
-};
-const COUNT = `\\d{1,3}|${Object.keys(NATIVE).join('|')}`;
+const ONES: Record<string, number> = { 아홉: 9, 여덟: 8, 일곱: 7, 여섯: 6, 다섯: 5, 네: 4, 세: 3, 두: 2, 한: 1 };
+const TENS: Record<string, number> = { 열: 10, 스물: 20, 서른: 30, 마흔: 40, 쉰: 50 };
+const NATIVE: Record<string, number> = { 스무: 20, ...ONES };
+for (const [ten, n] of Object.entries(TENS)) {
+  NATIVE[ten] = n;
+  for (const [one, m] of Object.entries(ONES)) NATIVE[ten + one] = n + m;
+}
+// 긴 말부터 찾아야 '열세'를 '세'로 읽지 않는다.
+const COUNT = `\\d{1,3}(?:,\\d{3})+|\\d{1,5}|${Object.keys(NATIVE).sort((a, b) => b.length - a.length).join('|')}`;
 const SINO: Record<string, number> = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 };
 const JOBS =
   '청소|수리|설치|교체|점검|시공|제작|촬영|디자인|편집|보수|도배|이사|철거|세척|번역|공사|재시공|레슨|강의|배관|방역|인쇄|케이터링|과외';
 const UNITS = '대|개|장|건|회|평|곳|명|벌|세트|시간';
-const PER_UNIT = `(?:${UNITS}|인)당|한\\s?대에|한\\s?개에|단가`;
+const PER_UNIT = `(?:${UNITS}|인)당|한\\s?대에|한\\s?개에|단가|(?<![가-힣])각각?`;
 const NOT_NAMES = new Set(['고객', '사장', '손님', '선생', '담당', '우리', '어머', '아버', '그', '저희']);
 
-const count = (text: string) => NATIVE[text] ?? Number(text);
+const count = (text: string) => NATIVE[text] ?? Number(text.replace(/,/g, ''));
 
 /** '16만 5천', '160,000', '십육만', '1.5만' → 숫자. 읽을 수 없으면 null */
 export function parseAmount(text: string): number | null {
@@ -55,7 +60,7 @@ export function parseAmount(text: string): number | null {
  * 서버가 나오면 이 함수를 부르는 곳만 API 호출로 바꾼다.
  */
 export function parseQuoteText(source: string, today: string): ParsedQuote {
-  let text = ` ${source.replace(/["“”~]/g, ' ').replace(/[ \t]+/g, ' ')} `;
+  let text = ` ${source.replace(/["“”]/g, ' ').replace(/(?<![\d만천백십억원]\s?)~|~(?!\s*[\d일이삼사오육칠팔구십백천])/g, ' ').replace(/[ \t]+/g, ' ')} `;
   // 찾은 부분은 '|'로 바꿔 다음 규칙이 다시 읽지 않게 한다.
   const take = <T>(pattern: RegExp, read: (m: RegExpExecArray) => T | null): T | null => {
     const match = pattern.exec(text);
@@ -106,16 +111,20 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
 
   // 날짜를 먼저 뺀 다음에 읽는다. '28일 20만원'의 '일', '손잡이 2만원'의 '이'는 숫자로도 읽힌다.
   const AMOUNT = '((?:\\d[\\d,.]*|[일이삼사오육칠팔구십백천만억])(?!\\s+\\d)(?:[\\d,.\\s]|[일이삼사오육칠팔구십백천만억])*)';
-  const WON = `(${PER_UNIT})?\\s*${AMOUNT}\\s*원(?:이요|이에요|입니다|이고|으로|에)?`;
+  // '10만~15만원', '16만원에서 17만원'은 어느 쪽인지 모르므로 금액을 비운다.
+  text = text
+    .replace(new RegExp(`${AMOUNT}\\s*원?\\s*(?:~|(?<=[만천백억원])\\s*(?:에서|부터))\\s*${AMOUNT}\\s*원(?:\\s*(?:사이|정도|까지))?`, 'g'), ' | ')
+    .replace(/~/g, ' ');
+  const WON = `(${PER_UNIT})?\\s*${AMOUNT}\\s*원(\\s?씩)?(?:이요|이에요|입니다|이고|으로|에)?`;
   const priced = splitByAmount(text, new RegExp(WON, 'g'));
   let perUnit = false;
   const readAmount = (m: RegExpExecArray) => {
     const value = parseAmount(m[2]);
-    if (value !== null) perUnit = Boolean(m[1]);
+    if (value !== null) perUnit = Boolean(m[1] || m[3]);
     return value;
   };
   const amount =
-    take(new RegExp(WON), readAmount) ?? take(new RegExp(`(${PER_UNIT})?\\s*(\\d[\\d,.]*\\s*만(?:\\s*\\d\\s*천)?)(?=[\\s|.,에으이])`), readAmount);
+    take(new RegExp(WON), readAmount) ?? take(new RegExp(`(${PER_UNIT})?\\s*(\\d[\\d,.]*\\s*만(?:\\s*\\d\\s*천)?)(\\s?씩)?(?=[\\s|.,에으이])`), readAmount);
 
   const quantities: { noun: string; quantity: number; unit: string }[] = [];
   text = text.replace(
@@ -176,7 +185,7 @@ function splitByAmount(text: string, won: RegExp): { name: string; quantity: num
   let from = 0;
   for (const m of text.matchAll(won)) {
     const value = parseAmount(m[2]);
-    const before = text.slice(from, m.index).split(/[|,.\n]/).filter((part) => part.trim()).pop() ?? '';
+    const before = text.slice(from, m.index).split(/[|.\n]|,(?!\d{3})/).filter((part) => part.trim()).pop() ?? '';
     from = m.index + m[0].length;
     if (value === null || /(?:총|합계|합쳐서|합해서|전부|모두|다 해서)\s*$/.test(before)) continue;
     let quantity = 1;
@@ -190,7 +199,7 @@ function splitByAmount(text: string, won: RegExp): { name: string; quantity: num
       .replace(/(?:은|는)?\s*$/, '')
       .trim();
     // 여러 개를 한 금액으로 말했으면 나누어떨어질 때만 단가로 바꾼다.
-    if (m[1]) lines.push({ name, quantity, unitPrice: value });
+    if (m[1] || m[3]) lines.push({ name, quantity, unitPrice: value });
     else if (value % quantity === 0) lines.push({ name, quantity, unitPrice: value / quantity });
     else lines.push({ name, quantity: 1, unitPrice: value });
   }

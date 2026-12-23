@@ -85,8 +85,11 @@ function Body({ customer, onClose }: { customer: Customer; onClose: () => void }
   const save = () => {
     if (!name.trim()) return;
     const ids = new Set(customer.deals.map((d) => d.id));
-    const change = { customerName: name.trim(), phone: phone.trim(), address: address.trim(), customerType };
-    useApp.setState((s) => ({ deals: s.deals.map((d) => (ids.has(d.id) ? { ...d, ...change } : d)) }));
+    const change = { customerName: name.trim(), phone: phone.trim(), customerType };
+    // 다른 장소에서 한 거래의 주소는 덮어쓰지 않는다.
+    useApp.setState((s) => ({
+      deals: s.deals.map((d) => (ids.has(d.id) ? { ...d, ...change, address: d.address === customer.address ? address.trim() : d.address } : d)),
+    }));
     onClose();
     // 연락처가 바뀌면 이 고객의 주소(key)도 바뀐다.
     router.replace(`/settings/customer/${encodeURIComponent(phone.replace(/\D/g, "") || name.trim())}`);

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { addDays, shortDate, workLabel } from "../../lib/deal/date";
 import { formatNumber, formatWon, koreanAmount, remaining, type Deal } from "../../lib/deal/deal";
-import { calculateQuote } from "../../lib/quote/calculateQuote";
+import { calculateQuote, vatShares } from "../../lib/quote/calculateQuote";
 import { todayInSeoul } from "../../lib/receivable/receivable";
 import { accountText, type BusinessInfo } from "../estimate/form";
 
@@ -38,14 +38,10 @@ export function QuotePaper({ deal, business, kind = "quote" }: { deal: Deal; bus
   const { supply, vat, total } = calculateQuote(deal.lines, deal.vatMode);
   const due = bill ? remaining(deal) : total;
   const issued = day(bill ? (deal.billedAt ?? new Date().toISOString()) : deal.createdAt);
-  // 줄마다 부가세를 나눠 보여 주되, 마지막 줄에서 합계와 맞춘다.
-  let vatLeft = vat;
+  const shares = vatShares(deal.lines, deal.vatMode);
   const rows = deal.lines.map((line, i) => {
     const amount = line.quantity * line.unitPrice;
-    const share =
-      i === deal.lines.length - 1 ? vatLeft : deal.vatMode === "separate" ? Math.floor(amount / 10) : deal.vatMode === "included" ? Math.floor(amount / 11) : 0;
-    vatLeft -= share;
-    return { ...line, supply: deal.vatMode === "included" ? amount - share : amount, vat: share };
+    return { ...line, supply: deal.vatMode === "included" ? amount - shares[i] : amount, vat: shares[i] };
   });
 
   return (

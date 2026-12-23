@@ -5,7 +5,7 @@ import { Badge, Button, Card, Chips, Empty, Pair, Row, Screen } from "../compone
 import { useToday } from "../components/useToday";
 import { DueSheet, PaymentSheet, useDue } from "../features/deal/parts";
 import { addDays, shortDate } from "../lib/deal/date";
-import { formatWon, isReceivable, paidTotal, remaining, type Deal } from "../lib/deal/deal";
+import { depositTotal, formatWon, isReceivable, paidTotal, remaining, type Deal } from "../lib/deal/deal";
 import { sortByDueDate } from "../lib/receivable/receivable";
 import { useApp } from "../store/useApp";
 
@@ -70,7 +70,7 @@ export default function Settle() {
               <Badge dark={late} text={label} />
               <Text className="shrink text-right text-[13px] text-neutral-600">
                 {paidTotal(deal)
-                  ? `${deal.payments[0].deposit ? "계약금" : "일부"} ${formatWon(paidTotal(deal))} 받음`
+                  ? `${depositTotal(deal) === paidTotal(deal) ? "계약금" : "일부"} ${formatWon(paidTotal(deal))} 받음`
                   : deal.dueDate
                     ? `${shortDate(deal.dueDate)} 예정`
                     : ""}

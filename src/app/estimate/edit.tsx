@@ -72,6 +72,8 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
   };
 
   const save = () => {
+    // 바뀐 것이 없으면 고객 수락과 진행 기록을 그대로 둔다.
+    if (!dirty) return go(() => (patch({ form: null }), router.back()));
     setTried(true);
     if (formErrors(form)) return say("빠진 칸이 있어요. 확인해 주세요");
     go(() => {

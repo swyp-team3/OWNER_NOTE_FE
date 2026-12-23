@@ -93,6 +93,8 @@ export const useApp = create<State>()(
               doneAt: null,
               billedAt: null,
               revisedAt: now(),
+              viewedAt: null, // 고친 견적은 고객이 아직 열지 않았다
+              viewCount: 0,
               previous: { total: quoteTotal(old), names: old.lines.map((l) => l.name) },
             }),
           }));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculateQuote } from './calculateQuote.ts';
+import { calculateQuote, vatShares } from './calculateQuote.ts';
 
 const MODES = ['separate', 'included', 'none'];
 const one = (unitPrice, mode) => calculateQuote([{ quantity: 1, unitPrice }], mode);
@@ -44,4 +44,12 @@ test('잘못된 입력은 거부한다', () => {
   assert.throws(() => calculateQuote([{ quantity: 1, unitPrice: max }, { quantity: 1, unitPrice: 1 }], 'none'), RangeError);
   assert.throws(() => one(max, 'separate'), RangeError);
   assert.throws(() => calculateQuote([], 'other'), RangeError);
+});
+
+test('줄마다 나눈 부가세는 합계와 맞고 0원 줄에는 붙지 않는다', () => {
+  const lines = [80_000, 80_000, 0].map((unitPrice) => ({ quantity: 1, unitPrice }));
+  assert.deepEqual(vatShares(lines, 'included'), [7272, 7273, 0]);
+  assert.deepEqual(vatShares(lines, 'separate'), [8000, 8000, 0]);
+  assert.deepEqual(vatShares(lines, 'none'), [0, 0, 0]);
+  assert.deepEqual(vatShares([], 'included'), []);
 });

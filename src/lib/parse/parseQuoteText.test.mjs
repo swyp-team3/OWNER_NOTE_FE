@@ -102,3 +102,31 @@ test('시각 바로 뒤 에어컨의 에를 조사로 떼지 않는다', () => {
   assert.equal(q.workTime, '14:00');
   assert.equal(parseQuoteText('내일 두 시에 에어컨 청소', '2026-12-23').title, '에어컨 청소');
 });
+
+test('하나당 금액을 씩·각으로 말해도 단가로 읽는다', () => {
+  for (const text of ['에어컨 청소 두 대 8만원씩', '에어컨 청소 2대 각 8만원', '에어컨 청소 2대 각각 8만원이요', '8만원씩 두 대 에어컨 청소', '에어컨 청소 두 대 8만씩'])
+    assert.deepEqual(parse(text).lines, [{ name: '에어컨 청소', quantity: 2, unitPrice: 80_000 }], text);
+  assert.deepEqual(parse('벽걸이 청소 2대 8만원씩, 스탠드 청소 1대 12만원').lines, [
+    { name: '벽걸이 청소', quantity: 2, unitPrice: 80_000 }, { name: '스탠드 청소', quantity: 1, unitPrice: 120_000 },
+  ]);
+  assert.equal(parse('조각 8만원 설치 2개').amount, 80_000);
+});
+
+test('큰 수량과 열셋 이상 우리말 수', () => {
+  assert.equal(parse('전단지 인쇄 2500장 장당 100원').amount, 250_000);
+  assert.equal(parse('명함 1,000장 인쇄 장당 50원').amount, 50_000);
+  assert.equal(parse('의자 수리 열세 개 개당 만원').amount, 130_000);
+  assert.equal(parse('의자 수리 열다섯 개 개당 만원').amount, 150_000);
+  assert.equal(parse('의자 수리 스무 개 개당 만원').amount, 200_000);
+  assert.equal(parse('의자 수리 스물두 개 개당 만원').amount, 220_000);
+  assert.deepEqual(parse('명함 인쇄 1,000장 5만원, 전단 인쇄 2,000장 10만원').lines, [
+    { name: '명함 인쇄', quantity: 1000, unitPrice: 50 }, { name: '전단 인쇄', quantity: 2000, unitPrice: 50 },
+  ]);
+});
+
+test('금액을 범위로 말하면 비운다', () => {
+  for (const text of ['문 수리 10만~15만원', '문 수리 10~15만원', '문 수리 16만원에서 17만원 사이', '문 수리 16만원 ~ 17만원 정도'])
+    assert.deepEqual(parse(text).lines, [{ name: '문 수리', quantity: 1, unitPrice: null }], text);
+  assert.equal(parse('안녕하세요~ 김민수 고객님~ 이번 주 금요일 문 수리 10만원~').amount, 100_000);
+  assert.equal(parse('안녕하세요~ 김민수 고객님~ 이번 주 금요일 문 수리 10만원~').customerName, '김민수');
+});

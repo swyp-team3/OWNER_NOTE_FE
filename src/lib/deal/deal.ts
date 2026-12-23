@@ -83,6 +83,10 @@ export function paidTotal(deal: Pick<Deal, 'payments'>): number {
   return sum(deal.payments);
 }
 
+export function depositTotal(deal: Pick<Deal, 'payments'>): number {
+  return sum(deal.payments.filter((payment) => payment.deposit));
+}
+
 // 가정, 팀 확인 필요: 고객이 수락한 뒤부터 다 받을 때까지를 받을 돈으로 본다.
 export function isReceivable(deal: Deal): boolean {
   return ['confirmed', 'working', 'billing'].includes(deal.stage) && remaining(deal) > 0;
