@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { parseAmount, parseQuoteText } from './parseQuoteText.ts';
+
+const TODAY = '2026-12-21'; // 월요일
+const parse = (text) => parseQuoteText(text, TODAY);
+
+test('금액 읽기', () => {
+  assert.equal(parseAmount('십육만'), 160_000);
+  assert.equal(parseAmount('16만 5천'), 165_000);
+  assert.equal(parseAmount('160,000'), 160_000);
+  assert.equal(parseAmount('이백오십만'), 2_500_000);
+  assert.equal(parseAmount('1.5만'), 15_000);
+  assert.equal(parseAmount('만'), 10_000);
+  assert.equal(parseAmount('가나'), null);
+});
+
+test('와이어프레임 2번의 말하기 예시', () => {
+  const r = parse('내일 오후 두 시에 강남 래미안 101동 1203호, 김민수 고객님 댁 에어컨 두 대 청소하고 십육만 원이요');
+  assert.equal(r.customerName, '김민수');
+  assert.equal(r.workDate, '2026-12-22');
+  assert.equal(r.workTime, '14:00');
+  assert.equal(r.address, '강남 래미안 101동 1203호');
+  assert.equal(r.amount, 160_000);
+  assert.deepEqual(r.lines, [{ name: '에어컨 청소', quantity: 2, unitPrice: 80_000 }]);
+  assert.equal(r.phone, '');
+  assert.equal(r.title, '에어컨 청소 2대');
+});
+
+test('와이어프레임 2-b번의 카톡 붙여넣기 예시', () => {
+  const r = parse(`[카카오톡] 김민수
+안녕하세요 사장님~ 내일 오후 2시쯤 에어컨 청소 가능할까요?
+벽걸이 1대, 스탠드 1대예요.
+주소는 강남구 ○○로 12, 래미안 101동 1203호입니다.
+연락처 010-9876-5432`);
+  assert.equal(r.customerName, '김민수');
+  assert.equal(r.phone, '010-9876-5432');
+  assert.equal(r.workDate, '2026-12-22');
+  assert.equal(r.workTime, '14:00');
+  assert.equal(r.address, '강남구 ○○로 12, 래미안 101동 1203호');
+  assert.deepEqual(r.lines, [
+    { name: '에어컨 청소 (벽걸이)', quantity: 1, unitPrice: null },
+    { name: '에어컨 청소 (스탠드)', quantity: 1, unitPrice: null },
+  ]);
+  assert.equal(r.amount, null);
+});
+
+test('한 대당 금액과 날짜 표현', () => {
+  const r = parse('이준호 사장님 12월 24일 오전 10시 간판 교체 세 개 개당 20만원');
+  assert.equal(r.customerName, '이준호');
+  assert.equal(r.workDate, '2026-12-24');
+  assert.equal(r.workTime, '10:00');
+  assert.equal(r.amount, 600_000);
+  assert.deepEqual(r.lines, [{ name: '간판 교체', quantity: 3, unitPrice: 200_000 }]);
+  assert.equal(parse('다음 주 수요일 청소').workDate, '2026-12-30');
+  assert.equal(parse('금요일 청소').workDate, '2026-12-25');
+  assert.equal(parse('1월 5일 청소').workDate, '2027-01-05');
+  assert.equal(parse('2월 30일 청소').workDate, null);
+});
+
+test('말하지 않은 칸은 비운다', () => {
+  assert.deepEqual(parse(''), {
+    customerName: '', phone: '', workDate: null, workTime: null, address: '', title: '', lines: [], hasQuantity: false, amount: null,
+  });
+  const r = parse('로고 디자인 30만원');
+  assert.equal(r.customerName, '');
+  assert.deepEqual(r.lines, [{ name: '로고 디자인', quantity: 1, unitPrice: 300_000 }]);
+});
+
+test('나누어떨어지지 않는 금액은 한 줄로 둔다', () => {
+  assert.deepEqual(parse('문 수리 세 개 10만원').lines, [{ name: '문 수리', quantity: 1, unitPrice: 100_000 }]);
+});

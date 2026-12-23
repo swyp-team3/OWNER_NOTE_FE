@@ -1,0 +1,110 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { Sheet, useOpen } from "../../../components/overlay";
+import { Button, Card, Empty, Field, Line, Row, Screen, Segment } from "../../../components/ui";
+import { ContactButtons, openDeal } from "../../../features/deal/parts";
+import { useCustomers, type Customer } from "../../../features/deal/useCustomers";
+import { formatPhone } from "../../../features/estimate/form";
+import { stamp } from "../../../lib/deal/date";
+import { formatWon, isReceivable, quoteTotal, remaining, statusLabel } from "../../../lib/deal/deal";
+import { useApp } from "../../../store/useApp";
+import { TYPE } from "../customers";
+
+// 23-e 고객 상세
+export default function CustomerDetail() {
+  const { key } = useLocalSearchParams<{ key: string }>();
+  const customer = useCustomers().find((c) => c.key === key);
+  const newForm = useApp((s) => s.newForm);
+  const edit = useOpen();
+  if (!customer)
+    return (
+      <Screen title="고객 상세" left="back" tab="settings">
+        <Empty mark="!" title="고객을 찾을 수 없어요" text="연락처를 바꿨거나 거래를 지운 고객이에요." />
+      </Screen>
+    );
+  const { name, phone, address, customerType, deals } = customer;
+  const real = deals.filter((d) => !["draft", "canceled"].includes(d.stage));
+  return (
+    <Screen
+      title="고객 상세"
+      left="back"
+      right={{ label: "편집", onPress: edit.show }}
+      tab="settings"
+      gray
+      footer={
+        <Button
+          label="이 고객으로 견적 쓰기"
+          onPress={() => {
+            newForm({ customerName: name, phone, address, customerType });
+            router.dismissTo("/new");
+          }}
+        />
+      }
+    >
+      <Card>
+        <Text className="text-xl font-bold text-neutral-900">{name || "이름 없음"}</Text>
+        <Text className="text-[15px] leading-6 text-neutral-700">
+          {[`${TYPE[customerType]} 고객`, phone].filter(Boolean).join(" · ")}
+          {address ? `\n${address}` : ""}
+        </Text>
+        <ContactButtons phone={phone} />
+      </Card>
+      <Card>
+        <Row label="총 거래" value={`${real.length}건 · ${formatWon(real.reduce((n, d) => n + quoteTotal(d), 0))}`} />
+        <Row label="받을 돈" value={formatWon(deals.filter(isReceivable).reduce((n, d) => n + remaining(d), 0))} />
+      </Card>
+      <Card>
+        {deals.map((d, i) => (
+          <View key={d.id} className="gap-3">
+            {i ? <Line /> : null}
+            <Pressable className="min-h-[44px] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={() => openDeal(d)}>
+              <View className="flex-1 gap-0.5">
+                <Text className="text-[15px] font-semibold text-neutral-900">{d.title || "제목 없는 견적"}</Text>
+                <Text className="text-[13px] text-neutral-600">
+                  {stamp(d.createdAt).split(" ")[0]} · {statusLabel(d)}
+                </Text>
+              </View>
+              <Text className="text-[15px] font-bold text-neutral-900">{formatWon(quoteTotal(d))}</Text>
+            </Pressable>
+          </View>
+        ))}
+      </Card>
+      <Sheet open={edit.open} onClose={edit.hide} title="고객 정보 편집">
+        {edit.open ? <Body customer={customer} onClose={edit.hide} /> : null}
+      </Sheet>
+    </Screen>
+  );
+}
+
+function Body({ customer, onClose }: { customer: Customer; onClose: () => void }) {
+  const [name, setName] = useState(customer.name);
+  const [phone, setPhone] = useState(customer.phone);
+  const [address, setAddress] = useState(customer.address);
+  const [customerType, setType] = useState(customer.customerType);
+  const save = () => {
+    if (!name.trim()) return;
+    const ids = new Set(customer.deals.map((d) => d.id));
+    const change = { customerName: name.trim(), phone: phone.trim(), address: address.trim(), customerType };
+    useApp.setState((s) => ({ deals: s.deals.map((d) => (ids.has(d.id) ? { ...d, ...change } : d)) }));
+    onClose();
+    // 연락처가 바뀌면 이 고객의 주소(key)도 바뀐다.
+    router.replace(`/settings/customer/${encodeURIComponent(phone.replace(/\D/g, "") || name.trim())}`);
+  };
+  return (
+    <>
+      <Field label="고객 이름" need="필수" value={name} error={name.trim() ? undefined : "고객 이름을 입력해 주세요"} onChangeText={setName} />
+      <Field label="연락처" need="선택" keyboardType="phone-pad" value={phone} onChangeText={(v) => setPhone(formatPhone(v))} />
+      <Segment
+        items={[
+          { key: "person", label: "개인" },
+          { key: "business", label: "사업자" },
+        ]}
+        value={customerType}
+        onChange={setType}
+      />
+      <Field label="주소" need="선택" value={address} onChangeText={setAddress} />
+      <Button label="저장" onPress={save} />
+    </>
+  );
+}

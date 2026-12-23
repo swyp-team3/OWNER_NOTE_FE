@@ -1,134 +1,94 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Platform, Share, Text, View } from "react-native";
-import { Button, Screen } from "../../../components/ui";
-import { estimateMessage, lineName, VAT_LABEL } from "../../../features/estimate/estimate";
-import { AmountRow } from "../../../features/estimate/fields";
-import { formatWon } from "../../../lib/deal/deal";
-import { calculateQuote } from "../../../lib/quote/calculateQuote";
-import { useDeals } from "../../../store/useDeals";
+import { useEffect, useState } from "react";
+import { Text } from "react-native";
+import { Sheet } from "../../../components/overlay";
+import { Button, Card, goBack, MakeSteps, NotFound, Pair, Screen, TextLink } from "../../../components/ui";
+import { BusinessFields, useBusinessForm } from "../../../features/deal/BusinessForm";
+import { QuotePaper } from "../../../features/deal/QuotePaper";
+import { SendSheet } from "../../../features/send/SendSheet";
+import { useApp, useDeal } from "../../../store/useApp";
 
-function Info({ label, value }: { label: string; value: string | null }) {
-  if (!value) return null;
+// 7 미리보기, 7-a 보내기 전 가입, 8 보내기
+export default function Preview() {
+  const { id, send } = useLocalSearchParams<{ id: string; send?: string }>();
+  const deal = useDeal(id);
+  const business = useApp((s) => s.business);
+  const signedIn = useApp((s) => s.signedIn);
+  const markSent = useApp((s) => s.markSent);
+  const [step, setStep] = useState<"join" | "business" | "send" | null>(null);
+  // 로그인하고 돌아오면 이어서 보내기 창을 연다. 뒤로 돌아온 화면은 새로 만들어지지 않아 주소로 알아챈다.
+  useEffect(() => {
+    if (!send || !signedIn) return;
+    router.setParams({ send: undefined });
+    setStep(business ? "send" : "business");
+  }, [send, signedIn, business]);
+  if (!deal) return <NotFound />;
+
+  const draft = deal.stage === "draft";
+  const start = () => setStep(!signedIn ? "join" : !business ? "business" : "send");
+  const close = () => setStep(null);
+
   return (
-    <View className="gap-0.5">
-      <Text className="text-sm text-slate-600">{label}</Text>
-      <Text className="text-base text-slate-900">{value}</Text>
-    </View>
+    <Screen
+      title="미리보기"
+      left="back"
+      onLeft={() => (draft ? router.replace(`/estimate/edit?id=${deal.id}`) : goBack("/list"))}
+      tab={draft ? "new" : "list"}
+      gray
+      footer={
+        draft ? (
+          <Pair>
+            <Button label="수정하기" kind="plain" onPress={() => router.replace(`/estimate/edit?id=${deal.id}`)} />
+            <Button label="고객에게 보내기" onPress={start} />
+          </Pair>
+        ) : (
+          <Button label="다시 보내기" kind="plain" onPress={start} />
+        )
+      }
+    >
+      {draft ? <MakeSteps now={step === "send" ? 4 : 3} /> : null}
+      <QuotePaper deal={deal} business={business} />
+
+      <Sheet open={step === "join"} onClose={close} title="견적서를 고객에게 보내 볼까요?" text="보내려면 로그인이 필요해요. 작성한 견적은 그대로 이어져요.">
+        <Card soft>
+          {["고객이 견적서를 열었는지 확인", "고객이 앱 설치 없이 바로 수락", "입금될 때까지 받을 돈 관리"].map((text) => (
+            <Text key={text} className="text-[15px] text-neutral-900">
+              ✓ {text}
+            </Text>
+          ))}
+        </Card>
+        <Button
+          label="로그인하고 보내기"
+          onPress={() => {
+            close();
+            router.push(`/login?send=${deal.id}`);
+          }}
+        />
+        <TextLink label="나중에" center onPress={close} />
+      </Sheet>
+      <Sheet open={step === "business"} onClose={close} title="보내기 전에 내 정보를 넣어 주세요" text="고객이 보는 견적서에 상호, 연락처, 입금 계좌가 들어가요.">
+        {step === "business" ? <BusinessStep onDone={() => setStep("send")} /> : null}
+      </Sheet>
+      <SendSheet
+        open={step === "send"}
+        onClose={close}
+        kind="quote"
+        deal={deal}
+        onSent={(via) => {
+          markSent(deal.id, via);
+          router.replace(`/estimate/${deal.id}/sent`);
+        }}
+      />
+    </Screen>
   );
 }
 
-export default function EstimatePreview() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const deal = useDeals((s) => s.deals.find((d) => d.id === id));
-  const business = useDeals((s) => s.business);
-  const setStep = useDeals((s) => s.setStep);
-  const [askSent, setAskSent] = useState(false);
-  const [shareFailed, setShareFailed] = useState(false);
-
-  if (!deal) {
-    return (
-      <Screen title="견적서 미리보기">
-        <Text className="text-base text-slate-700">견적을 찾을 수 없어요.</Text>
-        <Button label="홈으로" onPress={() => router.replace("/")} />
-      </Screen>
-    );
-  }
-
-  const { supply, vat, total } = calculateQuote(deal.lines, deal.vatMode);
-  const sent = deal.steps.send === "done";
-
-  const markSent = () => {
-    setStep(deal.id, "send", "done");
-    setAskSent(false);
-  };
-
-  const send = async () => {
-    if (!business) return router.push("/business-info");
-    setShareFailed(false);
-    try {
-      const { action } = await Share.share({ message: estimateMessage(deal, business) });
-      // 안드로이드는 공유 창을 열기만 해도 sharedAction을 돌려줘 취소를 알 수 없다.
-      if (Platform.OS === "android") setAskSent(!sent);
-      else if (action === Share.sharedAction) markSent();
-    } catch {
-      setShareFailed(true);
-    }
-  };
-
+function BusinessStep({ onDone }: { onDone: () => void }) {
+  const form = useBusinessForm();
   return (
-    <Screen title="견적서 미리보기">
-      <View className="gap-5 rounded-xl border border-slate-300 bg-white p-5">
-        <Text className="text-xl font-bold text-slate-900">견적서</Text>
-        <Info label="받는 분" value={deal.customerName} />
-        <Info label="작업" value={deal.jobName} />
-        <Info label="작업일" value={deal.workDate} />
-        <Info label="주소" value={deal.address} />
-        <View className="gap-3 border-t border-slate-200 pt-4">
-          {deal.lines.map((line, index) => (
-            <View key={index} className="gap-0.5">
-              <AmountRow label={lineName(deal, line)} amount={line.quantity * line.unitPrice} />
-              <Text className="text-sm text-slate-600">
-                {line.quantity} × {formatWon(line.unitPrice)}
-              </Text>
-            </View>
-          ))}
-        </View>
-        <View className="gap-1.5 border-t border-slate-200 pt-4">
-          {deal.vatMode === "none" ? (
-            <Text className="text-base text-slate-700">부가세 미적용</Text>
-          ) : (
-            <>
-              <AmountRow label="공급가액" amount={supply} />
-              <AmountRow label={`부가세(${VAT_LABEL[deal.vatMode]})`} amount={vat} />
-            </>
-          )}
-          <AmountRow label="합계" amount={total} strong />
-        </View>
-        <View className="gap-3 border-t border-slate-200 pt-4">
-          {business ? (
-            <>
-              <Info label="보내는 사람" value={business.name} />
-              <Info label="연락처" value={business.phone} />
-              <Info label="사업자등록번호" value={business.businessNumber} />
-              <Info label="입금 계좌" value={business.account} />
-            </>
-          ) : (
-            <Text className="text-base text-slate-700">
-              여기에 내 이름, 연락처, 입금 계좌가 들어가요. 보내기 전에 한 번만 넣으면 돼요.
-            </Text>
-          )}
-        </View>
-      </View>
-
-      {shareFailed && (
-        <Text className="text-sm text-red-700" accessibilityLiveRegion="polite">
-          공유 창을 열지 못했어요. 다시 눌러 주세요.
-        </Text>
-      )}
-      {askSent ? (
-        <View className="gap-3 rounded-xl bg-slate-100 p-4">
-          <Text className="text-base text-slate-900" accessibilityLiveRegion="polite">
-            고객에게 보내셨나요?
-          </Text>
-          <Button label="보냈어요" onPress={markSent} />
-          <Button label="아직 안 보냈어요" kind="plain" onPress={() => setAskSent(false)} />
-        </View>
-      ) : (
-        <>
-          {sent && <Text className="text-base text-slate-700">보낸 견적이에요.</Text>}
-          <Button
-            label={!business ? "사업자 정보 넣고 보내기" : sent ? "다시 보내기" : "보내기"}
-            onPress={() => void send()}
-          />
-        </>
-      )}
-      <Button
-        label="고치기"
-        kind="plain"
-        onPress={() => router.push({ pathname: "/estimate/edit", params: { id: deal.id } })}
-      />
-      <Button label="거래 보기" kind="plain" onPress={() => router.dismissTo(`/deal/${deal.id}`)} />
-    </Screen>
+    <>
+      <BusinessFields form={form} />
+      <Button label="저장하고 보내기" onPress={() => form.save() && onDone()} />
+    </>
   );
 }
