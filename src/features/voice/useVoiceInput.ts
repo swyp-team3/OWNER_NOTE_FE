@@ -103,7 +103,9 @@ export function useVoiceInput(initialText = "") {
     const run = ++runRef.current;
     setPhase("starting");
     try {
-      if (!canRecognizeOnDevice()) return setPhase("unsupported");
+      // 웹은 기기 안 인식을 고를 수 없어 브라우저의 인식을 쓴다.
+      const available = Platform.OS === "web" ? Speech.isRecognitionAvailable() : canRecognizeOnDevice();
+      if (!available) return setPhase("unsupported");
 
       const permission = await Speech.requestMicrophonePermissionsAsync();
       if (run !== runRef.current) return;
@@ -165,7 +167,7 @@ export function useVoiceInput(initialText = "") {
       setPhase(heardRef.current ? "done" : "noSpeech");
     } else if (error === "not-allowed") {
       // iOS는 마이크 권한을 먼저 확인했으므로 대개 기기 안 한국어 인식 불가다. 1700(인식 권한 거절)만 따로 보인다.
-      if (Platform.OS === "android") setPhase("denied");
+      if (Platform.OS !== "ios") setPhase("denied");
       else if (message === "Request is not authorized.") fail(message);
       else setPhase("unsupported");
     } else if (error === "service-not-allowed" && Platform.OS === "ios") {
