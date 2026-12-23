@@ -10,6 +10,10 @@ const LANG = "ko-KR";
 const ANDROID_ERROR_LANGUAGE_UNAVAILABLE = 13;
 const LOCALES_TIMEOUT_MS = 4000;
 const MODEL_WAIT_MS = 60_000;
+// 인식기는 말이 잠깐 멈추면 스스로 끝난다. 사용자가 멈출 때까지 다시 켜고, 이만큼 연달아 말이 없으면 끈다.
+const QUIET_LIMIT = 3;
+
+const listen = () => Speech.start({ lang: LANG, interimResults: true, requiresOnDeviceRecognition: true });
 
 const isKorean = (locale: string) => /^kor?\b/i.test(locale.replace("_", "-"));
 
@@ -48,6 +52,8 @@ export function useVoiceInput(initialText = "") {
   const textRef = useRef(initialText);
   const baseRef = useRef("");
   const heardRef = useRef(false);
+  const roundHeardRef = useRef(false);
+  const quietRef = useRef(0);
   const runRef = useRef(0);
 
   const setPhase = useCallback((next: VoicePhase) => {
@@ -126,7 +132,9 @@ export function useVoiceInput(initialText = "") {
 
       baseRef.current = textRef.current.trim();
       heardRef.current = false;
-      Speech.start({ lang: LANG, interimResults: true, requiresOnDeviceRecognition: true });
+      roundHeardRef.current = false;
+      quietRef.current = 0;
+      listen();
     } catch (e) {
       if (run === runRef.current) fail(e instanceof Error ? e.message : String(e));
     }
@@ -157,6 +165,7 @@ export function useVoiceInput(initialText = "") {
     const transcript = results[0]?.transcript.trim();
     if (!transcript) return;
     heardRef.current = true;
+    roundHeardRef.current = true;
     setText([baseRef.current, transcript].filter(Boolean).join(" "));
   });
 
@@ -164,7 +173,8 @@ export function useVoiceInput(initialText = "") {
     if (error === "aborted") return;
     if (!["starting", "listening", "finishing"].includes(phaseRef.current)) return;
     if (error === "no-speech" || error === "speech-timeout") {
-      setPhase(heardRef.current ? "done" : "noSpeech");
+      // 듣는 중이면 바로 뒤에 오는 end에서 이어 들을지 정한다.
+      if (phaseRef.current !== "listening") setPhase(heardRef.current ? "done" : "noSpeech");
     } else if (error === "not-allowed") {
       // iOS는 마이크 권한을 먼저 확인했으므로 대개 기기 안 한국어 인식 불가다. 1700(인식 권한 거절)만 따로 보인다.
       if (Platform.OS !== "ios") setPhase("denied");
@@ -184,7 +194,17 @@ export function useVoiceInput(initialText = "") {
   // 취소한 앞 회차의 end가 늦게 올 수 있어 starting일 때는 무시한다.
   useSpeechRecognitionEvent("end", () => {
     if (phaseRef.current !== "listening" && phaseRef.current !== "finishing") return;
-    setPhase(heardRef.current ? "done" : "noSpeech");
+    quietRef.current = roundHeardRef.current ? 0 : quietRef.current + 1;
+    if (phaseRef.current === "finishing" || quietRef.current >= QUIET_LIMIT) {
+      return setPhase(heardRef.current ? "done" : "noSpeech");
+    }
+    baseRef.current = textRef.current.trim();
+    roundHeardRef.current = false;
+    try {
+      listen();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : String(e));
+    }
   });
 
   useFocusEffect(useCallback(() => cancel, [cancel]));

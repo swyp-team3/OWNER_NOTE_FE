@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, ActivityIndicator, Animated, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Dialog, Sheet } from "../../components/overlay";
 import { Button, Card, MicIcon, Screen } from "../../components/ui";
 import { useToday } from "../../components/useToday";
@@ -13,7 +13,7 @@ const TYPE = "아래 칸을 눌러 직접 적거나, 키보드의 마이크로 �
 const MESSAGE: Record<VoicePhase, string> = {
   idle: "버튼을 누르고 말해 주세요",
   starting: "준비하고 있어요",
-  listening: "받아쓰는 중…",
+  listening: "말하는 대로 아래에 적혀요. 잠깐 쉬어도 계속 듣고 있어요",
   finishing: "글로 옮기고 있어요",
   done: "더 말하려면 버튼을 다시 눌러 주세요",
   noSpeech: "말소리를 듣지 못했어요. 다시 눌러 주세요",
@@ -79,7 +79,7 @@ export default function VoiceEstimate() {
           ))}
         </View>
       </Card>
-      <View className="grow rounded-2xl border border-neutral-300 p-4">
+      <View className={`grow rounded-2xl border p-4 ${listening ? "border-red-600" : "border-neutral-300"}`}>
         <Text className="text-[13px] leading-5 text-neutral-600" accessibilityLiveRegion="polite">
           {MESSAGE[phase]}
           {(phase === "error" || phase === "modelFailed") && errorCode ? ` (${errorCode})` : ""}
@@ -96,19 +96,31 @@ export default function VoiceEstimate() {
           onChangeText={setText}
         />
       </View>
-      <Text className={`text-center text-[15px] ${listening ? "text-neutral-900" : "text-neutral-500"}`}>
-        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-      </Text>
+      <View className={`flex-row items-center gap-2 self-center rounded-full px-4 py-2 ${listening ? "bg-red-600" : "bg-neutral-100"}`}>
+        {listening ? <View className="h-2.5 w-2.5 rounded-full bg-white" /> : null}
+        <Text className={`text-[15px] font-semibold ${listening ? "text-white" : "text-neutral-600"}`}>
+          {listening
+            ? `듣고 있어요 ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+            : phase === "starting"
+              ? "마이크를 켜는 중"
+              : phase === "finishing"
+                ? "글로 옮기는 중"
+                : "마이크 꺼짐"}
+        </Text>
+      </View>
       <View className="flex-row items-center">
         <Side label="다시 말하기" disabled={busy || !text} onPress={() => setText("")} />
-        <Pressable
-          className="h-[72px] w-[72px] items-center justify-center rounded-full bg-neutral-900 active:scale-[0.95] active:bg-neutral-700"
-          accessibilityRole="button"
-          accessibilityLabel={busy ? "말하기 멈춤" : "말하기"}
-          onPress={toggle}
-        >
-          {busy ? <View className="h-6 w-6 rounded-md bg-white" /> : <MicIcon size={34} />}
-        </Pressable>
+        <View>
+          {listening ? <Pulse /> : null}
+          <Pressable
+            className={`h-[72px] w-[72px] items-center justify-center rounded-full active:scale-[0.95] ${listening ? "bg-red-600 active:bg-red-700" : "bg-neutral-900 active:bg-neutral-700"}`}
+            accessibilityRole="button"
+            accessibilityLabel={busy ? "말하기 멈춤" : "말하기"}
+            onPress={toggle}
+          >
+            {busy ? <View className="h-6 w-6 rounded-md bg-white" /> : <MicIcon size={34} />}
+          </Pressable>
+        </View>
         <Side
           label="완료"
           bold
@@ -119,6 +131,7 @@ export default function VoiceEstimate() {
           }}
         />
       </View>
+      <Text className="text-center text-[15px] text-neutral-700">{listening ? "다 말했으면 빨간 버튼을 눌러 멈추세요" : " "}</Text>
       {Platform.OS === "web" ? (
         <Text className="text-center text-[13px] leading-5 text-neutral-600">
           웹에서는 브라우저가 음성을 글로 바꿔요.{"\n"}실제 고객 정보는 말하지 마세요.
@@ -172,6 +185,40 @@ function Side({ label, onPress, disabled, bold = false }: { label: string; onPre
     >
       <Text className={`text-base text-neutral-900 ${bold ? "font-bold" : ""}`}>{label}</Text>
     </Pressable>
+  );
+}
+
+// 듣는 동안 버튼 둘레로 퍼지는 고리. 동작 줄이기를 켠 폰에서는 멈춘 고리만 보인다.
+function Pulse() {
+  const wave = useRef(new Animated.Value(0.4)).current;
+  useEffect(() => {
+    let live = true;
+    const loop = Animated.loop(
+      Animated.timing(wave, { toValue: 1, duration: 1400, useNativeDriver: Platform.OS !== "web" }),
+    );
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (!live || reduce) return;
+      wave.setValue(0);
+      loop.start();
+    });
+    return () => {
+      live = false;
+      loop.stop();
+    };
+  }, [wave]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        width: 72,
+        height: 72,
+        borderRadius: 36,
+        backgroundColor: "#dc2626",
+        opacity: wave.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
+        transform: [{ scale: wave.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
+      }}
+    />
   );
 }
 
