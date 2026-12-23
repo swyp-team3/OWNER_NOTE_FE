@@ -11,9 +11,9 @@ export default function Sent() {
   const steps = [
     ["견적서 작성", "완료", true],
     ["견적서 발송", "방금 전", true],
-    ["견적 확정", "고객 수락 기다리는 중", false],
+    ["견적 확정", deal.acceptedAt ? "완료" : "고객 수락 기다리는 중", Boolean(deal.acceptedAt)],
     ["작업 · 납품", "", false],
-  ] as const;
+  ] satisfies [string, string, boolean][];
   return (
     <Screen
       tab="new"
@@ -38,7 +38,7 @@ export default function Sent() {
           견적서를 보냈어요
         </Text>
         <Text className="text-center text-[15px] leading-6 text-neutral-600">
-          {deal.customerName} 님이 견적서를 열거나 수락하면{"\n"}바로 알려 드릴게요
+          {deal.acceptedAt ? `${deal.customerName} 님이 견적을 수락했어요` : `${deal.customerName} 님이 견적서를 열거나 수락하면\n바로 알려 드릴게요`}
         </Text>
         <Card soft className="w-full">
           {steps.map(([label, note, on], i) => (

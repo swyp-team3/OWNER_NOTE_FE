@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseQuoteText } from '../../lib/parse/parseQuoteText.ts';
-import { businessErrors, emptyForm, formAmounts, formErrors, formatPhone, parsedToForm, readWon } from './form.ts';
+import { businessErrors, emptyForm, formAmounts, formErrors, formatPhone, parsedToForm, readWon, retitle } from './form.ts';
 
 test('말한 글이 견적 칸에 들어가고, 부가세 별도면 최종 금액이 달라진다', () => {
   const parsed = parseQuoteText('내일 오후 두 시에 김민수 고객님 댁 에어컨 두 대 청소 십육만 원', '2026-12-21');
@@ -36,4 +36,12 @@ test('내 정보 확인', () => {
   assert.equal(businessErrors(ok), null);
   assert.ok(businessErrors({ ...ok, account: '' }).account);
   assert.ok(businessErrors({ ...ok, number: '123' }).number);
+});
+
+test('품목을 고치면 품목에서 따온 제목도 바뀌고, 따로 지은 제목은 그대로다', () => {
+  const line = (name, quantity = 1) => ({ name, quantity, unitPrice: 1 });
+  assert.equal(retitle('가서 에어컨 청소', line('가서 에어컨 청소'), line('에어컨 청소')), '에어컨 청소');
+  assert.equal(retitle('에어컨 청소 2대', line('에어컨 청소', 2), line('에어컨 세척', 3)), '에어컨 세척 3대');
+  assert.equal(retitle('도배 외 1건', line('도배'), line('벽지')), '벽지 외 1건');
+  assert.equal(retitle('민수네 거실', line('도배'), line('벽지')), '민수네 거실');
 });

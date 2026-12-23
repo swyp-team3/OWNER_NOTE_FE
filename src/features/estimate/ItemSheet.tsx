@@ -4,7 +4,7 @@ import { Sheet } from "../../components/overlay";
 import { Button, Check, Field, Label, Pair, Row } from "../../components/ui";
 import { formatNumber, formatWon } from "../../lib/deal/deal";
 import { useApp } from "../../store/useApp";
-import { readWon } from "./form";
+import { readWon, retitle } from "./form";
 
 export type ItemTarget = { index: number | null } | null; // index가 null이면 새 품목
 
@@ -19,6 +19,7 @@ export function ItemSheet({ target, onClose }: { target: ItemTarget; onClose: ()
 
 function Body({ index, onClose }: { index: number | null; onClose: () => void }) {
   const lines = useApp((s) => s.form?.lines ?? []);
+  const title = useApp((s) => s.form?.title ?? "");
   const editForm = useApp((s) => s.editForm);
   const savePrice = useApp((s) => s.savePrice);
   const old = index === null ? null : lines[index];
@@ -32,7 +33,10 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
     setTried(true);
     if (!name.trim() || price === null) return;
     const line = { name: name.trim(), quantity, unitPrice: price };
-    editForm({ lines: index === null ? [...lines, line] : lines.map((l, i) => (i === index ? line : l)) });
+    editForm({
+      lines: index === null ? [...lines, line] : lines.map((l, i) => (i === index ? line : l)),
+      ...(old && { title: retitle(title, old, line) }),
+    });
     if (keep) savePrice(line.name, price);
     onClose();
   };

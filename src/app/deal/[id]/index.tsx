@@ -12,7 +12,7 @@ import { formatWon, paidTotal, quoteTotal, remaining, statusLabel, type Deal } f
 import { useApp, useDeal } from "../../../store/useApp";
 
 const VIA = { kakao: "카카오톡", sms: "문자" };
-const VAT = { separate: "부가세 별도", included: "부가세 포함", none: "부가세 미적용" };
+const VAT = { separate: "부가세 포함", included: "부가세 포함", none: "부가세 미적용" };
 const now = () => new Date().toISOString();
 
 // 9-a 확정 대기, 15 작업, 15-b 계약금 받은 거래, 20 거래 완료, 9-i 취소된 거래

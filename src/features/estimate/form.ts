@@ -62,6 +62,13 @@ export function dealToForm(deal: Deal, copy = false): EstimateForm {
   };
 }
 
+/** 품목 이름에서 따온 견적 제목은 품목을 고치면 같이 바꾼다. 제목을 따로 지었으면 그대로 둔다. */
+export function retitle(title: string, old: LineForm, line: LineForm): string {
+  if (!old.name || (title !== old.name && !title.startsWith(`${old.name} `))) return title;
+  const rest = title.slice(old.name.length).replace(/^ (\d+)(?=[가-힣]+$)/, (all, n) => (Number(n) === old.quantity ? ` ${line.quantity}` : all));
+  return line.name + rest;
+}
+
 export const pricedLines = (lines: readonly LineForm[]): DealLine[] =>
   lines.filter((line): line is DealLine => line.unitPrice !== null);
 
