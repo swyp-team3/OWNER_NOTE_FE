@@ -160,7 +160,7 @@ export const useApp = create<State>()(
       name: "workandpay-v3",
       version: 1,
       storage: createJSONStorage(() => (Platform.OS === "web" ? localStorage : memory)),
-      partialize: ({ toast: _, voiceHidden: __, ...s }) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as unknown as State,
+      partialize: ({ toast: _, voiceHidden: __, given: ___, ...s }) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as unknown as State,
     },
   ),
 );

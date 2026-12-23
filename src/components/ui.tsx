@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useApp } from "../store/useApp";
 
 export type Tab = "home" | "list" | "new" | "settle" | "settings";
 
@@ -33,7 +34,10 @@ function TabBar({ active, guard }: { active?: Tab; guard?: (go: () => void) => v
     <View className="flex-row border-t border-neutral-200 bg-white pt-1.5" style={{ paddingBottom: Math.max(insets.bottom, 8) }}>
       {TABS.map(({ key, label, href }) => {
         const on = key === active;
-        const go = () => router.dismissTo(href);
+        const go = () => {
+          useApp.setState({ given: null }); // 탭으로 떠나면 고객 상세에서 정해 둔 고객을 잊는다
+          router.dismissTo(href);
+        };
         return (
           <Pressable
             key={key}
@@ -41,7 +45,7 @@ function TabBar({ active, guard }: { active?: Tab; guard?: (go: () => void) => v
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={label}
-            onPress={() => (on && !guard ? router.dismissTo(href) : guard ? guard(go) : go())}
+            onPress={() => (guard ? guard(go) : go())}
           >
             {key === "new" ? (
               <View className="-mt-1 h-9 w-9 items-center justify-center rounded-full bg-neutral-900">
@@ -196,6 +200,7 @@ export function Field({ label, need, error, hint, suffix, multiline, ...input }:
           placeholderTextColor="#737373"
           multiline={multiline}
           textAlignVertical={multiline ? "top" : "center"}
+          selectTextOnFocus={suffix === "원"} // 채워진 금액 뒤에 이어 적히지 않게
           {...input}
         />
         {suffix ? <Text className="pl-2 text-base text-neutral-700">{suffix}</Text> : null}
@@ -417,7 +422,7 @@ export function MakeSteps({ now }: { now: 1 | 2 | 3 | 4 }) {
 export function Empty({ mark, title, text, children }: { mark: string; title: string; text: string; children?: ReactNode }) {
   return (
     <View className="grow items-center justify-center gap-3 py-16">
-      <View className="mb-2 h-20 w-20 items-center justify-center rounded-full bg-neutral-100">
+      <View className="mb-2 h-20 w-20 items-center justify-center rounded-full bg-neutral-200">
         <Text className="text-3xl text-neutral-700">{mark}</Text>
       </View>
       <Text className="text-center text-xl font-bold text-neutral-900">{title}</Text>

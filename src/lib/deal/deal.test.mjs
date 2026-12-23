@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, monthCells, shortDate, stamp, timeLabel, weekday } from './date.ts';
-import { currentStep, isReceivable, koreanAmount, nextQuoteNo, remaining, settledStage } from './deal.ts';
+import { chargedTotal, currentStep, isReceivable, koreanAmount, nextQuoteNo, remaining, settledStage } from './deal.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
 
 test('남은 금액: 와이어프레임 16번 예시(80만 + 5만 - 계약금 30만 = 55만)', () => {
   const deal = { ...base, added: [{ amount: 50_000 }], payments: [{ amount: 300_000 }] };
   assert.equal(remaining(deal), 550_000);
+  assert.equal(chargedTotal(deal), 850_000);
 });
 
 test('받을 돈은 수락 뒤부터 다 받기 전까지', () => {

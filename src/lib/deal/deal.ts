@@ -83,6 +83,11 @@ export function paidTotal(deal: Pick<Deal, 'payments'>): number {
   return sum(deal.payments);
 }
 
+/** 견적에 추가·차감을 반영한 금액 */
+export function chargedTotal(deal: Pick<Deal, 'lines' | 'vatMode' | 'added' | 'deducted'>): number {
+  return quoteTotal(deal) + sum(deal.added) - sum(deal.deducted);
+}
+
 export function depositTotal(deal: Pick<Deal, 'payments'>): number {
   return sum(deal.payments.filter((payment) => payment.deposit));
 }

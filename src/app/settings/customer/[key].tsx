@@ -7,7 +7,7 @@ import { ContactButtons, openDeal } from "../../../features/deal/parts";
 import { useCustomers, type Customer } from "../../../features/deal/useCustomers";
 import { formatPhone } from "../../../features/estimate/form";
 import { stamp } from "../../../lib/deal/date";
-import { formatWon, isReceivable, quoteTotal, remaining, statusLabel } from "../../../lib/deal/deal";
+import { formatWon, isReceivable, chargedTotal, remaining, statusLabel } from "../../../lib/deal/deal";
 import { useApp } from "../../../store/useApp";
 import { TYPE } from "../customers";
 
@@ -51,7 +51,7 @@ export default function CustomerDetail() {
         <ContactButtons phone={phone} />
       </Card>
       <Card>
-        <Row label="총 거래" value={`${real.length}건 · ${formatWon(real.reduce((n, d) => n + quoteTotal(d), 0))}`} />
+        <Row label="총 거래" value={`${real.length}건 · ${formatWon(real.reduce((n, d) => n + chargedTotal(d), 0))}`} />
         <Row label="받을 돈" value={formatWon(deals.filter(isReceivable).reduce((n, d) => n + remaining(d), 0))} />
       </Card>
       <Card>
@@ -65,7 +65,7 @@ export default function CustomerDetail() {
                   {stamp(d.createdAt).split(" ")[0]} · {statusLabel(d)}
                 </Text>
               </View>
-              <Text className="text-[15px] font-bold text-neutral-900">{formatWon(quoteTotal(d))}</Text>
+              <Text className="text-[15px] font-bold text-neutral-900">{formatWon(chargedTotal(d))}</Text>
             </Pressable>
           </View>
         ))}

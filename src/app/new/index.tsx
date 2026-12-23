@@ -13,7 +13,10 @@ const WAYS = [
 export default function NewEstimate() {
   const given = useApp((s) => s.given);
   return (
-    <Screen title="새 견적" left="close" onLeft={() => router.dismissTo("/")} tab="new">
+    <Screen title="새 견적" left="close" onLeft={() => {
+        useApp.setState({ given: null });
+        router.dismissTo("/");
+      }} tab="new">
       {given ? (
         <Card soft>
           <View className="flex-row items-center gap-3">

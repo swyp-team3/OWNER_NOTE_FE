@@ -49,24 +49,25 @@ export default function Alerts() {
             <Text className="text-sm text-neutral-600">{name}</Text>
             <View className="rounded-2xl border border-neutral-300">
               {list.map((a, i) => (
-                <Pressable
-                  key={a.id}
-                  className={`gap-1 p-4 active:bg-neutral-100 ${i ? "border-t border-neutral-200" : ""}`}
-                  accessibilityRole="button"
-                  onPress={() => router.push(`/deal/${a.dealId}`)}
-                >
+                <View key={a.id} className={i ? "border-t border-neutral-200" : ""}>
+                  <Pressable
+                    className="gap-1 p-4 active:bg-neutral-100"
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/deal/${a.dealId}`)}
+                  >
                   <View className="flex-row items-start gap-2">
                     {!readAt || a.at > readAt ? <View className="mt-1.5 h-2 w-2 rounded-full bg-neutral-900" accessibilityLabel="안 읽음" /> : null}
                     <Text className="flex-1 text-[15px] font-semibold text-neutral-900">{a.title}</Text>
                     <Text className="text-[13px] text-neutral-600">{stamp(a.at).split(" ")[name === "오늘" ? 1 : 0]}</Text>
                   </View>
-                  <Text className="text-[13px] text-neutral-600">{a.text}</Text>
+                    <Text className="text-[13px] text-neutral-600">{a.text}</Text>
+                  </Pressable>
                   {a.notice ? (
-                    <View className="pt-1.5">
+                    <View className="px-4 pb-4">
                       <Button small kind="plain" label="입금 안내 보내기" onPress={() => router.push(`/deal/${a.dealId}/notice`)} />
                     </View>
                   ) : null}
-                </Pressable>
+                </View>
               ))}
             </View>
           </View>
