@@ -73,6 +73,12 @@ export function remaining(deal: Pick<Deal, 'lines' | 'vatMode' | 'added' | 'dedu
   });
 }
 
+/** 작업을 마친 거래는 남은 금액이 없으면 끝나고, 다시 생기면 청구로 돌아온다. */
+export function settledStage(deal: Pick<Deal, 'stage' | 'lines' | 'vatMode' | 'added' | 'deducted' | 'payments'>): Stage {
+  if (deal.stage !== 'billing' && deal.stage !== 'paid') return deal.stage;
+  return remaining(deal) <= 0 ? 'paid' : 'billing';
+}
+
 export function paidTotal(deal: Pick<Deal, 'payments'>): number {
   return sum(deal.payments);
 }

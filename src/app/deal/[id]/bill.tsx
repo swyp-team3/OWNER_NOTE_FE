@@ -36,7 +36,7 @@ export default function Bill() {
       gray
       footer={
         <>
-          <Text className="text-center text-[13px] text-neutral-600">기존 견적서 링크로 보내져요</Text>
+          <Text className="text-center text-[13px] text-neutral-600">{deal.stage === "paid" ? "남은 금액이 없어 거래를 완료했어요" : "기존 견적서 링크로 보내져요"}</Text>
           <Pair>
             <Button label="미리보기" kind="plain" onPress={preview.show} />
             <Button

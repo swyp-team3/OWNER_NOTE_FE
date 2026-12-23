@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { emptyForm, pricedLines, type BusinessInfo, type EstimateForm } from "../features/estimate/form";
-import { nextQuoteNo, quoteTotal, remaining, type Adjustment, type Deal, type Payment, type SendVia } from "../lib/deal/deal";
+import { nextQuoteNo, quoteTotal, settledStage, type Adjustment, type Deal, type Payment, type SendVia } from "../lib/deal/deal";
 import type { VatMode } from "../lib/quote/calculateQuote";
 import { todayInSeoul } from "../lib/receivable/receivable";
 
@@ -86,6 +86,8 @@ export const useApp = create<State>()(
               stage: "sent" as const,
               acceptedAt: null,
               acceptedBy: null,
+              doneAt: null,
+              billedAt: null,
               revisedAt: now(),
               previous: { total: quoteTotal(old), names: old.lines.map((l) => l.name) },
             }),
@@ -138,12 +140,11 @@ export const useApp = create<State>()(
           id,
           (d) => {
             const payments = [...d.payments, payment];
-            const done = d.stage === "billing" && remaining({ ...d, payments }) <= 0;
-            return { payments, ...(done && { stage: "paid" as const }) };
+            return { payments, stage: settledStage({ ...d, payments }) };
           },
           `받음 처리했어요 · ${String(payment.amount).replace(/\B(?=(\d{3})+$)/g, ",")}원`,
         ),
-      adjust: (id, kind, items) => get().update(id, () => ({ [kind]: items })),
+      adjust: (id, kind, items) => get().update(id, (d) => ({ [kind]: items, stage: settledStage({ ...d, [kind]: items }) })),
       savePrice: (name, unitPrice) =>
         set((s) => ({ prices: [{ name, unitPrice, usedAt: todayInSeoul() }, ...s.prices.filter((p) => p.name !== name)] })),
     }),
