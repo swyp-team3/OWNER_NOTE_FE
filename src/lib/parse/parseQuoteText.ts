@@ -19,7 +19,9 @@ const NATIVE: Record<string, number> = {
 const COUNT = `\\d{1,3}|${Object.keys(NATIVE).join('|')}`;
 const SINO: Record<string, number> = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 };
 const JOBS =
-  '청소|수리|설치|교체|점검|시공|제작|촬영|디자인|편집|보수|도배|이사|철거|세척|번역|공사|재시공|레슨|강의|배관|방역|인쇄|케이터링';
+  '청소|수리|설치|교체|점검|시공|제작|촬영|디자인|편집|보수|도배|이사|철거|세척|번역|공사|재시공|레슨|강의|배관|방역|인쇄|케이터링|과외';
+const UNITS = '대|개|장|건|회|평|곳|명|벌|세트|시간';
+const PER_UNIT = `(?:${UNITS}|인)당|한\\s?대에|한\\s?개에|단가`;
 const NOT_NAMES = new Set(['고객', '사장', '손님', '선생', '담당', '우리', '어머', '아버', '그', '저희']);
 
 const count = (text: string) => NATIVE[text] ?? Number(text);
@@ -67,20 +69,6 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     take(/(?:연락처|전화번호|전화|번호)?[는은:]?\s*(01[016789])[-.\s]?(\d{3,4})[-.\s]?(\d{4})/, (m) => `${m[1]}-${m[2]}-${m[3]}`) ??
     '';
 
-  const AMOUNT = '((?:\\d[\\d,.]*|[일이삼사오육칠팔구십백천만억])(?:[\\d,.\\s]|[일이삼사오육칠팔구십백천만억])*)';
-  let perUnit = false;
-  const amount =
-    take(new RegExp(`(대당|개당|장당|건당|평당|한\\s?대에|한\\s?개에|단가)?\\s*${AMOUNT}\\s*원(?:이요|이에요|입니다|이고|으로|에)?`), (m) => {
-      const value = parseAmount(m[2]);
-      if (value !== null) perUnit = Boolean(m[1]);
-      return value;
-    }) ??
-    take(/(대당|개당|장당|건당|평당)?\s*(\d[\d,.]*\s*만(?:\s*\d\s*천)?)(?=[\s|.,에으이])/, (m) => {
-      const value = parseAmount(m[2]);
-      if (value !== null) perUnit = Boolean(m[1]);
-      return value;
-    });
-
   const workDate =
     take(/(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:에)?/, (m) => nextDate(Number(m[1]), Number(m[2]), today)) ??
     take(/(?:^|[\s|])(\d{1,2})\/(\d{1,2})(?=[\s|,(])/, (m) => nextDate(Number(m[1]), Number(m[2]), today)) ??
@@ -116,14 +104,40 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     ) ??
     '';
 
+  // 날짜를 먼저 뺀 다음에 읽는다. '28일 20만원'의 '일', '손잡이 2만원'의 '이'는 숫자로도 읽힌다.
+  const AMOUNT = '((?:\\d[\\d,.]*|[일이삼사오육칠팔구십백천만억])(?!\\s+\\d)(?:[\\d,.\\s]|[일이삼사오육칠팔구십백천만억])*)';
+  const WON = `(${PER_UNIT})?\\s*${AMOUNT}\\s*원(?:이요|이에요|입니다|이고|으로|에)?`;
+  const priced = splitByAmount(text, new RegExp(WON, 'g'));
+  let perUnit = false;
+  const readAmount = (m: RegExpExecArray) => {
+    const value = parseAmount(m[2]);
+    if (value !== null) perUnit = Boolean(m[1]);
+    return value;
+  };
+  const amount =
+    take(new RegExp(WON), readAmount) ?? take(new RegExp(`(${PER_UNIT})?\\s*(\\d[\\d,.]*\\s*만(?:\\s*\\d\\s*천)?)(?=[\\s|.,에으이])`), readAmount);
+
   const quantities: { noun: string; quantity: number; unit: string }[] = [];
   text = text.replace(
-    new RegExp(`([가-힣A-Za-z]+)?\\s*(${COUNT})\\s*(대|개|장|건|회|평|곳|명|벌|세트|시간)(?:하고|이랑|랑|예요|이에요|입니다|을|를|만)?(?=[\\s,.|])`, 'g'),
+    new RegExp(`([가-힣A-Za-z]+)?\\s*(${COUNT})\\s*(${UNITS})(?:하고|이랑|랑|예요|이에요|입니다|을|를|만)?(?=[\\s,.|])`, 'g'),
     (_, noun: string | undefined, amountText: string, unit: string) => {
       quantities.push({ noun: noun ?? '', quantity: count(amountText), unit });
       return ` ${noun ?? ''} `;
     },
   );
+
+  if (priced.length > 1)
+    return {
+      customerName,
+      phone,
+      workDate,
+      workTime,
+      address,
+      title: `${priced[0].name} 외 ${priced.length - 1}건`.trim(),
+      lines: priced,
+      hasQuantity: quantities.length > 0,
+      amount: priced.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0),
+    };
 
   const job = new RegExp(`((?:[가-힣A-Za-z]+\\s+){0,2}[가-힣A-Za-z]*(?:${JOBS}))`).exec(text)?.[1] ?? '';
   const work = job
@@ -153,6 +167,34 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     hasQuantity: quantities.length > 0,
     amount: amount === null ? null : perUnit ? amount * total : amount,
   };
+}
+
+/** '도배 20만원이랑 장판 30만원' → 금액마다 한 줄. 할인·계약금처럼 품목이 아닌 금액이 섞이면 나누지 않는다. */
+function splitByAmount(text: string, won: RegExp): { name: string; quantity: number; unitPrice: number }[] {
+  if (/할인|깎|빼|계약금|선금|선불|잔금/.test(text)) return [];
+  const lines: { name: string; quantity: number; unitPrice: number }[] = [];
+  let from = 0;
+  for (const m of text.matchAll(won)) {
+    const value = parseAmount(m[2]);
+    const before = text.slice(from, m.index).split(/[|,.\n]/).filter((part) => part.trim()).pop() ?? '';
+    from = m.index + m[0].length;
+    if (value === null || /(?:총|합계|합쳐서|합해서|전부|모두|다 해서)\s*$/.test(before)) continue;
+    let quantity = 1;
+    const name = before
+      .replace(new RegExp(`(?:^|\\s)(${COUNT})\\s*(?:${UNITS})(?=\\s|$)`), (_, n: string) => {
+        quantity = count(n);
+        return ' ';
+      })
+      .replace(/^\s*(?:이랑|랑|하고|이고|그리고|또|에|은|는)(?=\s)/, '')
+      .replace(/\s+/g, ' ')
+      .replace(/(?:은|는)?\s*$/, '')
+      .trim();
+    // 여러 개를 한 금액으로 말했으면 나누어떨어질 때만 단가로 바꾼다.
+    if (m[1]) lines.push({ name, quantity, unitPrice: value });
+    else if (value % quantity === 0) lines.push({ name, quantity, unitPrice: value / quantity });
+    else lines.push({ name, quantity: 1, unitPrice: value });
+  }
+  return lines;
 }
 
 function nextDate(month: number, day: number, today: string): string | null {

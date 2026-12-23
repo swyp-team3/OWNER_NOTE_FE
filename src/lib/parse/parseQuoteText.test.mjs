@@ -70,3 +70,28 @@ test('말하지 않은 칸은 비운다', () => {
 test('나누어떨어지지 않는 금액은 한 줄로 둔다', () => {
   assert.deepEqual(parse('문 수리 세 개 10만원').lines, [{ name: '문 수리', quantity: 1, unitPrice: 100_000 }]);
 });
+
+test('회당·시간당 금액은 단가로 읽는다', () => {
+  assert.equal(parse('과외 4회 회당 5만원').amount, 200_000);
+  assert.equal(parse('스냅 촬영 3시간 시간당 7만원').amount, 210_000);
+});
+
+test('금액을 여러 번 말하면 하나도 버리지 않는다', () => {
+  const r = parse('이번 주 금요일에 홍길동 사장님 간판 교체 80만 원, 배선 5만 원');
+  assert.equal(r.customerName, '홍길동');
+  assert.equal(r.title, '간판 교체 외 1건');
+  assert.equal(r.amount, 850_000);
+  assert.deepEqual(r.lines, [{ name: '간판 교체', quantity: 1, unitPrice: 800_000 }, { name: '배선', quantity: 1, unitPrice: 50_000 }]);
+  assert.equal(parse('도배 20만원이랑 장판 30만원 합쳐서 50만원').amount, 500_000);
+  assert.deepEqual(parse('에어컨 청소 두 대 16만원, 실외기 청소 3만원').lines, [
+    { name: '에어컨 청소', quantity: 2, unitPrice: 80_000 }, { name: '실외기 청소', quantity: 1, unitPrice: 30_000 },
+  ]);
+  assert.equal(parse('문 수리 10만원 손잡이 2만원').lines[1].name, '손잡이');
+  assert.equal(parse('입주 청소 42만원 계약금 10만원').amount, 420_000);
+});
+
+test('날짜 바로 뒤의 금액', () => {
+  const r = parse('12월 28일 20만원 입주 청소');
+  assert.equal(r.workDate, '2026-12-28');
+  assert.equal(r.amount, 200_000);
+});
