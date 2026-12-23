@@ -25,6 +25,7 @@ type Data = {
 
 type State = Data & {
   toast: Toast | null;
+  voiceHidden: boolean; // 홈의 '말로 견적'을 ×로 숨겼는지. 앱을 다시 열면 보인다.
   patch: (data: Partial<Data>) => void;
   say: (text: string, undo?: () => void) => void;
   hideToast: (id: number) => void;
@@ -65,6 +66,7 @@ export const useApp = create<State>()(
     (set, get) => ({
       ...INITIAL,
       toast: null,
+      voiceHidden: false,
       patch: (data) => set(data),
       say: (text, undo) => set({ toast: { id: ++toastId, text, undo } }),
       hideToast: (id) => set((s) => (s.toast?.id === id ? { toast: null } : s)),
@@ -152,7 +154,7 @@ export const useApp = create<State>()(
       name: "workandpay-v3",
       version: 1,
       storage: createJSONStorage(() => (Platform.OS === "web" ? localStorage : memory)),
-      partialize: ({ toast: _, ...s }) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as unknown as State,
+      partialize: ({ toast: _, voiceHidden: __, ...s }) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as unknown as State,
     },
   ),
 );

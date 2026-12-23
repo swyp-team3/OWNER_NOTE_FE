@@ -374,6 +374,23 @@ export function MicIcon({ size = 28, color = "#fff" }: { size?: number; color?: 
   );
 }
 
+export function BellIcon({ size = 22, color = "#171717" }: { size?: number; color?: string }) {
+  const u = size / 14;
+  return (
+    <View style={{ width: size, height: size, alignItems: "center" }}>
+      <View style={{ width: 1.5 * u, height: 1.5 * u, borderRadius: u, backgroundColor: color }} />
+      <View
+        style={{
+          width: 8 * u, height: 8.5 * u, borderWidth: u, borderBottomWidth: 0, borderColor: color,
+          borderTopLeftRadius: 4 * u, borderTopRightRadius: 4 * u,
+        }}
+      />
+      <View style={{ width: 11 * u, height: u, borderRadius: u, backgroundColor: color }} />
+      <View style={{ marginTop: 0.7 * u, width: 3 * u, height: 1.5 * u, borderBottomLeftRadius: 2 * u, borderBottomRightRadius: 2 * u, backgroundColor: color }} />
+    </View>
+  );
+}
+
 /** 견적을 만드는 네 단계 표시 */
 export function MakeSteps({ now }: { now: 1 | 2 | 3 | 4 }) {
   const names = ["정리 확인", "견적서 작성", "미리보기", "보내기"];

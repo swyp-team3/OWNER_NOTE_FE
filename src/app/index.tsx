@@ -1,6 +1,6 @@
 import { Redirect, router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { Badge, Button, Card, Heading, MicIcon, Screen, TextLink } from "../components/ui";
+import { Badge, BellIcon, Button, Card, Heading, MicIcon, Screen, TextLink } from "../components/ui";
 import { useToday } from "../components/useToday";
 import { StageCard, useDue } from "../features/deal/parts";
 import { useFinishWork } from "../features/deal/useFinishWork";
@@ -14,6 +14,7 @@ export default function Home() {
   const today = useToday();
   const started = useApp((s) => s.started);
   const deals = useApp((s) => s.deals);
+  const voiceHidden = useApp((s) => s.voiceHidden);
   const due = useDue();
   const finishWork = useFinishWork();
   if (!started) return <Redirect href="/start" />;
@@ -40,18 +41,42 @@ export default function Home() {
 
   return (
     <Screen tab="home" gray>
-      <Text className="text-xl font-bold text-neutral-900" accessibilityRole="header">
-        안녕하세요, 사장님
-      </Text>
-      <Pressable
-        className="min-h-[84px] flex-row items-center justify-center gap-3 rounded-3xl bg-neutral-900 active:scale-[0.98] active:bg-neutral-700"
-        accessibilityRole="button"
-        accessibilityLabel="말로 견적"
-        onPress={() => router.push("/new/voice")}
-      >
-        <MicIcon size={28} />
-        <Text className="text-xl font-bold text-white">말로 견적</Text>
-      </Pressable>
+      <View className="flex-row items-center justify-between">
+        <Text className="text-xl font-bold text-neutral-900" accessibilityRole="header">
+          안녕하세요, 사장님
+        </Text>
+        <Pressable
+          className="-mr-2 h-11 w-11 items-center justify-center rounded-full active:bg-neutral-200"
+          accessibilityRole="button"
+          accessibilityLabel="알림"
+          onPress={() => router.push("/settings/alerts")}
+        >
+          <BellIcon />
+        </Pressable>
+      </View>
+      {active && voiceHidden ? null : (
+        <View>
+          <Pressable
+            className="min-h-[60px] flex-row items-center justify-center gap-3 rounded-3xl bg-neutral-900 active:scale-[0.98] active:bg-neutral-700"
+            accessibilityRole="button"
+            accessibilityLabel="말로 견적"
+            onPress={() => router.push("/new/voice")}
+          >
+            <MicIcon size={24} />
+            <Text className="text-xl font-bold text-white">말로 견적</Text>
+          </Pressable>
+          {active ? (
+            <Pressable
+              className="absolute right-0 top-0 h-11 w-11 items-center justify-center rounded-full active:bg-neutral-700"
+              accessibilityRole="button"
+              accessibilityLabel="말로 견적 버튼 숨기기"
+              onPress={() => useApp.setState({ voiceHidden: true })}
+            >
+              <Text className="text-xl text-white">×</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
 
       <View className="flex-row items-center">
         {tiles.map((tile, i) => (
