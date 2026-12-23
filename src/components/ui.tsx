@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export type Tab = "home" | "list" | "new" | "settle" | "settings";
@@ -15,6 +15,17 @@ const TABS: { key: Tab; label: string; href: "/" | "/list" | "/new" | "/settle" 
 
 export const goBack = (fallback: "/" | "/list" | "/new" | "/settings" = "/") =>
   router.canGoBack() ? router.back() : router.replace(fallback);
+
+/** 안드로이드는 키보드가 화면을 밀어 올려, 하단 탭까지 올라오면 입력 칸이 가려진다. */
+function useKeyboardUp() {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const subs = [Keyboard.addListener("keyboardDidShow", () => setUp(true)), Keyboard.addListener("keyboardDidHide", () => setUp(false))];
+    return () => subs.forEach((sub) => sub.remove());
+  }, []);
+  return up;
+}
 
 function TabBar({ active, guard }: { active?: Tab; guard?: (go: () => void) => void }) {
   const insets = useSafeAreaInsets();
@@ -62,6 +73,7 @@ type ScreenProps = {
 };
 
 export function Screen({ title, left, onLeft, right, tab, gray = false, footer, guard, hideTabs = false, children }: ScreenProps) {
+  const keyboardUp = useKeyboardUp();
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView
@@ -109,7 +121,7 @@ export function Screen({ title, left, onLeft, right, tab, gray = false, footer, 
         {children}
       </ScrollView>
       {footer ? <View className="gap-2 border-t border-neutral-200 bg-white px-5 py-3">{footer}</View> : null}
-      {hideTabs ? <View className="bg-white" style={{ height: insets.bottom }} /> : <TabBar active={tab} guard={guard} />}
+      {keyboardUp ? null : hideTabs ? <View className="bg-white" style={{ height: insets.bottom }} /> : <TabBar active={tab} guard={guard} />}
     </KeyboardAvoidingView>
   );
 }
