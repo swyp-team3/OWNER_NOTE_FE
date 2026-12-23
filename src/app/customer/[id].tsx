@@ -24,7 +24,7 @@ export default function CustomerView() {
   const [paper, setPaper] = useState<"quote" | "bill" | null>(null);
   if (!deal) return <NotFound />;
 
-  const from = business?.name ?? "사장님";
+  const from = business?.name ?? "업체";
   const sent = deal.stage === "sent";
   const total = quoteTotal(deal);
   const revised = sent && deal.previous !== null;

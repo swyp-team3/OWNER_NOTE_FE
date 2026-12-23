@@ -172,7 +172,7 @@ export function DueSheet({ deal, onClose }: { deal: Deal | null; onClose: () => 
       onSave={(dueDate) => {
         if (!deal) return;
         update(deal.id, () => ({ dueDate }));
-        say(dueDate ? `입금 예정일을 ${shortDate(dueDate)}로 저장했어요` : "입금 예정일을 지웠어요");
+        say(dueDate ? `입금 예정일을 저장했어요 · ${shortDate(dueDate)}` : "입금 예정일을 지웠어요");
       }}
     />
   );

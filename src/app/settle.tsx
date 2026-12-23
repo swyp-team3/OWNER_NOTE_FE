@@ -33,7 +33,7 @@ export default function Settle() {
     const month = deals.flatMap((d) => d.payments).filter((p) => p.date.slice(0, 7) === today.slice(0, 7));
     return (
       <Screen title="정산" tab="settle">
-        <Empty mark="✓" title="받을 돈이 없어요" text={month.length ? "보낸 견적이 모두 입금됐어요" : "고객이 견적을 수락하면 여기에 모여요"}>
+        <Empty mark="✓" title="받을 돈이 없어요" text={month.length ? "확정된 거래가 모두 입금됐어요" : "고객이 견적을 수락하면 여기에 모여요"}>
           <Card soft>
             <Row label="이번 달 받은 돈" value={formatWon(month.reduce((n, p) => n + p.amount, 0))} />
             <Row label="완료한 거래" value={`${deals.filter((d) => d.stage === "paid").length}건`} />
