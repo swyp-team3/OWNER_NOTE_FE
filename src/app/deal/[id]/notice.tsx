@@ -4,7 +4,7 @@ import { Text, TextInput, View } from "react-native";
 import { Badge, Button, Card, NotFound, Pair, Row, Screen, Segment } from "../../../components/ui";
 import { useDue } from "../../../features/deal/parts";
 import { accountText } from "../../../features/estimate/form";
-import { copyText, LINK_PLACEHOLDER, openSend } from "../../../features/send/share";
+import { copyText, openSend, quoteLink } from "../../../features/send/share";
 import { shortDate } from "../../../lib/deal/date";
 import { formatWon, remaining, type Deal } from "../../../lib/deal/deal";
 import { paymentNotice, type NoticeKind } from "../../../lib/receivable/paymentNotice";
@@ -29,7 +29,7 @@ function Body({ deal }: { deal: Deal }) {
       remaining: formatWon(remaining(deal)),
       dueDate: due.today ? `오늘(${shortDate(deal.dueDate!)})` : deal.dueDate && shortDate(deal.dueDate, true),
       account: business ? accountText(business) : "[입금 계좌]",
-      link: LINK_PLACEHOLDER,
+      link: quoteLink(deal),
     });
   const [kind, setKind] = useState<NoticeKind>(due.late ? "late" : "due");
   const [message, setMessage] = useState(() => make(kind));
