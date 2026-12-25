@@ -3,7 +3,7 @@ import { usePreventRemove } from "expo-router/react-navigation";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { DateSheet } from "../../components/calendar";
-import { Dialog, Sheet, useOpen } from "../../components/overlay";
+import { Dialog, LeaveDialog, Sheet, useOpen } from "../../components/overlay";
 import { useToday } from "../../components/useToday";
 import { Button, Card, Field, Line, MakeSteps, Pair, Row, Screen } from "../../components/ui";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
@@ -154,18 +154,15 @@ export default function Review() {
           />
         </Pair>
       </Dialog>
-      <Dialog open={leaving !== null} onClose={() => setLeaving(null)} title="작성을 그만할까요?" text="지금 나가면 정리한 내용이 사라져요.">
-        <Pair>
-          <Button label="계속 쓰기" kind="plain" onPress={() => setLeaving(null)} />
-          <Button
-            label="나가기"
-            onPress={() => {
-              setLeaving(null);
-              leaving?.();
-            }}
-          />
-        </Pair>
-      </Dialog>
+      <LeaveDialog
+        open={leaving !== null}
+        onClose={() => setLeaving(null)}
+        onLeave={() => {
+          setLeaving(null);
+          leaving?.();
+        }}
+        text="지금 나가면 정리한 내용이 사라져요."
+      />
     </Screen>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../store/useApp";
+import { Button, TextLink } from "./ui";
 
 type OverlayProps = { open: boolean; onClose: () => void; title: string; text?: string; children?: ReactNode };
 
@@ -105,3 +106,12 @@ export function useOpen() {
   return { open, show: () => setOpen(true), hide: () => setOpen(false) };
 }
 
+/** 6-b 쓰던 것을 두고 나갈 때 묻는 창. */
+export function LeaveDialog({ open, onClose, onLeave, title = "작성을 그만할까요?", text }: { open: boolean; onClose: () => void; onLeave: () => void; title?: string; text: string }) {
+  return (
+    <Dialog open={open} onClose={onClose} title={title} text={text}>
+      <Button label="나가기" onPress={onLeave} />
+      <TextLink label="계속 쓰기" center onPress={onClose} />
+    </Dialog>
+  );
+}

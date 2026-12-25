@@ -2,7 +2,7 @@ import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
-import { Dialog } from "../components/overlay";
+import { LeaveDialog } from "../components/overlay";
 import { Button, Card, goBack, Label, Pair, Screen, Segment } from "../components/ui";
 import { BusinessFields, useBusinessForm } from "../features/deal/BusinessForm";
 import { missingBusiness, VAT_LABEL } from "../features/estimate/form";
@@ -25,25 +25,6 @@ function useLeave(blocked: boolean, onLeave: (move: () => void) => void) {
   // 막기를 푼 다음에 이동한다.
   useEffect(() => done?.(), [done]);
   return (move: () => void) => setDone(() => move);
-}
-
-type AskProps = { move: (() => void) | null; title: string; text: string; onClose: () => void; go: (move: () => void) => void };
-
-function AskLeave({ move, title, text, onClose, go }: AskProps) {
-  return (
-    <Dialog open={move !== null} onClose={onClose} title={title} text={text}>
-      <Pair>
-        <Button label="취소" kind="plain" onPress={onClose} />
-        <Button
-          label="나가기"
-          onPress={() => {
-            onClose();
-            if (move) go(move);
-          }}
-        />
-      </Pair>
-    </Dialog>
-  );
 }
 
 function Fill({ mode, from }: { mode: "first" | "send" | "quote"; from?: string }) {
@@ -122,12 +103,15 @@ function Fill({ mode, from }: { mode: "first" | "send" | "quote"; from?: string 
         )}
       </Card>
       <BusinessFields form={form} />
-      <AskLeave
-        move={leaving}
-        title={review ? "작성을 그만할까요?" : "저장하지 않고 나갈까요?"}
-        text={review ? "지금 나가면 정리한 내용이 사라져요." : "지금 나가면 고친 내용이 사라져요."}
+      <LeaveDialog
+        open={leaving !== null}
         onClose={() => setLeaving(null)}
-        go={go}
+        onLeave={() => {
+          setLeaving(null);
+          if (leaving) go(leaving);
+        }}
+        title={review ? undefined : "저장하지 않고 나갈까요?"}
+        text={review ? "지금 나가면 정리한 내용이 사라져요." : "지금 나가면 고친 내용이 사라져요."}
       />
     </Screen>
   );
@@ -166,7 +150,16 @@ function Settings() {
       <BusinessFields form={form} />
       <Label text="부가세 기본값" />
       <Segment items={VAT_ITEMS} value={vat ?? now} onChange={setVat} />
-      <AskLeave move={leaving} title="저장하지 않고 나갈까요?" text="지금 나가면 고친 내용이 사라져요." onClose={() => setLeaving(null)} go={go} />
+      <LeaveDialog
+        open={leaving !== null}
+        onClose={() => setLeaving(null)}
+        onLeave={() => {
+          setLeaving(null);
+          if (leaving) go(leaving);
+        }}
+        title="저장하지 않고 나갈까요?"
+        text="지금 나가면 고친 내용이 사라져요."
+      />
     </Screen>
   );
 }

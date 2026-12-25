@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useState } from "react";
-import { Dialog, useOpen } from "../../../components/overlay";
-import { Button, goBack, MakeSteps, NotFound, Pair, Screen, TextLink } from "../../../components/ui";
+import { LeaveDialog, useOpen } from "../../../components/overlay";
+import { Button, goBack, MakeSteps, NotFound, Pair, Screen } from "../../../components/ui";
 import { BusinessAsk } from "../../../features/deal/BusinessForm";
 import { QuotePaper } from "../../../features/deal/QuotePaper";
 import { missingBusiness } from "../../../features/estimate/form";
@@ -64,17 +64,16 @@ export default function Preview() {
           router.replace(`/deal/${deal.id}`);
         }}
       />
-      <Dialog open={leaving !== null} onClose={() => setLeaving(null)} title="작성을 그만할까요?" text="지금 나가면 작성한 내용이 사라져요.">
-        <Button
-          label="나가기"
-          onPress={() => {
-            setLeaving(null);
-            leaving?.();
-            remove(deal.id);
-          }}
-        />
-        <TextLink label="계속 쓰기" center onPress={() => setLeaving(null)} />
-      </Dialog>
+      <LeaveDialog
+        open={leaving !== null}
+        onClose={() => setLeaving(null)}
+        onLeave={() => {
+          setLeaving(null);
+          leaving?.();
+          remove(deal.id);
+        }}
+        text="지금 나가면 작성한 내용이 사라져요."
+      />
     </Screen>
   );
 }

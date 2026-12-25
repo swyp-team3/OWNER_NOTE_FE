@@ -19,7 +19,7 @@ type Props = {
 };
 
 const COPY: Record<SendKind, { title: (who: string) => string; text: string; verb: string; link: string }> = {
-  quote: { title: (who) => `${who}에게 견적서 보내기`, text: "고객은 앱 설치 없이 링크로 견적서를 보고 수락할 수 있어요.", verb: "보내기", link: "견적서" },
+  quote: { title: (who) => `${who}에게 견적서 보내기`, text: "고객은 앱 설치 없이 링크로 견적서를 보고 수락할\u00a0수\u00a0있어요.", verb: "보내기", link: "견적서" },
   revised: { title: () => "수정한 견적서를 알려 주세요", text: "같은 링크에서 바뀐 내용을 확인할 수 있어요.", verb: "알리기", link: "견적서" },
   bill: {
     title: (who) => `${who}에게 청구서 보내기`,

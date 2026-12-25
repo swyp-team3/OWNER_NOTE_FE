@@ -1,11 +1,20 @@
+import { router, useFocusEffect } from "expo-router";
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { BackHandler, Text, View } from "react-native";
 import { Card, Pair, Screen, type Tab } from "../../components/ui";
 
 type Step = { label: string; note: string; done?: boolean };
 
 /** 잘 보냈다고 알려 주는 화면(9, 16-e) */
 export function SentView({ title, text, steps, tab, children }: { title: string; text: string; steps: Step[]; tab: Tab; children: [ReactNode, ReactNode] }) {
+  // 다 보낸 뒤의 뒤로 가기는 쓰던 화면이 아니라 홈으로 간다.
+  useFocusEffect(() => {
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      router.dismissTo("/");
+      return true;
+    });
+    return () => back.remove();
+  });
   const now = steps.findIndex((step) => !step.done);
   return (
     <Screen tab={tab} footer={<Pair>{children}</Pair>}>

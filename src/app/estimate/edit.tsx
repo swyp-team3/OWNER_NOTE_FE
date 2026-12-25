@@ -3,8 +3,8 @@ import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View, type TextInput } from "react-native";
 import { DateSheet } from "../../components/calendar";
-import { Dialog, useOpen } from "../../components/overlay";
-import { Button, Card, Chips, ErrorText, Field, Heading, Label, Line, MakeSteps, PickField, Row, Screen, Segment, TextLink } from "../../components/ui";
+import { LeaveDialog, useOpen } from "../../components/overlay";
+import { Button, Card, Chips, ErrorText, Field, Heading, Label, Line, MakeSteps, PickField, Row, Screen, Segment } from "../../components/ui";
 import { useToday } from "../../components/useToday";
 import { dealToForm, depositSplit, followDue, formAmounts, formatBizNumber, formatPhone, formErrors, readWon, type EstimateForm } from "../../features/estimate/form";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
@@ -300,15 +300,13 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
         clearLabel="예정일 지우기"
         onSave={(date) => editForm({ dueDate: date })}
       />
-      <Dialog
+      <LeaveDialog
         open={leaving !== null}
         onClose={() => setLeaving(null)}
-        title={sent ? "수정을 그만할까요?" : "작성을 그만할까요?"}
+        onLeave={discard}
+        title={sent ? "수정을 그만할까요?" : undefined}
         text={sent ? "지금 나가면 고친 내용이 사라져요." : "지금 나가면 작성한 내용이 사라져요."}
-      >
-        <Button label="나가기" onPress={discard} />
-        <TextLink label="계속 쓰기" center onPress={() => setLeaving(null)} />
-      </Dialog>
+      />
     </Screen>
   );
 }
