@@ -130,3 +130,21 @@ test('금액을 범위로 말하면 비운다', () => {
   assert.equal(parse('안녕하세요~ 김민수 고객님~ 이번 주 금요일 문 수리 10만원~').amount, 100_000);
   assert.equal(parse('안녕하세요~ 김민수 고객님~ 이번 주 금요일 문 수리 10만원~').customerName, '김민수');
 });
+
+test('오전인지 오후인지 말하지 않으면 시간을 비우고 날짜만 넣는다', () => {
+  const r = parse('내일 두 시에 에어컨 청소');
+  assert.deepEqual([r.workDate, r.workTime, r.title], ['2026-12-22', null, '에어컨 청소']);
+  assert.equal(parse('내일 10시 30분 에어컨 청소').workTime, null);
+  assert.equal(parse('내일 14시 에어컨 청소').workTime, '14:00');
+  assert.equal(parse('내일 오전 10시 30분 에어컨 청소').workTime, '10:30');
+  assert.equal(parse('내일 낮 12시').workDate, '2026-12-22');
+});
+
+test('소수 수량, 동·호수 없는 건물, 할인', () => {
+  const floor = parse('장판 12.5평 평당 3만원 시공');
+  assert.deepEqual([floor.lines[0].quantity, floor.lines[0].unitPrice, floor.amount], [12.5, 30_000, 375_000]);
+  // 홈 화면이 말해 보라고 권하는 문장
+  const home = parse('내일 오후 2시 강남 ○○아파트 에어컨 두 대 청소, 16만 원');
+  assert.deepEqual([home.address, home.title, home.amount], ['강남 ○○아파트', '에어컨 청소 2대', 160_000]);
+  assert.equal(parse('에어컨 청소 2대 16만원인데 만원 할인해서 15만원').amount, null);
+});

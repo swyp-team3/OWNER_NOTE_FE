@@ -1,25 +1,27 @@
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useNavigation } from "expo-router";
+import { usePreventRemove } from "expo-router/react-navigation";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { DateSheet } from "../../components/calendar";
 import { Dialog, Sheet, useOpen } from "../../components/overlay";
-import { Badge, Button, Card, Field, Line, MakeSteps, Pair, Row, Screen } from "../../components/ui";
+import { useToday } from "../../components/useToday";
+import { Button, Card, Field, Line, MakeSteps, Pair, Row, Screen } from "../../components/ui";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
-import { formatPhone, savedPriceOf } from "../../features/estimate/form";
+import { followDue, formatPhone } from "../../features/estimate/form";
+import { nextToWrite } from "../../features/estimate/organize";
 import { workLabel } from "../../lib/deal/date";
 import { formatWon } from "../../lib/deal/deal";
+import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
 
 type TextKey = "customerName" | "phone" | "address";
 const LABEL: Record<TextKey, string> = { customerName: "고객", phone: "연락처", address: "주소" };
 
-// 4 정리 결과 확인
+// 4 말한 내용 확인, 4-a 붙여넣은 글 확인
 export default function Review() {
   const form = useApp((s) => s.form);
   const heard = useApp((s) => s.heard);
   const pasted = useApp((s) => s.pasted);
-  const asked = useApp((s) => s.businessAsked);
-  const prices = useApp((s) => s.prices);
   const editForm = useApp((s) => s.editForm);
   const [editing, setEditing] = useState<TextKey | null>(null);
   const [value, setValue] = useState("");
@@ -27,9 +29,21 @@ export default function Review() {
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const date = useOpen();
   const words = useOpen();
+  const redo = useOpen();
+  const [first] = useState(() => JSON.stringify(form));
+  const today = useToday();
+  const navigation = useNavigation();
+  // 다시 말하기와 견적서 만들기는 화면을 바꾸는 이동이라 묻지 않는다.
+  usePreventRemove(form !== null, ({ data }) => {
+    const move = () => navigation.dispatch(data.action);
+    if (["GO_BACK", "POP", "RESET"].includes(data.action.type)) setLeaving(() => move);
+    else move();
+  });
   if (!form) return <Redirect href="/new" />;
 
-  const sum = form.lines.reduce((n, l) => n + l.quantity * (l.unitPrice ?? 0), 0);
+  const sum = form.lines.reduce((n, l) => n + lineAmount({ ...l, unitPrice: l.unitPrice ?? 0 }), 0);
+  const again = () => router.replace(pasted ? "/new/paste" : "/new/voice");
+  const againLabel = pasted ? "다시 붙여넣기" : "다시 말하기";
   const field = (key: TextKey) => (
     <Slot
       label={LABEL[key]}
@@ -50,8 +64,14 @@ export default function Review() {
       tab="new"
       footer={
         <Pair>
-          <Button label={pasted ? "다시 붙여넣기" : "다시 말하기"} kind="plain" onPress={() => router.replace(pasted ? "/new/paste" : "/new/voice")} />
-          <Button label="견적서 만들기" onPress={() => router.replace(asked ? "/estimate/edit" : "/business?first=1")} />
+          <Button label={againLabel} kind="plain" onPress={() => (JSON.stringify(form) === first ? again() : redo.show())} />
+          <Button
+            label="견적서 만들기"
+            onPress={() => {
+              const next = nextToWrite();
+              router.replace(next === "/estimate/edit" ? next : "/business?mode=first&from=review");
+            }}
+          />
         </Pair>
       }
     >
@@ -61,7 +81,7 @@ export default function Review() {
         <Text className="text-sm leading-6 text-neutral-700">
           틀린 곳이 있으면 눌러서 고쳐 주세요. {pasted ? "글에 없는" : "말하지 않은"} 내용은 비워 두었어요. 지금은 AI를 연결하기 전이라 간단한 규칙으로 나눴어요.
         </Text>
-        <Pressable className="min-h-[36px] justify-center self-start active:opacity-50" accessibilityRole="button" onPress={words.show}>
+        <Pressable className="min-h-[44px] justify-center self-start active:opacity-50" accessibilityRole="button" onPress={words.show}>
           <Text className="text-sm font-bold text-neutral-900">{pasted ? "붙여넣은 글 보기 ›" : "말한 내용 보기 ›"}</Text>
         </Pressable>
       </Card>
@@ -76,23 +96,17 @@ export default function Review() {
             <View className="flex-1 gap-0.5">
               <Text className="text-base font-bold text-neutral-900">{line.name || "작업 이름 없음"}</Text>
               <Text className="text-[13px] text-neutral-600">
-                {line.quantity} × {line.unitPrice === null ? "금액 없음" : formatWon(line.unitPrice)}
+                {line.quantity}
+                {line.unit} × {line.unitPrice === null ? "금액 없음" : formatWon(line.unitPrice)}
               </Text>
-              {form.spokenAmount === null && line.unitPrice !== null && savedPriceOf(line.name, prices)?.unitPrice === line.unitPrice ? (
-                <Badge text={`저장된 단가 ${formatWon(line.unitPrice)} 적용`} />
-              ) : null}
             </View>
-            <Text className="text-base font-bold text-neutral-900">{line.unitPrice === null ? "입력" : formatWon(line.quantity * line.unitPrice)}</Text>
+            <Text className="text-base font-bold text-neutral-900">{line.unitPrice === null ? "입력" : formatWon(lineAmount({ ...line, unitPrice: line.unitPrice }))}</Text>
             <Text className="text-sm text-neutral-700">수정</Text>
           </Pressable>
         ))}
         {form.lines.length === 0 ? <Button small kind="plain" label="+ 품목 추가" onPress={() => setItem({ index: null })} /> : null}
-        {sum ? (
-          <>
-            <Line />
-            <Row label={form.spokenAmount === null ? "금액 합계" : pasted ? "적힌 금액 합계" : "말한 금액 합계"} value={formatWon(sum)} />
-          </>
-        ) : null}
+        <Line />
+        <Row label={pasted ? "금액 합계" : "말한 금액 합계"} value={formatWon(sum)} />
       </Card>
 
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing ? LABEL[editing] : ""}>
@@ -125,9 +139,21 @@ export default function Review() {
         date={form.workDate}
         time={form.workTime}
         clearLabel="날짜 지우기"
-        onSave={(workDate, workTime) => editForm({ workDate, workTime, dueDate: form.dueDate === form.workDate ? workDate : form.dueDate })}
+        onSave={(workDate, workTime) => editForm({ workDate, workTime, dueDate: followDue(form.dueDate, form.workDate, workDate, today) })}
       />
       <ItemSheet target={item} onClose={() => setItem(null)} />
+      <Dialog open={redo.open} onClose={redo.hide} title="고친 내용이 사라져요" text={`${againLabel}를 누르면 지금 고친 내용이 지워지고 처음부터 다시 정리해요.`}>
+        <Pair>
+          <Button label="취소" kind="plain" onPress={redo.hide} />
+          <Button
+            label={againLabel}
+            onPress={() => {
+              redo.hide();
+              again();
+            }}
+          />
+        </Pair>
+      </Dialog>
       <Dialog open={leaving !== null} onClose={() => setLeaving(null)} title="작성을 그만할까요?" text="지금 나가면 정리한 내용이 사라져요.">
         <Pair>
           <Button label="계속 쓰기" kind="plain" onPress={() => setLeaving(null)} />

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, monthCells, shortDate, stamp, timeLabel, weekday } from './date.ts';
-import { chargedTotal, currentStep, isReceivable, koreanAmount, nextQuoteNo, remaining, settledStage } from './deal.ts';
+import { chargedTotal, currentStep, dealName, depositDue, fullName, isReceivable, koreanAmount, nextQuoteNo, remaining, settledStage, statusLabel, STATUSES } from './deal.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
 
@@ -11,9 +11,10 @@ test('남은 금액: 와이어프레임 16번 예시(80만 + 5만 - 계약금 30
   assert.equal(chargedTotal(deal), 850_000);
 });
 
-test('받을 돈은 수락 뒤부터 다 받기 전까지', () => {
-  assert.equal(isReceivable({ ...base, stage: 'sent' }), false);
-  assert.equal(isReceivable({ ...base, stage: 'confirmed' }), true);
+test('받을 돈은 작업 완료부터 다 받기 전까지', () => {
+  for (const stage of ['saved', 'sent', 'confirmed', 'working']) assert.equal(isReceivable({ ...base, stage }), false);
+  assert.equal(isReceivable({ ...base, stage: 'done' }), true);
+  assert.equal(isReceivable({ ...base, stage: 'billing' }), true);
   assert.equal(isReceivable({ ...base, stage: 'billing', payments: [{ amount: 800_000 }] }), false);
   assert.equal(isReceivable({ ...base, stage: 'canceled' }), false);
 });
@@ -21,7 +22,11 @@ test('받을 돈은 수락 뒤부터 다 받기 전까지', () => {
 test('작업을 마친 거래는 남은 금액에 따라 완료와 청구를 오간다', () => {
   const cut = { ...base, deducted: [{ amount: 500_000 }], payments: [{ amount: 300_000 }] };
   assert.equal(settledStage({ ...cut, stage: 'billing' }), 'paid');
-  assert.equal(settledStage({ ...cut, stage: 'paid', added: [{ amount: 10_000 }] }), 'billing');
+  assert.equal(settledStage({ ...cut, stage: 'done' }), 'paid');
+  const more = { ...cut, stage: 'paid', added: [{ amount: 10_000 }] };
+  assert.equal(settledStage(more), 'done');
+  assert.equal(settledStage({ ...more, billedAt: 'x' }), 'billing');
+  assert.equal(settledStage({ ...more, skippedAt: 'x' }), 'billing');
   assert.equal(settledStage({ ...cut, stage: 'working' }), 'working');
 });
 
@@ -53,5 +58,20 @@ test('날짜 표시', () => {
 });
 
 test('진행 칸', () => {
-  assert.deepEqual(['draft', 'sent', 'confirmed', 'working', 'billing', 'paid'].map(currentStep), [0, 2, 2, 3, 4, 6]);
+  assert.deepEqual(['draft', 'saved', 'sent', 'confirmed', 'working', 'done', 'billing', 'paid'].map(currentStep), [0, 2, 2, 2, 3, 4, 5, 6]);
+});
+
+test('계약금: 기능명세서 예시(176,000원)', () => {
+  const due = (kind, amount = 0) => depositDue({ kind, amount }, 176_000);
+  assert.deepEqual([due('none'), due('30'), due('50'), due('all'), due('custom', 10_000)], [0, 52_800, 88_000, 176_000, 10_000]);
+  assert.equal(depositDue({ kind: '30', amount: 0 }, 5), 2);
+});
+
+test('거래 상태는 8가지이고, 고객 이름이 없으면 제목만 보인다', () => {
+  const labels = ['saved', 'sent', 'confirmed', 'working', 'done', 'billing', 'paid'].map((stage) => statusLabel({ stage, viewedAt: null }));
+  assert.deepEqual(new Set([...labels, statusLabel({ stage: 'sent', viewedAt: 'x' })]), new Set(STATUSES));
+  const who = { customerName: '이준호', customerType: 'business', company: '○○카페', title: '간판' };
+  assert.equal(dealName(who), '이준호(○○카페) · 간판');
+  assert.equal(fullName({ ...who, customerType: 'person' }), '이준호');
+  assert.equal(dealName({ ...who, customerName: '', company: '' }), '간판');
 });

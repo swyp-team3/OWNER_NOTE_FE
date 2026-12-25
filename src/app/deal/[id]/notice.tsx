@@ -1,16 +1,18 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
-import { Badge, Button, Card, NotFound, Pair, Row, Screen, Segment } from "../../../components/ui";
+import { Pressable, Text, View } from "react-native";
+import { Sheet, useOpen } from "../../../components/overlay";
+import { Badge, Button, Card, Chips, NotFound, Pair, Row, Screen } from "../../../components/ui";
 import { useDue } from "../../../features/deal/parts";
 import { accountText } from "../../../features/estimate/form";
+import { linkNote, MessageEditor } from "../../../features/send/MessageEditor";
 import { copyText, openSend, quoteLink } from "../../../features/send/share";
 import { shortDate } from "../../../lib/deal/date";
-import { formatWon, remaining, type Deal } from "../../../lib/deal/deal";
-import { paymentNotice, type NoticeKind } from "../../../lib/receivable/paymentNotice";
-import { useApp, useDeal } from "../../../store/useApp";
+import { dealName, formatWon, paidTotal, remaining, type Deal } from "../../../lib/deal/deal";
+import { paymentNotice, TONES, type NoticeTone } from "../../../lib/receivable/paymentNotice";
+import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
-// 18 입금 안내
+// 18-a 입금 안내(예정일 전·당일), 18 입금 안내(예정일 지남), 18-b 메시지 수정
 export default function Notice() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const deal = useDeal(id);
@@ -18,24 +20,26 @@ export default function Notice() {
 }
 
 function Body({ deal }: { deal: Deal }) {
-  const business = useApp((s) => s.business);
+  const business = useBusinessOf(deal);
   const say = useApp((s) => s.say);
   const due = useDue()(deal);
-  const make = (kind: NoticeKind) =>
-    paymentNotice(kind, {
-      customerName: deal.customerName,
-      businessName: business?.name ?? "[상호명]",
+  const [tone, setTone] = useState<NoticeTone>(due.late ? "polite" : "friendly");
+  const [edited, setEdited] = useState<string | null>(null); // 말투를 바꾸면 고친 글은 사라진다
+  const editor = useOpen();
+  const message =
+    edited ??
+    paymentNotice(tone, {
       title: deal.title,
       remaining: formatWon(remaining(deal)),
-      dueDate: due.today ? `오늘(${shortDate(deal.dueDate!)})` : deal.dueDate && shortDate(deal.dueDate, true),
+      partial: paidTotal(deal) > 0,
+      late: due.late,
       account: business ? accountText(business) : "[입금 계좌]",
-      link: quoteLink(deal),
     });
-  const [kind, setKind] = useState<NoticeKind>(due.late ? "late" : "due");
-  const [message, setMessage] = useState(() => make(kind));
+  const link = `견적·청구 내역: ${quoteLink(deal)}`;
+  const full = `${message}\n\n${link}`;
 
   const send = async (via: "kakao" | "sms") => {
-    const result = await openSend(via, deal.phone, message);
+    const result = await openSend(via, deal.phone, full);
     if (result === "failed") return say("보내지 못했어요. 연결을 확인해 주세요");
     say(result === "copied" ? "문구를 복사했어요. 카카오톡에 붙여 보내 주세요" : "입금 안내를 보냈어요");
     router.dismissTo("/");
@@ -53,7 +57,7 @@ function Body({ deal }: { deal: Deal }) {
             label="복사"
             kind="plain"
             onPress={() =>
-              void copyText(message).then((result) => {
+              void copyText(full).then((result) => {
                 if (result === "copied") say("문구를 복사했어요");
                 if (result === "failed") say("복사하지 못했어요. 글을 길게 눌러 복사해 주세요");
               })
@@ -64,41 +68,53 @@ function Body({ deal }: { deal: Deal }) {
       }
     >
       <Card soft>
-        <Text className="text-base font-bold text-neutral-900">
-          {deal.customerName} · {deal.title}
-        </Text>
+        <Text className="text-base font-bold text-neutral-900">{dealName(deal)}</Text>
         <Row label="남은 금액" value={formatWon(remaining(deal))} />
         <Row label="입금 예정일" value={deal.dueDate ? `${shortDate(deal.dueDate)} (${due.label})` : "미정"} />
       </Card>
-      <Segment
-        items={[
-          { key: "due", label: "예정일 당일" },
-          { key: "late", label: "예정일 지남" },
-        ]}
-        value={kind}
-        onChange={(next) => {
-          setKind(next);
-          setMessage(make(next));
-        }}
-      />
-      <TextInput
-        className="min-h-[290px] rounded-2xl border-2 border-neutral-800 p-4 text-base leading-6 text-neutral-900"
-        accessibilityLabel="입금 안내 문구"
-        multiline
-        textAlignVertical="top"
-        value={message}
-        onChangeText={setMessage}
-      />
+      <View className="flex-row items-center gap-2">
+        <View className="flex-1">
+          <Chips
+            items={TONES}
+            value={tone}
+            onChange={(next) => {
+              setTone(next);
+              setEdited(null);
+            }}
+          />
+        </View>
+        <Pressable className="-mr-2 min-h-[44px] justify-center px-2 active:opacity-50" accessibilityRole="button" onPress={editor.show}>
+          <Text className="text-sm font-semibold text-neutral-800">직접 수정</Text>
+        </Pressable>
+      </View>
+      <View className="rounded-2xl border border-neutral-300 p-4">
+        <Text className="text-base leading-6 text-neutral-900" selectable>
+          {message}
+          {"\n\n"}
+          <Text className="text-neutral-500">{link}</Text>
+        </Text>
+      </View>
       <Card>
         <Text className="text-sm text-neutral-700">자동으로 채운 정보</Text>
         <View className="flex-row flex-wrap gap-1.5">
-          {["고객명", "상호명", "작업명", "남은 금액", "입금 계좌", "견적 링크"].map((name) => (
+          {["작업명", "남은 금액", "입금 계좌", "견적 링크"].map((name) => (
             <Badge key={name} text={name} />
           ))}
         </View>
-        {business ? null : <Button small kind="plain" label="상호명·계좌 입력하기" onPress={() => router.push("/business")} />}
       </Card>
       <Button label="문자로 보내기" kind="plain" small onPress={() => void send("sms")} />
+      <Sheet open={editor.open} onClose={editor.hide} title="입금 안내 메시지 수정" text={linkNote("견적·청구 내역")}>
+        {editor.open ? (
+          <MessageEditor
+            value={message}
+            onCancel={editor.hide}
+            onSave={(text) => {
+              setEdited(text);
+              editor.hide();
+            }}
+          />
+        ) : null}
+      </Sheet>
     </Screen>
   );
 }

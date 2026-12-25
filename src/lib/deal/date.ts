@@ -22,6 +22,9 @@ export function longDate(date: string): string {
   return `${month}월 ${day}일 (${weekday(date)})`;
 }
 
+/** 12월 22일 */
+export const monthDay = (date: string) => longDate(date).split(' (')[0];
+
 /** 오후 2:00 */
 export function timeLabel(time: string): string {
   const [hour, minute] = time.split(':').map(Number);
@@ -38,6 +41,9 @@ export function stamp(iso: string): string {
   const local = new Date(Date.parse(iso) + 9 * 3_600_000).toISOString();
   return `${shortDate(local.slice(0, 10))} ${local.slice(11, 16)}`;
 }
+
+/** ISO 시각을 서울 날짜 '12/21'로 */
+export const stampDay = (iso: string) => stamp(iso).split(' ')[0];
 
 /** 달력 칸. 앞뒤 빈칸은 null */
 export function monthCells(year: number, month: number): (string | null)[] {

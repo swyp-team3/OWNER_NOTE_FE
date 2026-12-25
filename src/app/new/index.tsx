@@ -1,12 +1,12 @@
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { Button, Card, MicIcon, Screen } from "../../components/ui";
+import { startBlank } from "../../features/estimate/organize";
 import { useApp } from "../../store/useApp";
 
 const WAYS = [
   { href: "/new/paste", title: "카톡·문자 붙여넣기", text: "고객이 보낸 문의 메시지를 그대로 붙여넣어요" },
-  { href: "/new/quick", title: "빠르게 직접 입력", text: "고객 이름·작업 날짜·금액만 입력해요" },
-  { href: "/new/copy", title: "지난 거래 복사", text: "비슷한 작업을 다시 할 때 그대로 가져와요" },
+  { href: null, title: "직접 입력", text: "견적서 칸을 직접 채워요" },
 ] as const;
 
 // 2-a 작성 방법 선택
@@ -39,10 +39,10 @@ export default function NewEstimate() {
       <Text className="pt-1 text-sm text-neutral-600">다른 방법</Text>
       {WAYS.map(({ href, title, text }) => (
         <Pressable
-          key={href}
+          key={title}
           className="min-h-[72px] flex-row items-center justify-between gap-3 rounded-2xl border border-neutral-300 px-4 py-3 active:bg-neutral-100"
           accessibilityRole="button"
-          onPress={() => router.push(href)}
+          onPress={() => router.push(href ?? startBlank())}
         >
           <View className="flex-1 gap-0.5">
             <Text className="text-base font-bold text-neutral-900">{title}</Text>

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { Text, View } from "react-native";
-import { Button, MicIcon, Screen, TextLink } from "../components/ui";
+import { Button, MicIcon, Screen } from "../components/ui";
 import { useApp } from "../store/useApp";
 
 // 개발할 때와 팀 시험용 웹에만 있다. 출시 빌드에서는 번들에서 빠진다.
@@ -10,19 +10,16 @@ const fillSamples =
 // 1-a 첫 실행
 export default function Start() {
   const patch = useApp((s) => s.patch);
-  const go = (href: "/new" | "/login") => {
+  const go = () => {
     patch({ started: true });
-    router.replace("/");
-    router.push(href);
+    router.replace("/login");
   };
   return (
     <Screen
       hideTabs
       footer={
         <>
-          <Button label="말로 첫 견적 써 보기" onPress={() => go("/new")} />
-          <Text className="text-center text-[13px] text-neutral-600">가입 없이 바로 써 볼 수 있어요</Text>
-          <TextLink label="이미 계정이 있어요" center onPress={() => go("/login")} />
+          <Button label="시작하기" onPress={go} />
           {fillSamples ? (
             <Button
               small

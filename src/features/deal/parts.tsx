@@ -6,7 +6,7 @@ import { Sheet } from "../../components/overlay";
 import { Button, Chips, Field, Label, Pair, PickField } from "../../components/ui";
 import { useToday } from "../../components/useToday";
 import { longDate, shortDate } from "../../lib/deal/date";
-import { currentStep, formatNumber, formatWon, remaining, STEP_LABELS, type Deal, type PayMethod } from "../../lib/deal/deal";
+import { currentStep, dealName, formatNumber, formatWon, remaining, STEP_LABELS, type Deal, type PayMethod } from "../../lib/deal/deal";
 import { dueLabel } from "../../lib/receivable/receivable";
 import { useApp } from "../../store/useApp";
 import { readWon } from "../estimate/form";
@@ -38,7 +38,7 @@ export function StageCard({ deal, badge, amount, action, below }: StageCardProps
       <View className="flex-row items-center gap-3">
         <Pressable className="flex-1 gap-1.5 active:opacity-60" accessibilityRole="button" accessibilityHint="거래 상세로 이동" onPress={() => openDeal(deal)}>
           <Text className="text-base font-bold text-neutral-900">
-            {deal.customerName} · {deal.title}
+            {dealName(deal)}
           </Text>
           <View className="flex-row flex-wrap items-center gap-2">
             {badge}
@@ -73,50 +73,46 @@ export function ContactButtons({ phone }: { phone: string }) {
 
 const METHODS = (["계좌이체", "현금", "카드", "기타"] as PayMethod[]).map((key) => ({ key, label: key }));
 
+type PaymentProps = { onClose: () => void; /** 전부 받아 거래가 끝났을 때. 없으면 21-d로 간다 */ onPaid?: () => void };
+
 /** 21-a 받음 처리. deal이 null이면 닫혀 있다. */
-export function PaymentSheet({ deal, onClose, onDone }: { deal: Deal | null; onClose: () => void; onDone?: () => void }) {
+export function PaymentSheet({ deal, ...props }: PaymentProps & { deal: Deal | null }) {
   return (
-    <Sheet open={deal !== null} onClose={onClose} title="받은 돈을 기록할게요">
-      {deal ? <PaymentBody deal={deal} onClose={onClose} onDone={onDone} /> : null}
+    <Sheet open={deal !== null} onClose={props.onClose} title="받은 돈을 기록할게요">
+      {deal ? <PaymentBody deal={deal} {...props} /> : null}
     </Sheet>
   );
 }
 
-function PaymentBody({ deal, onClose, onDone }: { deal: Deal; onClose: () => void; onDone?: () => void }) {
+function PaymentBody({ deal, onClose, onPaid }: PaymentProps & { deal: Deal }) {
   const today = useToday();
   const addPayment = useApp((s) => s.addPayment);
   const left = remaining(deal);
-  const beforeWork = deal.stage !== "billing";
+  const beforeWork = ["confirmed", "working"].includes(deal.stage);
   const [amount, setAmount] = useState(beforeWork ? "" : formatNumber(Math.max(left, 0)));
   const [date, setDate] = useState(today);
   const [method, setMethod] = useState<PayMethod>("계좌이체");
   const [picking, setPicking] = useState(false);
-  const [error, setError] = useState("");
 
   const save = () => {
-    const value = readWon(amount);
-    if (!value) return setError("받은 금액을 입력해 주세요");
-    if (value > left) return setError(`남은 금액 ${formatWon(left)}보다 많아요`);
-    addPayment(deal.id, { amount: value, date, method, deposit: beforeWork });
+    const value = readWon(amount) ?? 0;
+    addPayment(deal.id, { amount: value, date, method, deposit: beforeWork && value < left && !deal.payments.some((p) => p.deposit) });
     onClose();
-    onDone?.();
+    if (value === left && !beforeWork) (onPaid ?? (() => router.push(`/deal/${deal.id}?paid=1`)))();
   };
 
   return (
     <>
       <View className="gap-1">
         <Text className="text-[15px] text-neutral-600">
-          {deal.customerName} · {deal.title}
+          {dealName(deal)}
         </Text>
         <Text className="text-xl text-neutral-900">남은 금액 {formatWon(left)}</Text>
       </View>
       <Pressable
         className="min-h-[44px] justify-center self-start rounded-full border border-neutral-300 px-4 active:bg-neutral-100"
         accessibilityRole="button"
-        onPress={() => {
-          setAmount(formatNumber(left));
-          setError("");
-        }}
+        onPress={() => setAmount(formatNumber(left))}
       >
         <Text className="text-sm font-semibold text-neutral-800">전액 받음</Text>
       </Pressable>
@@ -126,11 +122,11 @@ function PaymentBody({ deal, onClose, onDone }: { deal: Deal; onClose: () => voi
         keyboardType="number-pad"
         placeholder={beforeWork ? "계약금 등 받은 금액" : "0"}
         value={amount}
-        error={error || undefined}
+        hint={`남은 금액 ${formatWon(left)}까지 쓸 수 있어요`}
         onChangeText={(value) => {
           const n = readWon(value);
-          setAmount(n === null ? "" : formatNumber(n));
-          setError("");
+          if (n === null) setAmount("");
+          else if (n <= left) setAmount(formatNumber(n));
         }}
       />
       <PickField
@@ -141,6 +137,7 @@ function PaymentBody({ deal, onClose, onDone }: { deal: Deal; onClose: () => voi
       />
       {picking ? (
         <Calendar
+          max={today}
           value={date}
           onChange={(d) => {
             setDate(d);
@@ -152,7 +149,7 @@ function PaymentBody({ deal, onClose, onDone }: { deal: Deal; onClose: () => voi
         <Label text="받은 방법" />
         <Chips items={METHODS} value={method} onChange={setMethod} />
       </View>
-      <Button label="완료" onPress={save} />
+      <Button label="완료" disabled={!readWon(amount)} onPress={save} />
     </>
   );
 }
@@ -161,8 +158,10 @@ function PaymentBody({ deal, onClose, onDone }: { deal: Deal; onClose: () => voi
 export function DueSheet({ deal, onClose }: { deal: Deal | null; onClose: () => void }) {
   const update = useApp((s) => s.update);
   const say = useApp((s) => s.say);
+  const today = useToday();
   return (
     <DateSheet
+      min={today}
       open={deal !== null}
       onClose={onClose}
       title="입금 예정일"

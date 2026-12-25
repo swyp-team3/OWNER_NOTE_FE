@@ -21,7 +21,7 @@ for (const [ten, n] of Object.entries(TENS)) {
   for (const [one, m] of Object.entries(ONES)) NATIVE[ten + one] = n + m;
 }
 // 긴 말부터 찾아야 '열세'를 '세'로 읽지 않는다.
-const COUNT = `\\d{1,3}(?:,\\d{3})+|\\d{1,5}|${Object.keys(NATIVE).sort((a, b) => b.length - a.length).join('|')}`;
+const COUNT = `\\d{1,4}\\.\\d(?!\\d)|\\d{1,3}(?:,\\d{3})+|\\d{1,5}|${Object.keys(NATIVE).sort((a, b) => b.length - a.length).join('|')}`;
 const SINO: Record<string, number> = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 };
 const JOBS =
   '청소|수리|설치|교체|점검|시공|제작|촬영|디자인|편집|보수|도배|이사|철거|세척|번역|공사|재시공|레슨|강의|배관|방역|인쇄|케이터링|과외';
@@ -80,19 +80,21 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     take(/(다음\s?주|이번\s?주)?\s*([월화수목금토일])요일(?:에)?/, (m) => weekdayDate(m[2], m[1]?.startsWith('다음') ?? false, today)) ??
     take(/(글피|모레|내일|오늘)/, (m) => addDays(today, { 오늘: 0, 내일: 1, 모레: 2, 글피: 3 }[m[1] as '오늘']));
 
-  const workTime = take(
+  const spokenTime = take(
     new RegExp(`(오전|오후|아침|점심|저녁|밤|새벽)?\\s*(${COUNT})\\s*시(?!간|공|작|설)\\s*(?:(반)|(\\d{1,2})\\s*분)?\\s*(?:쯤|경|정도)?(?:에(?![가-힣]))?`),
     (m) => {
       let hour = count(m[2]);
       if (hour > 24) return null;
       const evening = ['오후', '저녁', '밤', '점심'].includes(m[1]);
-      // 오전·오후를 말하지 않은 1~6시는 낮으로 본다. 화면에서 고칠 수 있다.
-      if (hour < 12 && (evening || (!m[1] && hour <= 6))) hour += 12;
+      // 오전인지 오후인지 말하지 않으면 시간을 비운다(기능명세서). 0시와 13시부터는 말하지 않아도 분명하다.
+      if (!m[1] && hour >= 1 && hour <= 12) return '';
+      if (hour < 12 && evening) hour += 12;
       if (hour === 12 && ['오전', '새벽'].includes(m[1])) hour = 0;
       const minute = m[3] ? 30 : Number(m[4] ?? 0);
       return hour < 24 && minute < 60 ? `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` : null;
     },
   );
+  const workTime = spokenTime || null;
 
   const customerName =
     take(/(?:^|[\s,|[\]])([가-힣]{2,4}?)\s*(?:고객님|고객|사장님|선생님|님|씨)(?:이|은|의)?\s*(?:댁|집|네)?(?:에서|에|이)?(?=[\s,.|])/, (m) =>
@@ -107,6 +109,8 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
       /(?:^|[\s,|])((?:[가-힣○]+(?:시|도|구|군|읍|면|동|로|길)?\s+){0,4}(?:[가-힣○]+(?:로|길|동)\s*\d[\d-]*(?:번지)?|\d+동\s*\d+호)(?:,?\s*(?:[가-힣○]+\s*)?\d+(?:동|층|호)(?:\s*\d+호)?)*)(?:에서|에|입니다|이고)?/,
       (m) => m[1].trim(),
     ) ??
+    // 동·호수를 말하지 않은 건물 이름
+    take(/(?:^|[\s,|])((?:(?!저희|우리|안녕)[가-힣]+\s+)?[가-힣○]{2,}(?:아파트|빌라|빌딩|오피스텔))(?:에서|에)?(?=[\s,.|])/, (m) => m[1].trim()) ??
     '';
 
   // 날짜를 먼저 뺀 다음에 읽는다. '28일 20만원'의 '일', '손잡이 2만원'의 '이'는 숫자로도 읽힌다.
@@ -123,8 +127,11 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     if (value !== null) perUnit = Boolean(m[1] || m[3]);
     return value;
   };
-  const amount =
+  const found =
     take(new RegExp(WON), readAmount) ?? take(new RegExp(`(${PER_UNIT})?\\s*(\\d[\\d,.]*\\s*만(?:\\s*\\d\\s*천)?)(\\s?씩)?(?=[\\s|.,에으이])`), readAmount);
+
+  // 할인을 말하면서 금액이 여럿이면 어느 쪽이 받을 돈인지 모르므로 비운다.
+  const amount = /할인|깎/.test(text) && new RegExp(WON).test(text) ? null : found;
 
   const quantities: { noun: string; quantity: number; unit: string }[] = [];
   text = text.replace(

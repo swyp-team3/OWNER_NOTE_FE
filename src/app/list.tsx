@@ -1,79 +1,113 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Badge, Button, Chips, Empty, Screen } from "../components/ui";
+import { Dialog, Sheet, useOpen } from "../components/overlay";
+import { Badge, Button, Empty, Pair, Screen } from "../components/ui";
 import { useDue } from "../features/deal/parts";
-import { shortDate, stamp } from "../lib/deal/date";
-import { formatWon, paidTotal, quoteTotal, remaining, statusLabel, type Deal } from "../lib/deal/deal";
+import { shortDate, stampDay } from "../lib/deal/date";
+import { dealName, formatWon, paidTotal, quoteTotal, remaining, STATUSES, statusLabel, type Deal, type Status } from "../lib/deal/deal";
 import { useApp } from "../store/useApp";
 
-type Filter = "all" | "sent" | "viewed";
-const latest = (d: Deal) => [d.createdAt, d.sentAt, d.viewedAt, d.acceptedAt, d.doneAt, d.billedAt, d.canceledAt, d.revisedAt].filter(Boolean).sort().at(-1)!;
-
-// 22 견적 목록. 임시 저장이 없어 보내지 않은 견적은 나오지 않는다(팀 결정 12-23).
+// 22 전체 견적 목록, 22-a 상태 고르기, 22-b 완전히 지우기. 쓰다 만 견적과 취소한 견적은 나오지 않는다.
 export default function List() {
-  const deals = useApp((s) => s.deals).filter((d) => d.stage !== "draft");
+  const deals = useApp((s) => s.deals).filter((d) => d.stage !== "draft" && d.stage !== "canceled");
+  const { remove, say } = useApp.getState();
   const due = useDue();
-  const [filter, setFilter] = useState<Filter>("all");
-  const [oldFirst, setOldFirst] = useState(false);
-  const pick: Record<Filter, Deal[]> = {
-    all: deals,
-    sent: deals.filter((d) => d.stage === "sent" && !d.viewedAt),
-    viewed: deals.filter((d) => d.stage === "sent" && d.viewedAt),
-  };
-  const items = [...pick[filter]].sort((a, b) => latest(b).localeCompare(latest(a)) * (oldFirst ? -1 : 1));
+  const [status, setStatus] = useState<Status | null>(null);
+  const [erasing, setErasing] = useState<Deal | null>(null);
+  const picker = useOpen();
+  const items = deals.filter((d) => !status || statusLabel(d) === status).sort((a, b) => b.changedAt.localeCompare(a.changedAt));
 
   const note = (d: Deal) => {
-    if (d.stage === "sent") return d.viewedAt ? `${stamp(d.viewedAt)} 열람 (${d.viewCount}회)` : `${stamp(d.sentAt!)} 보냄`;
-    if (d.stage === "canceled") return `${stamp(d.canceledAt!)} 취소`;
-    if (d.stage === "billing") return `입금 예정 ${due(d).label}`;
-    if (d.stage === "paid") return `${shortDate(d.payments.at(-1)?.date ?? d.createdAt.slice(0, 10))} 받음`;
-    return [d.acceptedAt && `${stamp(d.acceptedAt)} 수락`, d.workDate && `작업 ${shortDate(d.workDate)}`].filter(Boolean).join(" · ");
+    if (d.stage === "saved") return `${stampDay(d.changedAt)} 저장`;
+    if (d.stage === "sent") return d.viewedAt ? `${stampDay(d.viewedAt)} 열람 (${d.viewCount}회)` : `${stampDay(d.sentAt!)} 보냄`;
+    if (d.stage === "done") return `${stampDay(d.doneAt!)} 작업 완료`;
+    if (d.stage === "billing") return [d.billedAt && `${stampDay(d.billedAt)} 청구`, d.dueDate ? `입금 예정 ${due(d).label}` : "예정일 미정"].filter(Boolean).join(" · ");
+    if (d.stage === "paid") return d.payments.length ? `${shortDate(d.payments.at(-1)!.date)} 받음` : `${stampDay(d.doneAt!)} 완료`;
+    return [d.acceptedAt && `${stampDay(d.acceptedAt)} ${d.acceptedBy === "owner" ? "확정" : "수락"}`, d.workDate && `작업 ${shortDate(d.workDate)}`].filter(Boolean).join(" · ");
   };
+  const amount = (d: Deal) => {
+    if (d.stage === "paid") return paidTotal(d) ? `${formatWon(paidTotal(d))} 받음` : "받을 돈 없음";
+    return ["done", "billing"].includes(d.stage) || paidTotal(d) ? `남은 금액 ${formatWon(remaining(d))}` : formatWon(quoteTotal(d));
+  };
+
+  if (deals.length === 0)
+    return (
+      <Screen title="견적 목록" tab="list">
+        <Empty mark="+" title="아직 견적이 없어요" text="말로 견적을 써서 고객에게 보내 보세요.">
+          <Button label="말로 견적 쓰기" onPress={() => router.push("/new/voice")} />
+        </Empty>
+      </Screen>
+    );
 
   return (
     <Screen title="견적 목록" tab="list">
-      <Chips
-        items={[
-          { key: "all", label: `전체 ${pick.all.length}` },
-          { key: "sent", label: `보냄 ${pick.sent.length}` },
-          { key: "viewed", label: `고객 열람 ${pick.viewed.length}` },
-        ]}
-        value={filter}
-        onChange={setFilter}
-      />
+      <Pressable
+        className="min-h-[50px] flex-row items-center justify-between rounded-xl border border-neutral-300 px-4 active:bg-neutral-100"
+        accessibilityRole="button"
+        accessibilityLabel={`상태 ${status ?? "전체"}, 바꾸기`}
+        onPress={picker.show}
+      >
+        <Text className="text-base font-semibold text-neutral-900">{status ?? "상태 전체"}</Text>
+        <Text className="text-base text-neutral-700">⌄</Text>
+      </Pressable>
       <View className="flex-row items-center justify-between">
         <Text className="text-sm text-neutral-700">{items.length}건</Text>
-        <Pressable className="min-h-[44px] justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="정렬 바꾸기" onPress={() => setOldFirst(!oldFirst)}>
-          <Text className="text-sm text-neutral-700">{oldFirst ? "오래된 활동 순" : "최근 활동 순"} ›</Text>
-        </Pressable>
+        <Text className="text-sm text-neutral-600">최근 활동 순</Text>
       </View>
-      {items.length === 0 ? (
-        <Empty mark="✓" title="견적이 없어요" text="말로 견적을 써서 고객에게 보내 보세요.">
-          <Button label="견적 쓰기" onPress={() => router.dismissTo("/new")} />
-        </Empty>
-      ) : null}
+      {items.length === 0 ? <Text className="py-12 text-center text-[15px] text-neutral-600">해당하는 거래가 없어요</Text> : null}
       {items.map((deal) => (
-        <Pressable
-          key={deal.id}
-          className="gap-1.5 rounded-2xl border border-neutral-300 p-4 active:bg-neutral-100"
-          accessibilityRole="button"
-          onPress={() => router.push(`/deal/${deal.id}`)}
-        >
+        <View key={deal.id} className="gap-1.5 rounded-2xl border border-neutral-300 p-4">
           <View className="flex-row items-center justify-between gap-2 pb-1">
-            <Badge dark={["confirmed", "working"].includes(deal.stage)} text={statusLabel(deal)} />
+            <Badge dark={["working", "done", "billing"].includes(deal.stage)} text={statusLabel(deal)} />
             <Text className="shrink text-right text-[13px] text-neutral-600">{note(deal)}</Text>
           </View>
-          <Text className="text-base font-bold text-neutral-900">{[deal.customerName, deal.title].filter(Boolean).join(" · ") || "제목 없는 견적"}</Text>
-          <Text className="text-base font-semibold text-neutral-900">
-            {deal.stage === "billing"
-              ? `남은 금액 ${formatWon(remaining(deal))}`
-              : deal.stage === "paid"
-                ? `${formatWon(paidTotal(deal))} 받음`
-                : formatWon(quoteTotal(deal))}
-          </Text>
-        </Pressable>
+          <Text className="text-base font-bold text-neutral-900">{dealName(deal)}</Text>
+          <Text className="pb-1 text-base font-semibold text-neutral-900">{amount(deal)}</Text>
+          <Pair>
+            <Button small kind="plain" label="상세보기" accessibilityLabel={`${dealName(deal)} 상세보기`} onPress={() => router.push(`/deal/${deal.id}`)} />
+            <Button small kind="plain" label="삭제" accessibilityLabel={`${dealName(deal)} 삭제`} onPress={() => setErasing(deal)} />
+          </Pair>
+        </View>
       ))}
+
+      <Sheet open={picker.open} onClose={picker.hide} title="상태 선택">
+        <View>
+          {[null, ...STATUSES].map((key) => (
+            <Pressable
+              key={key ?? "all"}
+              className="min-h-[50px] flex-row items-center justify-between border-b border-neutral-200 active:bg-neutral-100"
+              accessibilityRole="radio"
+              accessibilityState={{ checked: key === status }}
+              onPress={() => {
+                setStatus(key);
+                picker.hide();
+              }}
+            >
+              <Text className={`text-base text-neutral-900 ${key === status ? "font-bold" : ""}`}>{key ?? "전체"}</Text>
+              {key === status ? <Text className="text-base font-bold text-neutral-900">✓</Text> : null}
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
+      <Dialog open={erasing !== null} onClose={() => setErasing(null)} title="견적을 완전히 삭제할까요?" text={erasing ? dealName(erasing) : ""}>
+        <View className="gap-1 rounded-xl bg-neutral-100 p-3">
+          <Text className="text-[13px] text-neutral-600">함께 삭제되는 기록</Text>
+          <Text className="text-[15px] font-semibold text-neutral-900">견적서 · 작업 · 청구서 · 입금 기록 전체</Text>
+        </View>
+        <Text className="text-sm text-neutral-700">영구 삭제되어 되돌릴 수 없어요.</Text>
+        <Pair>
+          <Button label="취소" kind="plain" onPress={() => setErasing(null)} />
+          <Button
+            label="영구 삭제"
+            onPress={() => {
+              if (erasing) remove(erasing.id);
+              setErasing(null);
+              say("견적을 삭제했어요");
+            }}
+          />
+        </Pair>
+      </Dialog>
     </Screen>
   );
 }

@@ -1,0 +1,28 @@
+import { router } from "expo-router";
+import { settledStage, type Deal } from "../../lib/deal/deal";
+import { useApp } from "../../store/useApp";
+import { SendSheet } from "./SendSheet";
+
+/** 16-d 청구서 보내기. 보내면 '청구 · 입금 대기'가 되고 16-e로 간다. */
+export function BillSender({ deal, open, onClose }: { deal: Deal; open: boolean; onClose: () => void }) {
+  const { update, say } = useApp.getState();
+  return (
+    <SendSheet
+      open={open}
+      onClose={onClose}
+      kind="bill"
+      deal={deal}
+      onSent={() => {
+        update(deal.id, (d) => {
+          const at = new Date().toISOString();
+          // 청구서를 보냈으면 작업은 끝난 것이다.
+          const next = { ...d, stage: d.stage === "working" ? ("done" as const) : d.stage, doneAt: d.doneAt ?? at, billedAt: at, business: d.business ?? useApp.getState().business };
+          return { ...next, stage: settledStage(next), changedAt: at };
+        });
+        router.dismissTo("/");
+        router.push(`/deal/${deal.id}/bill-sent`);
+      }}
+      onSaved={() => say("청구서를 PDF로 저장했어요")}
+    />
+  );
+}

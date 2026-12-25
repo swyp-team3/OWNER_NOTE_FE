@@ -1,38 +1,46 @@
-import type { Deal, DealLine } from '../../lib/deal/deal.ts';
+import { depositDue, type Deal, type DealLine, type Deposit } from '../../lib/deal/deal.ts';
 import type { ParsedQuote } from '../../lib/parse/parseQuoteText.ts';
 import { calculateQuote, type QuoteAmounts, type VatMode } from '../../lib/quote/calculateQuote.ts';
 
 export const VAT_LABEL: Record<VatMode, string> = { separate: '별도', included: '포함', none: '미적용' };
 
-export type LineForm = { name: string; quantity: number; unitPrice: number | null };
+export type LineForm = { name: string; quantity: number; unit: string; unitPrice: number | null };
 export type EstimateForm = {
   dealId: string | null;
   customerName: string;
   phone: string;
   customerType: 'person' | 'business';
+  company: string;
+  companyNumber: string;
   address: string;
   title: string;
   workDate: string | null;
   workTime: string | null;
   lines: LineForm[];
   vatMode: VatMode;
+  deposit: Deposit;
+  business: BusinessInfo | null; // 이 견적서에만 쓰는 내 정보. null이면 설정의 내 정보
   dueDate: string | null;
   note: string;
   spokenAmount: number | null; // 말하거나 붙여넣은 글에서 찾은 금액
 };
-export type FormErrors = { customerName?: string; title?: string; lines?: string };
+export type FormErrors = { title?: string; lines?: string; deposit?: string };
 
 export const emptyForm = (vatMode: VatMode): EstimateForm => ({
   dealId: null,
   customerName: '',
   phone: '',
   customerType: 'person',
+  company: '',
+  companyNumber: '',
   address: '',
   title: '',
   workDate: null,
   workTime: null,
   lines: [],
   vatMode,
+  deposit: { kind: 'none', amount: 0 },
+  business: null,
   dueDate: null,
   note: '',
   spokenAmount: null,
@@ -40,7 +48,7 @@ export const emptyForm = (vatMode: VatMode): EstimateForm => ({
 
 export function parsedToForm(parsed: ParsedQuote, vatMode: VatMode): EstimateForm {
   const { customerName, phone, address, title, workDate, workTime, lines } = parsed;
-  return { ...emptyForm(vatMode), customerName, phone, address, title, workDate, workTime, lines, dueDate: workDate, spokenAmount: parsed.amount };
+  return { ...emptyForm(vatMode), customerName, phone, address, title, workDate, workTime, lines: lines.map((line) => ({ ...line, unit: '' })), dueDate: workDate, spokenAmount: parsed.amount };
 }
 
 export type GivenCustomer = Pick<EstimateForm, 'customerName' | 'phone' | 'address' | 'customerType'>;
@@ -61,22 +69,32 @@ export function fillSavedPrices(form: EstimateForm, prices: readonly { name: str
 }
 
 export function dealToForm(deal: Deal, copy = false): EstimateForm {
-  const { customerName, phone, customerType, address, title, workDate, workTime, vatMode, dueDate, note } = deal;
+  const { customerName, phone, customerType, company, companyNumber, address, title, workDate, workTime, vatMode, deposit, business, dueDate, note } = deal;
   return {
     dealId: copy ? null : deal.id,
     customerName,
     phone,
     customerType,
+    company,
+    companyNumber,
     address,
     title,
     workDate: copy ? null : workDate,
     workTime: copy ? null : workTime,
     lines: deal.lines.map((line) => ({ ...line })),
     vatMode,
+    deposit: { ...deposit },
+    business: copy ? null : business,
     dueDate: copy ? null : dueDate,
     note,
     spokenAmount: null,
   };
+}
+
+/** 작업일을 바꿀 때의 입금 예정일. 작업 당일로 두었으면 함께 옮기고, 지난 날짜로는 채우지 않는다. */
+export function followDue(dueDate: string | null, from: string | null, to: string | null, today: string): string | null {
+  if (dueDate !== from) return dueDate;
+  return to && to >= today ? to : null;
 }
 
 /** 품목 이름에서 따온 견적 제목은 품목을 고치면 같이 바꾼다. 제목을 따로 지었으면 그대로 둔다. */
@@ -100,8 +118,8 @@ export function formAmounts(form: Pick<EstimateForm, 'lines' | 'vatMode'>): Quot
 }
 
 export function formErrors(form: EstimateForm): FormErrors | null {
+  const total = formAmounts(form)?.total ?? 0;
   const errors: FormErrors = {
-    customerName: form.customerName.trim() ? undefined : '고객 이름을 입력해 주세요',
     title: form.title.trim() ? undefined : '견적 제목을 입력해 주세요',
     lines: !form.lines.length
       ? '품목을 하나 이상 넣어 주세요'
@@ -110,15 +128,22 @@ export function formErrors(form: EstimateForm): FormErrors | null {
         : formAmounts(form)
           ? undefined
           : '금액이 너무 커요. 수량과 단가를 확인해 주세요',
+    deposit:
+      form.deposit.kind !== 'custom'
+        ? undefined
+        : !form.deposit.amount
+          ? '계약금을 입력해 주세요'
+          : form.deposit.amount > total
+            ? '최종 견적 금액보다 클 수 없어요'
+            : undefined,
   };
   return Object.values(errors).some(Boolean) ? errors : null;
 }
 
-/** 입력 칸의 숫자만 남긴다. 비어 있거나 너무 크면 null */
+/** 입력 칸의 숫자만 남긴다. 금액은 10자리(99억 원대)까지 받는다. 비어 있으면 null */
 export function readWon(text: string): number | null {
-  const digits = text.replace(/\D/g, '');
-  const value = Number(digits);
-  return digits && Number.isSafeInteger(value) ? value : null;
+  const digits = text.replace(/\D/g, '').slice(0, 10);
+  return digits ? Number(digits) : null;
 }
 
 export function formatPhone(text: string): string {
@@ -129,22 +154,61 @@ export function formatPhone(text: string): string {
   return `${d.slice(0, 3)}-${d.slice(3, d.length - 4)}-${d.slice(-4)}`;
 }
 
-export type BusinessInfo = { name: string; phone: string; bank: string; account: string; holder: string; number: string };
-export const EMPTY_BUSINESS: BusinessInfo = { name: '', phone: '', bank: '', account: '', holder: '', number: '' };
+/** 최종 금액에서 먼저 받을 계약금과 작업 뒤 받을 잔금. 계약금이 없으면 null */
+export function depositSplit(deposit: Deposit, total: number): { before: number; after: number } | null {
+  const before = Math.min(depositDue(deposit, total), total);
+  return before > 0 ? { before, after: total - before } : null;
+}
+
+export type BusinessInfo = {
+  name: string;
+  ceo: string;
+  address: string;
+  bizType: string;
+  bizItem: string;
+  phone: string;
+  bank: string;
+  account: string;
+  holder: string;
+  number: string;
+};
+export const EMPTY_BUSINESS: BusinessInfo = { name: '', ceo: '', address: '', bizType: '', bizItem: '', phone: '', bank: '', account: '', holder: '', number: '' };
 export type BusinessErrors = Partial<Record<keyof BusinessInfo, string>>;
 
 export function businessErrors(info: BusinessInfo): BusinessErrors | null {
   const phone = info.phone.replace(/\D/g, '');
   const number = info.number.replace(/\D/g, '');
+  const need = (key: keyof BusinessInfo, text: string) => (info[key].trim() ? undefined : text);
   const errors: BusinessErrors = {
-    name: info.name.trim() ? undefined : '이름이나 상호명을 입력해 주세요',
+    name: need('name', '이름이나 상호명을 입력해 주세요'),
+    ceo: need('ceo', '성명을 입력해 주세요'),
+    address: need('address', '사업장 주소를 입력해 주세요'),
+    bizType: need('bizType', '업태를 입력해 주세요'),
+    bizItem: need('bizItem', '종목을 입력해 주세요'),
     phone: phone.length >= 8 && phone.length <= 12 ? undefined : '연락처를 확인해 주세요',
-    bank: info.bank.trim() ? undefined : '은행을 골라 주세요',
+    bank: need('bank', '은행을 골라 주세요'),
     account: info.account.replace(/\D/g, '').length >= 6 ? undefined : '계좌번호를 입력해 주세요',
-    holder: info.holder.trim() ? undefined : '예금주를 입력해 주세요',
+    holder: need('holder', '예금주를 입력해 주세요'),
     number: number === '' || number.length === 10 ? undefined : '사업자등록번호는 숫자 10자리예요',
   };
   return Object.values(errors).some(Boolean) ? errors : null;
 }
 
+/** 견적서를 보내기 전에 더 넣어야 하는 내 정보. 다 있으면 빈 배열 */
+export function missingBusiness(info: BusinessInfo | null): string[] {
+  const errors = businessErrors(info ?? EMPTY_BUSINESS) ?? {};
+  const names: [string, (keyof BusinessInfo)[]][] = [
+    ['상호명', ['name']],
+    ['성명', ['ceo']],
+    ['주소', ['address']],
+    ['업태', ['bizType']],
+    ['종목', ['bizItem']],
+    ['연락처', ['phone']],
+    ['계좌', ['bank', 'account', 'holder']],
+    ['사업자등록번호', ['number']],
+  ];
+  return names.filter(([, keys]) => keys.some((key) => errors[key])).map(([name]) => name);
+}
+
+export const formatBizNumber = (text: string) => text.replace(/\D/g, '').replace(/^(\d{3})(\d{2})(\d{5})$/, '$1-$2-$3');
 export const accountText = (info: BusinessInfo) => `${info.bank} ${info.account} ${info.holder}`.trim();

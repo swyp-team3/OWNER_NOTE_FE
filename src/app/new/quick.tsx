@@ -40,7 +40,7 @@ export default function Quick() {
       workDate: date,
       workTime: time,
       dueDate: date,
-      lines: [{ name: work || "작업", quantity: 1, unitPrice: price }],
+      lines: [{ name: work || "작업", quantity: 1, unit: "", unitPrice: price }],
       spokenAmount: price,
     });
     router.replace("/estimate/edit");

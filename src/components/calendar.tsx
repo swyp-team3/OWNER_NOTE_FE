@@ -5,7 +5,9 @@ import { Sheet } from "./overlay";
 import { Button, Label } from "./ui";
 import { useToday } from "./useToday";
 
-export function Calendar({ value, onChange }: { value: string | null; onChange: (date: string) => void }) {
+type Range = { min?: string; max?: string }; // 이 날짜 밖은 고를 수 없다
+
+export function Calendar({ value, onChange, min = "", max = "9999" }: { value: string | null; onChange: (date: string) => void } & Range) {
   const today = useToday();
   const [year, setYear] = useState(() => Number((value ?? today).slice(0, 4)));
   const [month, setMonth] = useState(() => Number((value ?? today).slice(5, 7)));
@@ -15,6 +17,7 @@ export function Calendar({ value, onChange }: { value: string | null; onChange: 
     setMonth(next.getUTCMonth() + 1);
   };
   const cells = monthCells(year, month);
+  const blocked = (date: string) => date < min || date > max;
   return (
     <View className="rounded-2xl border border-neutral-200 p-2">
       <View className="flex-row items-center justify-between">
@@ -46,10 +49,11 @@ export function Calendar({ value, onChange }: { value: string | null; onChange: 
             date ? (
               <Pressable
                 key={date}
-                className="h-11 flex-1 items-center justify-center active:opacity-50"
+                className={`h-11 flex-1 items-center justify-center active:opacity-50 ${blocked(date) ? "opacity-30" : ""}`}
+                disabled={blocked(date)}
                 accessibilityRole="button"
                 accessibilityLabel={longDate(date)}
-                accessibilityState={{ selected: date === value }}
+                accessibilityState={{ selected: date === value, disabled: blocked(date) }}
                 onPress={() => onChange(date)}
               >
                 <View
@@ -70,7 +74,7 @@ export function Calendar({ value, onChange }: { value: string | null; onChange: 
 
 const TIMES = Array.from({ length: 34 }, (_, i) => `${String(6 + (i >> 1)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
 
-type DateSheetProps = {
+type DateSheetProps = Range & {
   open: boolean;
   onClose: () => void;
   title: string;
@@ -91,7 +95,7 @@ export function DateSheet(props: DateSheetProps) {
   );
 }
 
-function DateBody({ date: first, time: firstTime = null, withTime = false, clearLabel, onSave, onClose }: DateSheetProps) {
+function DateBody({ date: first, time: firstTime = null, withTime = false, clearLabel, min, max, onSave, onClose }: DateSheetProps) {
   const [date, setDate] = useState(first);
   const [time, setTime] = useState(firstTime);
   const save = (d: string | null, t: string | null) => {
@@ -101,7 +105,7 @@ function DateBody({ date: first, time: firstTime = null, withTime = false, clear
   const times = time && !TIMES.includes(time) ? [time, ...TIMES] : TIMES;
   return (
     <>
-      <Calendar value={date} onChange={setDate} />
+      <Calendar value={date} onChange={setDate} min={min} max={max} />
       {withTime ? (
         <View className="gap-1.5">
           <Label text="시간" need="선택" />

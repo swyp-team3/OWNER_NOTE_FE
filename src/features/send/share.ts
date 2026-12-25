@@ -1,7 +1,6 @@
 import { Linking, Platform, Share } from "react-native";
-import type { BusinessInfo } from "../estimate/form";
-import { accountText } from "../estimate/form";
-import type { Deal } from "../../lib/deal/deal";
+import { monthDay } from "../../lib/deal/date";
+import { formatWon, remaining, type Deal } from "../../lib/deal/deal";
 
 /** 고객용 웹 링크는 서버에서 만든다. 그 전에는 시험할 때만 EXPO_PUBLIC_TEST_LINK의 웹 주소를 넣는다. */
 export const quoteLink = (deal: Deal) =>
@@ -9,14 +8,14 @@ export const quoteLink = (deal: Deal) =>
 
 export type SendKind = "quote" | "revised" | "bill";
 
-export function sendMessage(kind: SendKind, deal: Deal, business: BusinessInfo): string {
-  const hello = `${deal.customerName} 님, 안녕하세요. ${business.name}입니다.`;
-  const body = {
-    quote: `요청하신 ${deal.title} 견적서 보내 드려요.\n아래 링크에서 확인 후 [수락]을 눌러 주세요.`,
+/** 앱이 미리 써 두는 메시지. 링크는 보낼 때 끝에 붙는다. */
+export function sendMessage(kind: SendKind, deal: Deal): string {
+  const due = deal.dueDate ? `${monthDay(deal.dueDate)}까지 ` : "";
+  return {
+    quote: "안녕하세요. 요청하신 견적서 보내 드립니다.\n아래 링크에서 확인 후 수락을 눌러 주세요.",
     revised: "요청하신 내용을 반영해 견적서를 수정했어요.\n아래 링크에서 확인 부탁드려요.",
-    bill: `${deal.title} 청구서 보내 드려요.\n아래 링크에서 금액과 계좌를 확인해 주세요.\n입금 계좌: ${accountText(business)}`,
+    bill: `안녕하세요. ${deal.title} 청구서 보내 드립니다.\n${formatWon(remaining(deal))}을 ${due}입금해 주세요.`,
   }[kind];
-  return `${hello}\n${body}\n${quoteLink(deal)}`;
 }
 
 /** 글을 복사한다. 폰에는 복사 모듈이 아직 없어 공유 창(복사 버튼 포함)을 연다. */

@@ -1,0 +1,37 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useOpen } from "../../../components/overlay";
+import { Button, goBack, NotFound, Pair, Screen } from "../../../components/ui";
+import { BusinessAsk } from "../../../features/deal/BusinessForm";
+import { QuotePaper } from "../../../features/deal/QuotePaper";
+import { missingBusiness } from "../../../features/estimate/form";
+import { BillSender } from "../../../features/send/BillSender";
+import { remaining } from "../../../lib/deal/deal";
+import { useBusinessOf, useDeal } from "../../../store/useApp";
+
+// 16-c 청구서 미리보기
+export default function BillPreview() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const deal = useDeal(id);
+  const business = useBusinessOf(deal);
+  const ask = useOpen();
+  const send = useOpen();
+  if (!deal) return <NotFound />;
+  return (
+    <Screen
+      title="청구서 미리보기"
+      left="back"
+      tab="list"
+      gray
+      footer={
+        <Pair>
+          <Button label="수정하기" kind="plain" onPress={() => goBack()} />
+          <Button label="고객에게 보내기" disabled={remaining(deal) <= 0} onPress={missingBusiness(business).length ? ask.show : send.show} />
+        </Pair>
+      }
+    >
+      <QuotePaper kind="bill" deal={deal} business={business} onOpenQuote={() => router.push(`/estimate/${deal.id}/preview`)} />
+      <BusinessAsk open={ask.open} onClose={ask.hide} business={business} />
+      <BillSender deal={deal} open={send.open} onClose={send.hide} />
+    </Screen>
+  );
+}

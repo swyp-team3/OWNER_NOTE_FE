@@ -3,27 +3,27 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Sheet, useOpen } from "../../../components/overlay";
 import { Button, Card, Field, Heading, Line, NotFound, Pair, PickField, Row, Screen } from "../../../components/ui";
+import { BusinessAsk } from "../../../features/deal/BusinessForm";
 import { DueSheet, PaymentSheet } from "../../../features/deal/parts";
-import { QuotePaper } from "../../../features/deal/QuotePaper";
-import { readWon } from "../../../features/estimate/form";
-import { SendSheet } from "../../../features/send/SendSheet";
-import { longDate, stamp } from "../../../lib/deal/date";
-import { formatNumber, formatWon, paidTotal, quoteTotal, remaining, type Adjustment, type Deal } from "../../../lib/deal/deal";
-import { useApp, useDeal } from "../../../store/useApp";
+import { missingBusiness, readWon } from "../../../features/estimate/form";
+import { BillSender } from "../../../features/send/BillSender";
+import { longDate, stampDay } from "../../../lib/deal/date";
+import { dealName, formatNumber, formatWon, paidTotal, quoteTotal, remaining, type Adjustment, type Deal } from "../../../lib/deal/deal";
+import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
 const sum = (items: Adjustment[]) => items.reduce((n, a) => n + a.amount, 0);
 const NAMES = { added: "추가 금액", deducted: "빼는 금액" };
 
-// 16 청구서
+// 16 청구서 쓰기
 export default function Bill() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const deal = useDeal(id);
-  const business = useApp((s) => s.business);
-  const { update, say } = useApp.getState();
+  const business = useBusinessOf(deal);
+  const { update } = useApp.getState();
   const [adjusting, setAdjusting] = useState<{ kind: "added" | "deducted"; index: number | null } | null>(null);
   const [paying, setPaying] = useState<Deal | null>(null);
   const [dating, setDating] = useState<Deal | null>(null);
-  const preview = useOpen();
+  const ask = useOpen();
   const send = useOpen();
   if (!deal) return <NotFound />;
   const left = remaining(deal);
@@ -36,30 +36,20 @@ export default function Bill() {
       gray
       footer={
         <>
-          <Text className="text-center text-[13px] text-neutral-600">{deal.stage === "paid" ? "남은 금액이 없어 거래를 완료했어요" : "기존 견적서 링크로 보내져요"}</Text>
+          <Text className="text-center text-[13px] text-neutral-600">{left > 0 ? "기존 견적서 링크로 보내져요" : deal.deducted.length ? "남은 금액이 없어 거래를 완료했어요" : "추가 금액을 넣으면 청구서를 보낼 수 있어요"}</Text>
           <Pair>
-            <Button label="미리보기" kind="plain" onPress={preview.show} />
-            <Button
-              label="청구서 보내기"
-              disabled={left <= 0}
-              onPress={() => {
-                if (business) send.show();
-                else {
-                  say("보내기 전에 내 정보를 넣어 주세요");
-                  router.push("/business");
-                }
-              }}
-            />
+            <Button label="미리보기" kind="plain" onPress={() => router.push(`/deal/${deal.id}/bill-preview`)} />
+            <Button label="청구서 보내기" disabled={left <= 0} onPress={missingBusiness(business).length ? ask.show : send.show} />
           </Pair>
         </>
       }
     >
       <Card>
         <Text className="text-base font-bold text-neutral-900">
-          {deal.customerName} · {deal.title}
+          {dealName(deal)}
         </Text>
         <Text className="text-[13px] text-neutral-600">
-          {[deal.acceptedAt && `견적 확정 ${stamp(deal.acceptedAt).split(" ")[0]}`, deal.doneAt && `작업 완료 ${stamp(deal.doneAt).split(" ")[0]}`].filter(Boolean).join(" · ")}
+          {[deal.acceptedAt && `견적 확정 ${stampDay(deal.acceptedAt)}`, deal.doneAt && `작업 완료 ${stampDay(deal.doneAt)}`].filter(Boolean).join(" · ")}
         </Text>
       </Card>
       <Pressable className="active:opacity-60" accessibilityRole="button" onPress={() => router.push(`/estimate/${deal.id}/preview`)}>
@@ -106,10 +96,10 @@ export default function Bill() {
         <Row label="차감" value={`− ${formatWon(sum(deal.deducted))}`} />
         <Row label="이미 받은 돈" value={`− ${formatWon(paidTotal(deal))}`} />
         <Line />
-        <Row strong label="청구할 금액" value={formatWon(left)} />
+        <Row strong label={left < 0 ? "더 받은 돈" : "청구할 금액"} value={formatWon(Math.abs(left))} />
       </Card>
       <Card>
-        <Heading>입금 예정일</Heading>
+        <Heading right="선택">입금 예정일</Heading>
         <PickField value={deal.dueDate ? longDate(deal.dueDate) : ""} placeholder="날짜 선택" onPress={() => setDating(deal)} />
       </Card>
       <Card>
@@ -125,23 +115,9 @@ export default function Bill() {
       >
         {adjusting ? <AdjustBody deal={deal} {...adjusting} onClose={() => setAdjusting(null)} /> : null}
       </Sheet>
-      <Sheet open={preview.open} onClose={preview.hide} title="청구서 미리보기">
-        <QuotePaper kind="bill" deal={deal} business={business} />
-        <Button label="닫기" kind="plain" onPress={preview.hide} />
-      </Sheet>
-      <SendSheet
-        open={send.open}
-        onClose={send.hide}
-        kind="bill"
-        deal={deal}
-        onSent={() => {
-          update(deal.id, (d) => ({ billedAt: new Date().toISOString(), ...(d.stage === "working" && { stage: "billing" as const }) }));
-          say("청구서를 보냈어요");
-          router.dismissTo("/");
-          router.push("/stage/billing");
-        }}
-      />
-      <PaymentSheet deal={paying} onClose={() => setPaying(null)} />
+      <BusinessAsk open={ask.open} onClose={ask.hide} business={business} />
+      <BillSender deal={deal} open={send.open} onClose={send.hide} />
+      <PaymentSheet deal={paying} onClose={() => setPaying(null)} onPaid={() => router.dismissTo(`/deal/${deal.id}?paid=1`)} />
       <DueSheet deal={dating} onClose={() => setDating(null)} />
     </Screen>
   );

@@ -5,7 +5,7 @@ import { Badge, Button, Card, Chips, Empty, Pair, Row, Screen } from "../compone
 import { useToday } from "../components/useToday";
 import { DueSheet, PaymentSheet, useDue } from "../features/deal/parts";
 import { addDays, shortDate } from "../lib/deal/date";
-import { depositTotal, formatWon, isReceivable, paidTotal, remaining, type Deal } from "../lib/deal/deal";
+import { dealName, depositTotal, formatWon, isReceivable, paidTotal, remaining, type Deal } from "../lib/deal/deal";
 import { sortByDueDate } from "../lib/receivable/receivable";
 import { useApp } from "../store/useApp";
 
@@ -29,11 +29,13 @@ export default function Settle() {
     week: all.filter((d) => d.dueDate !== null && d.dueDate >= today && d.dueDate <= week),
   };
 
+  const back = { left: "back" as const, onLeft: () => router.dismissTo("/") };
+
   if (all.length === 0) {
     const month = deals.flatMap((d) => d.payments).filter((p) => p.date.slice(0, 7) === today.slice(0, 7));
     return (
-      <Screen title="정산" tab="settle">
-        <Empty mark="✓" title="받을 돈이 없어요" text={month.length ? "확정된 거래가 모두 입금됐어요" : "고객이 견적을 수락하면 여기에 모여요"}>
+      <Screen title="받을 돈" {...back} tab="settle">
+        <Empty mark="✓" title="받을 돈이 없어요" text={month.length ? "보낸 견적이 모두 입금됐어요" : "작업을 완료하면 여기에 모여요"}>
           <Card soft>
             <Row label="이번 달 받은 돈" value={formatWon(month.reduce((n, p) => n + p.amount, 0))} />
             <Row label="완료한 거래" value={`${deals.filter((d) => d.stage === "paid").length}건`} />
@@ -44,7 +46,7 @@ export default function Settle() {
   }
 
   return (
-    <Screen title="정산" tab="settle">
+    <Screen title="정산" {...back} tab="settle">
       <Card soft>
         <Text className="text-sm text-neutral-700">아직 받지 못한 돈</Text>
         <Text className="text-2xl font-bold tracking-tight text-neutral-900">
@@ -77,17 +79,17 @@ export default function Settle() {
               </Text>
             </View>
             <Text className="text-[15px] font-semibold text-neutral-900" onPress={() => router.push(`/deal/${deal.id}`)} accessibilityRole="link">
-              {deal.customerName} · {deal.title}
+              {dealName(deal)}
             </Text>
             <Text className="pb-1 text-lg font-bold text-neutral-900">{formatWon(remaining(deal))}</Text>
-            {deal.dueDate ? (
-              <Pair>
+            <Pair>
+              {deal.dueDate ? (
                 <Button small kind="plain" label="입금 안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />
-                <Button small label="받음" onPress={() => setPaying(deal)} />
-              </Pair>
-            ) : (
-              <Button small kind="plain" label="입금 예정일 입력" onPress={() => setDating(deal)} />
-            )}
+              ) : (
+                <Button small kind="plain" label="입금 예정일 입력" onPress={() => setDating(deal)} />
+              )}
+              <Button small label="받음" onPress={() => setPaying(deal)} />
+            </Pair>
           </View>
         );
       })}

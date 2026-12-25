@@ -31,9 +31,9 @@ export function todayInSeoul(now: Date = new Date()): string {
   return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
 }
 
-// 가정, 팀 확인 필요: 지난 건은 '3일 지남'처럼 날수를 붙이고, 예정일이 없으면 '예정일 없음'으로 보인다.
+// 가정, 팀 확인 필요: 지난 건은 '3일 지남'처럼 날수를 붙이고, 예정일이 없으면 '예정일 미정'으로 보인다.
 export function dueLabel(dueDate: string | null, today: string): string {
-  if (dueDate === null) return '예정일 없음';
+  if (dueDate === null) return '예정일 미정';
   const days = dayNumber(dueDate) - dayNumber(today);
   if (days === 0) return '오늘';
   return days > 0 ? `D-${days}` : `${-days}일 지남`;

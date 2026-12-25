@@ -4,7 +4,7 @@ import { AccessibilityInfo, ActivityIndicator, Animated, Linking, Platform, Pres
 import { Dialog, Sheet } from "../../components/overlay";
 import { Button, Card, MicIcon, Screen } from "../../components/ui";
 import { useToday } from "../../components/useToday";
-import { organize } from "../../features/estimate/organize";
+import { organize, startBlank } from "../../features/estimate/organize";
 import { useVoiceInput, type VoicePhase } from "../../features/voice/useVoiceInput";
 import { parseQuoteText } from "../../lib/parse/parseQuoteText";
 
@@ -27,7 +27,7 @@ const MESSAGE: Record<VoicePhase, string> = {
   error: `음성 인식에 문제가 생겼어요.\n${TYPE}`,
 };
 
-// 2 말하는 중, 2-e 마이크 권한 없음, 3 AI 정리 중, 3-a 인식 실패
+// 2 말하는 중, 2-e 마이크 권한 없음, 3 AI 정리 중, 3-a 정리 실패
 export default function VoiceEstimate() {
   const today = useToday();
   const { phase, text, setText, errorCode, toggle } = useVoiceInput("");
@@ -144,8 +144,8 @@ export default function VoiceEstimate() {
       <Dialog
         open={step === "failed"}
         onClose={() => setStep("talk")}
-        title="말씀을 잘 알아듣지 못했어요"
-        text={"주변이 시끄럽거나 소리가 작았을 수 있어요.\n휴대폰을 입 가까이 대고 다시 말해 주세요."}
+        title="정리가 잘 되지 않았어요"
+        text={"말씀하신 내용을 견적서로 정리하지 못했어요.\n다시 말하거나 직접 입력해 주세요."}
       >
         <Button
           label="다시 말하기"
@@ -154,7 +154,7 @@ export default function VoiceEstimate() {
             setText("");
           }}
         />
-        <Button label="직접 입력하기" kind="plain" onPress={() => router.replace("/new/quick")} />
+        <Button label="직접 입력하기" kind="plain" onPress={() => router.replace(startBlank())} />
       </Dialog>
       <Sheet
         open={phase === "denied" && !deniedSeen}
@@ -168,7 +168,7 @@ export default function VoiceEstimate() {
           </Text>
         </Card>
         {Platform.OS === "web" ? null : <Button label="설정에서 권한 켜기" onPress={() => void Linking.openSettings()} />}
-        <Button label="직접 입력하기" kind="plain" onPress={() => router.replace("/new/quick")} />
+        <Button label="직접 입력하기" kind="plain" onPress={() => router.replace(startBlank())} />
       </Sheet>
     </Screen>
   );

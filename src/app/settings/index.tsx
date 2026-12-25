@@ -1,24 +1,23 @@
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { Pressable, Switch, Text, View } from "react-native";
+import { type ReactNode } from "react";
+import { Linking, Pressable, Text, View } from "react-native";
 import { Dialog, useOpen } from "../../components/overlay";
-import { Button, Card, Check, Line, Pair, Screen } from "../../components/ui";
-import { useCustomers } from "../../features/deal/useCustomers";
+import { Button, Card, Line, Pair, Screen } from "../../components/ui";
 import { VAT_LABEL } from "../../features/estimate/form";
-import { formatWon, isReceivable, remaining } from "../../lib/deal/deal";
-import { INITIAL, useApp } from "../../store/useApp";
+import { useApp, vatFor } from "../../store/useApp";
 
 // 예시 거래는 개발할 때와 팀 시험용 웹(EXPO_PUBLIC_DEMO=1)에만 있다. 출시 빌드에서는 번들에서 빠진다.
 const DevTools =
   __DEV__ || process.env.EXPO_PUBLIC_DEMO === "1" ? (require("../../dev/DevTools") as typeof import("../../dev/DevTools")).default : null;
 
-// 23 설정, 23-g 회원 탈퇴
+// 카카오톡 채널 주소. 정해질 때까지는 고객센터 메뉴를 숨긴다.
+const HELP_URL = process.env.EXPO_PUBLIC_HELP_URL;
+
+// 23 설정
 export default function Settings() {
-  const { business, signedIn, vatDefault, prices, alerts, deals, patch, say } = useApp();
-  const customers = useCustomers();
-  const leave = useOpen();
-  const [agreed, setAgreed] = useState(false);
-  const owed = deals.filter(isReceivable);
+  const { business, signedIn, patch, say } = useApp();
+  const vat = useApp(vatFor);
+  const logout = useOpen();
   const soon = () => say("아직 준비하고 있어요");
 
   return (
@@ -26,12 +25,12 @@ export default function Settings() {
       <Pressable
         className="min-h-[84px] flex-row items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-4 active:bg-neutral-100"
         accessibilityRole="button"
-        onPress={() => router.push(signedIn ? "/business" : "/login")}
+        onPress={() => router.push("/business")}
       >
         <View className="h-12 w-12 rounded-full bg-neutral-200" />
         <View className="flex-1 gap-0.5">
-          <Text className="text-base font-bold text-neutral-900">{signedIn ? (business?.name ?? "상호를 넣어 주세요") : "로그인해 주세요"}</Text>
-          <Text className="text-[13px] text-neutral-600">{signedIn ? [business?.phone, `${signedIn} 로그인`].filter(Boolean).join(" · ") : "견적을 보내려면 로그인이 필요해요"}</Text>
+          <Text className="text-base font-bold text-neutral-900">{business?.name || "상호를 넣어 주세요"}</Text>
+          <Text className="text-[13px] text-neutral-600">{[business?.phone, `${signedIn} 로그인`].filter(Boolean).join(" · ")}</Text>
         </View>
         <Text className="text-xl text-neutral-500">›</Text>
       </Pressable>
@@ -39,70 +38,31 @@ export default function Settings() {
       <Group title="견적서">
         <Item title="내 정보 · 입금 계좌" text="견적서에 자동으로 들어가는 정보" onPress={() => router.push("/business")} />
         <Line />
-        <Item title="부가세 기본값" value={VAT_LABEL[vatDefault]} onPress={() => router.push("/business")} />
-      </Group>
-      <Group title="자주 쓰는 정보">
-        <Item title="단가 관리" value={`${prices.length}개`} onPress={() => router.push("/settings/prices")} />
-        <Line />
-        <Item title="고객 관리" value={`${customers.length}명`} onPress={() => router.push("/settings/customers")} />
-      </Group>
-      <Group title="알림">
-        <Item title="알림 보기" onPress={() => router.push("/settings/alerts")} />
-        <Line />
-        <Toggle title="고객 열람 · 수락 알림" on={alerts.viewed} onChange={(viewed) => patch({ alerts: { ...alerts, viewed } })} />
-        <Line />
-        <Toggle title="입금 예정일 알림" text="예정일 당일 · 지난 뒤 알려 드려요" on={alerts.due} onChange={(on) => patch({ alerts: { ...alerts, due: on } })} />
+        <Item title="부가세 기본값" value={VAT_LABEL[vat]} onPress={() => router.push("/business")} />
       </Group>
       <Card>
-        <Item title="고객센터 · 문의" onPress={soon} />
-        <Line />
-        <Item title="이용약관 · 개인정보 처리방침" onPress={soon} />
-        {signedIn ? (
+        {HELP_URL ? (
           <>
+            <Item title="고객센터 · 문의" onPress={() => void Linking.openURL(HELP_URL).catch(() => say("카카오톡 채널을 열지 못했어요"))} />
             <Line />
-            <Item
-              title="로그아웃"
-              onPress={() => {
-                patch({ signedIn: null });
-                say("로그아웃했어요");
-              }}
-            />
-            <Line />
-            <Item
-              title="회원 탈퇴"
-              faint
-              onPress={() => {
-                setAgreed(false);
-                leave.show();
-              }}
-            />
           </>
         ) : null}
+        <Item title="이용약관 · 개인정보 처리방침" onPress={soon} />
+        <Line />
+        <Item title="로그아웃" onPress={logout.show} />
+        <Line />
+        <Item title="회원탈퇴" onPress={() => router.push("/settings/leave")} />
       </Card>
       {DevTools ? <DevTools /> : null}
 
-      <Dialog open={leave.open} onClose={leave.hide} title="정말 탈퇴할까요?">
-        <View className="gap-1 rounded-xl bg-neutral-100 p-3">
-          {[
-            "견적·거래·고객·단가 기록이 모두 삭제돼요",
-            ...(owed.length ? [`받을 돈 ${formatWon(owed.reduce((n, d) => n + remaining(d), 0))}(${owed.length}건) 기록도 사라져요`] : []),
-            "고객에게 보낸 견적 링크는 더 이상 열리지 않아요",
-          ].map((text) => (
-            <Text key={text} className="text-sm leading-6 text-neutral-800">
-              · {text}
-            </Text>
-          ))}
-        </View>
-        <Check on={agreed} label="안내 내용을 확인했어요" onPress={() => setAgreed(!agreed)} />
+      <Dialog open={logout.open} onClose={logout.hide} title="로그아웃할까요?" text="다시 로그인하면 내 거래를 이어서 볼 수 있어요.">
         <Pair>
-          <Button label="취소" kind="plain" onPress={leave.hide} />
+          <Button label="취소" kind="plain" onPress={logout.hide} />
           <Button
-            label="탈퇴하기"
-            disabled={!agreed}
+            label="로그아웃"
             onPress={() => {
-              leave.hide();
-              patch(INITIAL);
-              router.dismissTo("/");
+              logout.hide();
+              patch({ signedIn: null });
             }}
           />
         </Pair>
@@ -120,27 +80,15 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Item({ title, text, value, faint = false, onPress }: { title: string; text?: string; value?: string; faint?: boolean; onPress: () => void }) {
+function Item({ title, text, value, onPress }: { title: string; text?: string; value?: string; onPress: () => void }) {
   return (
     <Pressable className="min-h-[44px] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={onPress}>
       <View className="flex-1 gap-0.5">
-        <Text className={`text-[15px] ${faint ? "text-neutral-500" : "text-neutral-900"}`}>{title}</Text>
+        <Text className="text-[15px] text-neutral-900">{title}</Text>
         {text ? <Text className="text-[13px] text-neutral-600">{text}</Text> : null}
       </View>
       {value ? <Text className="text-sm text-neutral-600">{value}</Text> : null}
       <Text className="text-lg text-neutral-500">›</Text>
     </Pressable>
-  );
-}
-
-function Toggle({ title, text, on, onChange }: { title: string; text?: string; on: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <View className="min-h-[44px] flex-row items-center gap-3">
-      <View className="flex-1 gap-0.5">
-        <Text className="text-[15px] text-neutral-900">{title}</Text>
-        {text ? <Text className="text-[13px] text-neutral-600">{text}</Text> : null}
-      </View>
-      <Switch accessibilityLabel={title} value={on} onValueChange={onChange} trackColor={{ true: "#171717", false: "#a3a3a3" }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
-    </View>
   );
 }

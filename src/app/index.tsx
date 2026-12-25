@@ -1,59 +1,45 @@
-import { Redirect, router } from "expo-router";
+import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { Badge, BellIcon, Button, Card, Heading, MicIcon, Screen, TextLink } from "../components/ui";
+import { Badge, Button, Card, Heading, MicIcon, Screen, TextLink } from "../components/ui";
 import { useToday } from "../components/useToday";
 import { StageCard, useDue } from "../features/deal/parts";
 import { useFinishWork } from "../features/deal/useFinishWork";
 import { shortDate } from "../lib/deal/date";
 import { isReceivable, type Deal } from "../lib/deal/deal";
-import { sortByDueDate } from "../lib/receivable/receivable";
 import { useApp } from "../store/useApp";
 
 // 1 홈, 1-c 첫 사용
 export default function Home() {
   const today = useToday();
-  const started = useApp((s) => s.started);
   const deals = useApp((s) => s.deals);
   const voiceHidden = useApp((s) => s.voiceHidden);
   const due = useDue();
-  const finishWork = useFinishWork();
-  if (!started) return <Redirect href="/start" />;
+  const work = useFinishWork();
 
   const stage = (key: Deal["stage"]) => deals.filter((d) => d.stage === key);
   const confirmed = stage("confirmed");
   const working = stage("working");
-  const billing = stage("billing");
+  const done = stage("done"); // 청구서 보내기 전
+  const billing = [...done, ...stage("billing")];
   const waiting = deals.filter(isReceivable);
   const late = waiting.filter((d) => due(d).late).length;
 
   // 가정, 팀 확인 필요: 예정일이 오늘이거나 지난 청구와, 작업일이 오늘이거나 지난 작업을 '오늘 처리할 거래'로 본다.
-  const todo = [
-    ...sortByDueDate(billing.filter((d) => d.dueDate !== null && d.dueDate <= today)),
-    ...working.filter((d) => d.workDate !== null && d.workDate <= today),
-  ];
+  const dayOf = (d: Deal) => (d.stage === "working" ? d.workDate : d.dueDate) ?? "";
+  const todo = [...billing, ...working].filter((d) => dayOf(d) && dayOf(d) <= today).sort((a, b) => dayOf(a).localeCompare(dayOf(b)));
   const active = deals.some((d) => !["paid", "canceled"].includes(d.stage));
 
   const tiles = [
     { key: "confirmed", label: "견적", count: confirmed.length, note: "작업 대기" },
     { key: "working", label: "작업 중", count: working.length, note: `오늘 ${working.filter((d) => d.workDate === today).length}건` },
-    { key: "billing", label: "작업 완료", count: billing.length, note: `청구 전 ${billing.filter((d) => !d.billedAt).length}건` },
+    { key: "billing", label: "작업 완료", count: billing.length, note: `청구 전 ${done.length}건` },
   ] as const;
 
   return (
     <Screen tab="home" gray>
-      <View className="flex-row items-center justify-between">
-        <Text className="text-xl font-bold text-neutral-900" accessibilityRole="header">
-          안녕하세요, 사장님
-        </Text>
-        <Pressable
-          className="-mr-2 h-11 w-11 items-center justify-center rounded-full active:bg-neutral-200"
-          accessibilityRole="button"
-          accessibilityLabel="알림"
-          onPress={() => router.push("/settings/alerts")}
-        >
-          <BellIcon />
-        </Pressable>
-      </View>
+      <Text className="py-2 text-xl font-bold text-neutral-900" accessibilityRole="header">
+        안녕하세요, 사장님
+      </Text>
       {active && voiceHidden ? null : (
         <View>
           <Pressable
@@ -119,7 +105,7 @@ export default function Home() {
       {active ? (
         <>
           <View className="pt-1">
-            <Heading right="급한 순">{`오늘 처리할 거래 ${todo.length}건`}</Heading>
+            <Heading right="날짜 빠른 순">{`오늘 처리할 거래 ${todo.length}건`}</Heading>
           </View>
           {todo.length === 0 ? (
             <Card>
@@ -127,20 +113,26 @@ export default function Home() {
             </Card>
           ) : null}
           {todo.map((deal) =>
-            deal.stage === "billing" ? (
+            deal.stage !== "working" ? (
               <StageCard
                 key={deal.id}
                 deal={deal}
                 amount
                 badge={<Badge dark text={`입금 ${due(deal).label}`} />}
-                action={<Button small label="입금 안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />}
+                action={
+                  deal.stage === "done" ? (
+                    <Button small label="청구서 보내기" onPress={() => router.push(`/deal/${deal.id}/bill`)} />
+                  ) : (
+                    <Button small label="입금 안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />
+                  )
+                }
               />
             ) : (
               <StageCard
                 key={deal.id}
                 deal={deal}
                 badge={<Badge text={deal.workDate === today ? "오늘 작업" : `${shortDate(deal.workDate!, true)} 작업`} />}
-                action={<Button small kind="plain" label="작업 완료" onPress={() => finishWork(deal)} />}
+                action={<Button small kind="plain" label="작업 완료" onPress={() => work.finish(deal)} />}
               />
             ),
           )}
@@ -150,11 +142,12 @@ export default function Home() {
         <Card className="items-center py-7">
           <Text className="text-base font-bold text-neutral-900">아직 진행 중인 거래가 없어요</Text>
           <Text className="text-center text-[15px] leading-6 text-neutral-600">
-            위 “말로 견적”을 누르고 일 내용을 말해 보세요.{"\n"}예) “내일 오후 2시 강남 래미안 101동 1203호{"\n"}에어컨 두 대 청소, 16만 원”
+            위 “말로 견적”을 누르고 일 내용을 말해 보세요.{"\n"}예) “내일 오후 2시 강남 ○○아파트{"\n"}에어컨 두 대 청소, 16만 원”
           </Text>
           <TextLink label="다른 방법으로 쓰기 ›" center onPress={() => router.dismissTo("/new")} />
         </Card>
       )}
+      {work.sheet}
     </Screen>
   );
 }

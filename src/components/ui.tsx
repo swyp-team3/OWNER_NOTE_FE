@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { Redirect, router } from "expo-router";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../store/useApp";
@@ -79,6 +79,10 @@ type ScreenProps = {
 export function Screen({ title, left, onLeft, right, tab, gray = false, footer, guard, hideTabs = false, children }: ScreenProps) {
   const keyboardUp = useKeyboardUp();
   const insets = useSafeAreaInsets();
+  const signedIn = useApp((s) => s.signedIn);
+  const started = useApp((s) => s.started);
+  // 하단 탭이 있는 화면은 모두 로그인해야 볼 수 있다. 고객 화면과 로그인 화면은 탭이 없다.
+  if (!hideTabs && !signedIn) return <Redirect href={started ? "/login" : "/start"} />;
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: "#fff" }}
@@ -185,16 +189,17 @@ export function Pair({ children, wide = false }: { children: [ReactNode, ReactNo
   );
 }
 
-type FieldProps = TextInputProps & { label?: string; need?: "필수" | "선택"; error?: string; hint?: string; suffix?: string };
+type FieldProps = TextInputProps & { label?: string; need?: "필수" | "선택"; error?: string; hint?: string; suffix?: string; inputRef?: Ref<TextInput> };
 
-export function Field({ label, need, error, hint, suffix, multiline, ...input }: FieldProps) {
+export function Field({ label, need, error, hint, suffix, multiline, inputRef, ...input }: FieldProps) {
   return (
     <View className="gap-1.5">
       {label ? <Label text={label} need={need} /> : null}
       <View
-        className={`flex-row items-center rounded-xl border bg-white px-4 ${error ? "border-2 border-neutral-900" : "border-neutral-300"}`}
+        className={`flex-row items-center rounded-xl border bg-white px-4 ${error ? "border-2 border-red-600" : "border-neutral-300"}`}
       >
         <TextInput
+          ref={inputRef}
           className={`min-w-0 flex-1 py-3 text-base text-neutral-900 ${multiline ? "min-h-[88px]" : "min-h-[48px]"}`}
           accessibilityLabel={label ?? input.placeholder}
           placeholderTextColor="#737373"
@@ -206,15 +211,19 @@ export function Field({ label, need, error, hint, suffix, multiline, ...input }:
         {suffix ? <Text className="pl-2 text-base text-neutral-700">{suffix}</Text> : null}
       </View>
       {error ? (
-        <Text className="text-[13px] font-semibold text-neutral-900" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <ErrorText text={error} />
       ) : hint ? (
         <Text className="text-[13px] text-neutral-600">{hint}</Text>
       ) : null}
     </View>
   );
 }
+
+export const ErrorText = ({ text }: { text: string }) => (
+  <Text className="text-[13px] font-semibold text-red-600" accessibilityLiveRegion="polite">
+    {text}
+  </Text>
+);
 
 export function Label({ text, need }: { text: string; need?: "필수" | "선택" }) {
   return (
@@ -226,8 +235,9 @@ export function Label({ text, need }: { text: string; need?: "필수" | "선택"
 }
 
 /** 누르면 고르는 창이 열리는 칸 */
-export function PickField({ label, need, value, placeholder, action = "변경", onPress }: {
+export function PickField({ label, need, value, placeholder, action = "변경", error, onPress }: {
   label?: string;
+  error?: string;
   need?: "필수" | "선택";
   value: string;
   placeholder: string;
@@ -238,7 +248,7 @@ export function PickField({ label, need, value, placeholder, action = "변경", 
     <View className="gap-1.5">
       {label ? <Label text={label} need={need} /> : null}
       <Pressable
-        className="min-h-[50px] flex-row items-center justify-between gap-3 rounded-xl border border-neutral-300 bg-white px-4 active:bg-neutral-100"
+        className={`min-h-[50px] flex-row items-center justify-between gap-3 rounded-xl border bg-white px-4 active:bg-neutral-100 ${error ? "border-2 border-red-600" : "border-neutral-300"}`}
         accessibilityRole="button"
         accessibilityLabel={`${label ?? placeholder} ${value || "비어 있음"}`}
         onPress={onPress}
@@ -246,6 +256,7 @@ export function PickField({ label, need, value, placeholder, action = "변경", 
         <Text className={`flex-1 text-base ${value ? "text-neutral-900" : "text-neutral-500"}`}>{value || placeholder}</Text>
         <Text className="text-sm text-neutral-700">{action}</Text>
       </Pressable>
+      {error ? <ErrorText text={error} /> : null}
     </View>
   );
 }
@@ -340,28 +351,6 @@ export function Segment<T extends string>({ items, value, onChange }: {
   );
 }
 
-export function Check({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      className="min-h-[44px] flex-row items-center gap-2.5"
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-    >
-      <CheckBox on={on} />
-      <Text className="shrink text-[15px] text-neutral-800">{label}</Text>
-    </Pressable>
-  );
-}
-
-export function CheckBox({ on }: { on: boolean }) {
-  return (
-    <View className={`h-6 w-6 items-center justify-center rounded-md border ${on ? "border-neutral-900 bg-neutral-900" : "border-neutral-400 bg-white"}`}>
-      <Text className="text-sm font-bold text-white">{on ? "✓" : ""}</Text>
-    </View>
-  );
-}
-
 export function MicIcon({ size = 28, color = "#fff" }: { size?: number; color?: string }) {
   const u = size / 14;
   return (
@@ -375,23 +364,6 @@ export function MicIcon({ size = 28, color = "#fff" }: { size?: number; color?: 
       />
       <View style={{ position: "absolute", top: 10 * u, width: u, height: 2.5 * u, backgroundColor: color }} />
       <View style={{ position: "absolute", top: 12.5 * u, width: 6 * u, height: u, backgroundColor: color }} />
-    </View>
-  );
-}
-
-export function BellIcon({ size = 22, color = "#171717" }: { size?: number; color?: string }) {
-  const u = size / 14;
-  return (
-    <View style={{ width: size, height: size, alignItems: "center" }}>
-      <View style={{ width: 1.5 * u, height: 1.5 * u, borderRadius: u, backgroundColor: color }} />
-      <View
-        style={{
-          width: 8 * u, height: 8.5 * u, borderWidth: u, borderBottomWidth: 0, borderColor: color,
-          borderTopLeftRadius: 4 * u, borderTopRightRadius: 4 * u,
-        }}
-      />
-      <View style={{ width: 11 * u, height: u, borderRadius: u, backgroundColor: color }} />
-      <View style={{ marginTop: 0.7 * u, width: 3 * u, height: 1.5 * u, borderBottomLeftRadius: 2 * u, borderBottomRightRadius: 2 * u, backgroundColor: color }} />
     </View>
   );
 }

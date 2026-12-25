@@ -1,12 +1,15 @@
 import { calculateQuote, type QuoteLine, type VatMode } from '../quote/calculateQuote.ts';
+import type { BusinessInfo } from '../../features/estimate/form.ts';
 import { remainingAmount } from '../receivable/receivable.ts';
 
-// 와이어프레임 v3를 돌려 보기 위한 임시 모양과 규칙이다. 데이터 구조·상태·금액 규칙은 백엔드 명세가 나오면 그쪽을 따른다.
-export type Stage = 'draft' | 'sent' | 'confirmed' | 'working' | 'billing' | 'paid' | 'canceled';
+// 최종 와이어프레임(12-25)을 돌려 보기 위한 임시 모양과 규칙이다. 데이터 구조·상태·금액 규칙은 백엔드 명세가 나오면 그쪽을 따른다.
+// saved: PDF로만 저장, done: 작업 완료(청구서 보내기 전), billing: 청구서를 보냈거나 건너뜀
+export type Stage = 'draft' | 'saved' | 'sent' | 'confirmed' | 'working' | 'done' | 'billing' | 'paid' | 'canceled';
 export type SendVia = 'kakao' | 'sms';
 export type PayMethod = '계좌이체' | '현금' | '카드' | '기타';
 
-export type DealLine = QuoteLine & { name: string };
+export type DealLine = QuoteLine & { name: string; unit: string };
+export type Deposit = { kind: 'none' | '30' | '50' | 'all' | 'custom'; amount: number }; // amount는 직접 입력일 때만 쓴다
 export type Adjustment = { name: string; note: string; amount: number };
 export type Payment = { amount: number; date: string; method: PayMethod; deposit: boolean };
 
@@ -17,12 +20,16 @@ export type Deal = {
   customerName: string;
   phone: string;
   customerType: 'person' | 'business';
+  company: string; // 사업자 고객의 상호
+  companyNumber: string;
   address: string;
   title: string;
   workDate: string | null; // YYYY-MM-DD
   workTime: string | null; // HH:MM
   lines: DealLine[];
   vatMode: VatMode;
+  deposit: Deposit;
+  business: BusinessInfo | null; // 이 견적서에만 쓰는 내 정보. 보낼 때 굳는다. null이면 설정의 내 정보
   dueDate: string | null; // YYYY-MM-DD
   note: string;
   billNote: string;
@@ -38,23 +45,51 @@ export type Deal = {
   acceptedBy: 'customer' | 'owner' | null;
   doneAt: string | null;
   billedAt: string | null;
+  skippedAt: string | null; // 청구서 없이 넘어간 시각
   canceledAt: string | null;
-  revisedAt: string | null;
-  previous: { total: number; names: string[] } | null; // 보낸 뒤 고쳤을 때 고치기 전 내용
+  revisedAt: string | null; // 고객이 열어 본 견적을 고친 시각
+  changedAt: string; // 마지막으로 바뀐 시각(목록의 최근 활동 순)
 };
 
 export const STEP_LABELS = ['작성', '발송', '확정', '작업', '청구', '입금'] as const;
 
 // 진행 막대에서 지금 하고 있는 칸. 입금까지 끝나면 6이다.
 export function currentStep(stage: Stage): number {
-  return { draft: 0, sent: 2, canceled: 2, confirmed: 2, working: 3, billing: 4, paid: 6 }[stage];
+  return { draft: 0, saved: 2, sent: 2, canceled: 2, confirmed: 2, working: 3, done: 4, billing: 5, paid: 6 }[stage];
 }
 
-export function statusLabel(deal: Pick<Deal, 'stage' | 'viewedAt'>): string {
-  if (deal.stage === 'sent') return deal.viewedAt ? '고객 열람' : '보냄 · 안 열어봄';
-  return { draft: '작성 중', confirmed: '확정', working: '작업 중', billing: '청구', paid: '입금 완료', canceled: '취소됨' }[
-    deal.stage
-  ];
+/** 기능명세서의 거래 상태 8가지 */
+export const STATUSES = ['보냄', '저장', '고객 열람', '견적 확정', '작업 중', '작업 완료', '청구 · 입금 대기', '입금 완료'] as const;
+export type Status = (typeof STATUSES)[number];
+
+const STATUS: Record<Exclude<Stage, 'sent'>, Status | '작성 중' | '취소됨'> = {
+  draft: '작성 중',
+  saved: '저장',
+  confirmed: '견적 확정',
+  working: '작업 중',
+  done: '작업 완료',
+  billing: '청구 · 입금 대기',
+  paid: '입금 완료',
+  canceled: '취소됨',
+};
+
+export function statusLabel(deal: Pick<Deal, 'stage' | 'viewedAt'>) {
+  return deal.stage === 'sent' ? (deal.viewedAt ? '고객 열람' : '보냄') : STATUS[deal.stage];
+}
+
+/** 고객 이름. 사업자면 상호를 붙인다. 둘 다 없으면 빈 글 */
+export function fullName(deal: Pick<Deal, 'customerName' | 'customerType' | 'company'>): string {
+  const company = deal.customerType === 'business' ? deal.company : '';
+  return deal.customerName && company ? `${deal.customerName}(${company})` : deal.customerName || company;
+}
+
+/** 거래 목록의 이름. 고객 이름이 없으면 견적 제목만 보인다. */
+export const dealName = (deal: Pick<Deal, 'customerName' | 'customerType' | 'company' | 'title'>) =>
+  [fullName(deal), deal.title].filter(Boolean).join(' · ');
+
+/** 계약금 금액 */
+export function depositDue(deposit: Deposit, total: number): number {
+  return { none: 0, '30': Math.round((total * 3) / 10), '50': Math.round(total / 2), all: total, custom: deposit.amount }[deposit.kind];
 }
 
 export function quoteTotal(deal: Pick<Deal, 'lines' | 'vatMode'>): number {
@@ -73,10 +108,11 @@ export function remaining(deal: Pick<Deal, 'lines' | 'vatMode' | 'added' | 'dedu
   });
 }
 
-/** 작업을 마친 거래는 남은 금액이 없으면 끝나고, 다시 생기면 청구로 돌아온다. */
-export function settledStage(deal: Pick<Deal, 'stage' | 'lines' | 'vatMode' | 'added' | 'deducted' | 'payments'>): Stage {
-  if (deal.stage !== 'billing' && deal.stage !== 'paid') return deal.stage;
-  return remaining(deal) <= 0 ? 'paid' : 'billing';
+/** 작업을 마친 거래는 남은 금액이 없으면 끝나고, 다시 생기면 청구 단계로 돌아온다. */
+export function settledStage(deal: Pick<Deal, 'stage' | 'billedAt' | 'skippedAt' | 'lines' | 'vatMode' | 'added' | 'deducted' | 'payments'>): Stage {
+  if (!['done', 'billing', 'paid'].includes(deal.stage)) return deal.stage;
+  if (remaining(deal) <= 0) return 'paid';
+  return deal.billedAt || deal.skippedAt ? 'billing' : 'done';
 }
 
 export function paidTotal(deal: Pick<Deal, 'payments'>): number {
@@ -92,9 +128,9 @@ export function depositTotal(deal: Pick<Deal, 'payments'>): number {
   return sum(deal.payments.filter((payment) => payment.deposit));
 }
 
-// 가정, 팀 확인 필요: 고객이 수락한 뒤부터 다 받을 때까지를 받을 돈으로 본다.
+// 받을 돈 목록에는 작업을 완료한 거래만 넣는다(기능명세서 '받은 돈 기록하기').
 export function isReceivable(deal: Deal): boolean {
-  return ['confirmed', 'working', 'billing'].includes(deal.stage) && remaining(deal) > 0;
+  return ['done', 'billing'].includes(deal.stage) && remaining(deal) > 0;
 }
 
 export function formatWon(amount: number): string {

@@ -8,14 +8,8 @@ export function fillSamples() {
   useApp.getState().patch({
     started: true,
     deals: sampleDeals(),
-    business: { name: "김사장 에어컨", phone: "010-0000-0000", bank: "국민", account: "000-000-000000", holder: "김사장", number: "" },
-    businessAsked: true,
+    business: { name: "김사장 에어컨", ceo: "김사장", address: "서울시 ○○구 ○○로 00", bizType: "서비스", bizItem: "에어컨 청소", phone: "010-0000-0000", bank: "국민", account: "000-000-000000", holder: "김사장", number: "" },
     signedIn: "카카오",
-    prices: [
-      { name: "에어컨 청소 (벽걸이)", unitPrice: 80_000, usedAt: "2026-12-21" },
-      { name: "에어컨 청소 (스탠드)", unitPrice: 80_000, usedAt: "2026-12-21" },
-      { name: "보일러 점검", unitPrice: 120_000, usedAt: "2026-12-05" },
-    ],
   });
 }
 
@@ -41,7 +35,6 @@ export default function DevTools() {
         label="모두 지우고 첫 화면부터"
         onPress={() => {
           patch(INITIAL);
-          router.dismissTo("/");
         }}
       />
     </Card>

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { Sheet } from "../../components/overlay";
-import { Button, Check, Field, Label, Pair, Row } from "../../components/ui";
+import { Button, ErrorText, Field, Label, Pair, Row } from "../../components/ui";
 import { formatNumber, formatWon } from "../../lib/deal/deal";
+import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
 import { readWon, retitle } from "./form";
 
@@ -21,23 +22,23 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
   const lines = useApp((s) => s.form?.lines ?? []);
   const title = useApp((s) => s.form?.title ?? "");
   const editForm = useApp((s) => s.editForm);
-  const savePrice = useApp((s) => s.savePrice);
   const old = index === null ? null : lines[index];
   const [name, setName] = useState(old?.name ?? "");
-  const [quantity, setQuantity] = useState(old?.quantity ?? 1);
+  const [count, setCount] = useState(String(old?.quantity ?? 1));
+  const [unit, setUnit] = useState(old?.unit ?? "");
   const [price, setPrice] = useState<number | null>(old?.unitPrice ?? null);
-  const [keep, setKeep] = useState(false);
   const [tried, setTried] = useState(false);
+  const quantity = Number(count);
+  const step = (by: number) => setCount(String(Math.round((quantity + by) * 10) / 10));
 
   const save = () => {
     setTried(true);
-    if (!name.trim() || price === null) return;
-    const line = { name: name.trim(), quantity, unitPrice: price };
+    if (!name.trim() || price === null || !quantity) return;
+    const line = { name: name.trim(), quantity, unit: unit.trim(), unitPrice: price };
     editForm({
       lines: index === null ? [...lines, line] : lines.map((l, i) => (i === index ? line : l)),
       ...(old && { title: retitle(title, old, line) }),
     });
-    if (keep) savePrice(line.name, price);
     onClose();
   };
 
@@ -55,27 +56,36 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
         <View className="w-[136px] gap-1.5">
           <Label text="수량" />
           <View className="h-[50px] flex-row items-center justify-between rounded-xl border border-neutral-300">
-            <Step label="수량 줄이기" text="−" disabled={quantity <= 1} onPress={() => setQuantity(quantity - 1)} />
-            <Text className="text-base font-bold text-neutral-900">{quantity}</Text>
-            <Step label="수량 늘리기" text="+" disabled={quantity >= 999} onPress={() => setQuantity(quantity + 1)} />
+            <Step label="수량 줄이기" text="−" disabled={quantity <= 1} onPress={() => step(-1)} />
+            <TextInput
+              className="h-12 min-w-0 flex-1 text-center text-base font-bold text-neutral-900"
+              accessibilityLabel="수량"
+              keyboardType="decimal-pad"
+              selectTextOnFocus
+              value={count}
+              onChangeText={(v) => /^\d{0,5}(\.\d?)?$/.test(v) && setCount(v)}
+            />
+            <Step label="수량 늘리기" text="+" disabled={quantity >= 99_998} onPress={() => step(1)} />
           </View>
         </View>
         <View className="flex-1">
-          <Field
-            label="단가"
-            suffix="원"
-            placeholder="0"
-            keyboardType="number-pad"
-            value={price === null ? "" : formatNumber(price)}
-            error={tried && price === null ? "단가를 입력해 주세요" : undefined}
-            onChangeText={(v) => setPrice(readWon(v))}
-          />
+          <Field label="단위" need="선택" placeholder="예) 대, 개, m²" maxLength={6} value={unit} onChangeText={setUnit} />
         </View>
       </View>
+      {tried && !quantity ? <ErrorText text="수량을 입력해 주세요" /> : null}
+      <Field
+        label="단가"
+        need="필수"
+        suffix="원"
+        placeholder="0"
+        keyboardType="number-pad"
+        value={price === null ? "" : formatNumber(price)}
+        error={tried && price === null ? "단가를 입력해 주세요" : undefined}
+        onChangeText={(v) => setPrice(readWon(v))}
+      />
       <View className="rounded-xl bg-neutral-100 p-4">
-        <Row strong label="금액" value={formatWon(quantity * (price ?? 0))} />
+        <Row strong label="금액" value={formatWon(lineAmount({ quantity: quantity || 0, unitPrice: price ?? 0 }))} />
       </View>
-      <Check on={keep} label="이 단가를 저장해 다음에도 쓰기" onPress={() => setKeep(!keep)} />
       {index === null ? (
         <Button label="저장" onPress={save} />
       ) : (
