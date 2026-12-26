@@ -6,6 +6,7 @@ import type { Deal, SendVia } from "../../lib/deal/deal";
 import { useApp, useBusinessOf } from "../../store/useApp";
 import { QuotePaper } from "../deal/QuotePaper";
 import { linkNote, MessageEditor } from "./MessageEditor";
+import { savePaper } from "./savePaper";
 import { openSend, quoteLink, sendMessage, type SendKind } from "./share";
 
 type Props = {
@@ -70,6 +71,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onSaved }: Props &
   const business = useBusinessOf(deal);
   const say = useApp((s) => s.say);
   const { verb } = COPY[kind];
+  const [saving, setSaving] = useState(false);
 
   const send = async (via: SendVia) => {
     const result = await openSend(via, deal.phone, `${message}\n${quoteLink(deal)}`);
@@ -79,9 +81,12 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onSaved }: Props &
     onClose();
     onSent(via);
   };
-  const savePdf = () => {
-    if (Platform.OS !== "web") return say("폰의 PDF 저장은 준비하고 있어요");
-    printPaper();
+  const savePdf = async () => {
+    if (saving) return;
+    setSaving(true);
+    const saved = await savePaper(deal, business, kind === "bill" ? "bill" : "quote");
+    setSaving(false);
+    if (!saved) return say("PDF를 만들지 못했어요. 다시 눌러 주세요");
     onClose();
     onSaved();
   };
@@ -104,7 +109,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onSaved }: Props &
       <Button label={`카카오톡으로 ${verb}`} onPress={() => void send("kakao")} />
       <Pair>
         <Button label={`문자로 ${verb}`} kind="plain" onPress={() => void send("sms")} />
-        <Button label="PDF로 저장" kind="plain" onPress={savePdf} />
+        <Button label={saving ? "만드는 중" : "PDF로 저장"} kind="plain" onPress={() => void savePdf()} />
       </Pair>
       {Platform.OS === "web" ? (
         <View nativeID="print-source" style={{ display: "none" }}>
@@ -113,20 +118,4 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onSaved }: Props &
       ) : null}
     </>
   );
-}
-
-/** 웹에서 앱 화면이 아니라 견적서·청구서 종이만 인쇄한다. */
-function printPaper() {
-  const source = document.getElementById("print-source");
-  if (!source) return;
-  const page = document.createElement("div");
-  page.id = "print-page";
-  page.innerHTML = source.innerHTML;
-  const style = document.createElement("style");
-  style.textContent =
-    "#print-page{display:none}@media print{html,body{height:auto!important;overflow:visible!important}body>*:not(#print-page){display:none!important}#print-page{display:block;padding:0 13px}}";
-  document.body.append(page, style);
-  const clean = () => (page.remove(), style.remove());
-  window.addEventListener("afterprint", clean, { once: true });
-  window.print();
 }

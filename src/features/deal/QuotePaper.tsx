@@ -1,13 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
-import { shortDate, timeLabel, weekday } from "../../lib/deal/date";
-import { formatNumber, formatWon, fullName, koreanAmount, paidTotal, remaining, type Deal } from "../../lib/deal/deal";
-import { calculateQuote, lineAmount, splitVat, vatShares } from "../../lib/quote/calculateQuote";
-import { todayInSeoul } from "../../lib/receivable/receivable";
-import { depositSplit, EMPTY_BUSINESS, type BusinessInfo } from "../estimate/form";
+import { shortDate } from "../../lib/deal/date";
+import { formatNumber, formatWon, fullName, koreanAmount, type Deal } from "../../lib/deal/deal";
+import type { BusinessInfo } from "../estimate/form";
+import { closing, dots, paperData } from "./paper";
 
-const day = (iso: string) => todayInSeoul(new Date(iso));
-const dots = (date: string) => date.split("-").map(Number).join(". ") + ".";
 /** 가장 긴 글이 한 줄에 들어가는 칸 너비 */
 const fit = (values: (string | number)[], min: number) => Math.max(min, ...values.map((v) => String(v).length * 7.4 + 10));
 
@@ -34,27 +31,7 @@ type PaperProps = { deal: Deal; business: BusinessInfo | null; kind?: "quote" | 
 /** 고객이 보는 견적서(7, 10)와 청구서(16-c, 17-a) 종이. 비어 있는 선택 칸은 줄을 숨긴다. */
 export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: PaperProps) {
   const [box, setBox] = useState(0); // 품목표가 들어갈 너비
-  const bill = kind === "bill";
-  const from = { ...EMPTY_BUSINESS, ...business };
-  const quote = calculateQuote(deal.lines, deal.vatMode);
-  const due = bill ? Math.max(remaining(deal), 0) : quote.total;
-  const issued = day(bill ? (deal.billedAt ?? new Date().toISOString()) : deal.createdAt);
-  const shares = vatShares(deal.lines, deal.vatMode);
-  const rows = bill
-    ? [
-        { name: `${deal.title}\n처음 견적`, unit: "", quantity: 1, unitPrice: quote.supply, supply: quote.supply, vat: quote.vat },
-        ...deal.added.map((a) => {
-          const { supply, vat } = splitVat(a.amount, deal.vatMode);
-          return { name: `${a.name}\n추가`, unit: "", quantity: 1, unitPrice: supply, supply, vat };
-        }),
-      ]
-    : deal.lines.map((line, i) => {
-        const amount = lineAmount(line);
-        return { ...line, supply: deal.vatMode === "included" ? amount - shares[i] : amount, vat: shares[i] };
-      });
-  const supply = rows.reduce((n, r) => n + r.supply, 0);
-  const vat = rows.reduce((n, r) => n + r.vat, 0);
-  const vatNote = deal.vatMode === "none" ? "부가세 미적용" : "부가세 포함";
+  const { bill, from, rows, supply, vat, due, issued, vatNote, terms, work, account, note, quoteSum } = paperData(deal, business, kind);
 
   const w = {
     no: 30,
@@ -67,17 +44,6 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
   // 금액이 커서 품명 칸이 좁아지면 품목표만 옆으로 밀어 본다.
   const minWidth = w.no + (bill ? 0 : w.unit) + w.count + w.price + w.supply + w.vat + 56;
 
-  const split = depositSplit(deal.deposit, quote.total);
-  const after = `작업 완료 후${deal.dueDate ? ` · ${shortDate(deal.dueDate)}` : ""}`;
-  const rate = { none: "", "30": " 30%", "50": " 50%", all: "", custom: "" }[deal.deposit.kind];
-  const terms = !split
-    ? `${formatWon(quote.total)} (${after})`
-    : split.after === 0
-      ? `전액 선불 ${formatWon(split.before)} (작업 전)`
-      : `계약금${rate} ${formatWon(split.before)} (작업 전)\n잔금 ${formatWon(split.after)} (${after})`;
-  const work = deal.workDate ? `${dots(deal.workDate)} (${weekday(deal.workDate)})${deal.workTime ? ` ${timeLabel(deal.workTime)}` : ""}` : "일정 협의";
-  const account = from.account ? `${from.bank} ${from.account} (예금주 ${from.holder})` : "미입력";
-  const note = bill ? deal.billNote : deal.note;
   const total = (label: string, value: string, strong = false) => (
     <Tr key={label}>
       <Cell look="head" align="center" bold={strong}>
@@ -204,13 +170,11 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
               <>
                 {total(`합계 (${vatNote})`, formatNumber(supply + vat))}
                 {deal.deducted.length ? deal.deducted.map((a, i) => <View key={i}>{total(`빼는 금액 · ${a.name}`, `− ${formatNumber(a.amount)}`)}</View>) : total("빼는 금액", "0")}
-                {paidTotal(deal)
-                  ? deal.payments.map((p, i) => <View key={i}>{total(`기입금 · ${shortDate(p.date)}${p.deposit ? " 계약금" : ""}`, `− ${formatNumber(p.amount)}`)}</View>)
-                  : null}
+                {deal.payments.map((p, i) => <View key={i}>{total(`기입금 · ${shortDate(p.date)}${p.deposit ? " 계약금" : ""}`, `− ${formatNumber(p.amount)}`)}</View>)}
                 {total("청구금액", formatWon(due), true)}
               </>
             ) : (
-              total(`총 합계 (${vatNote})`, formatWon(quote.total), true)
+              total(`총 합계 (${vatNote})`, formatWon(quoteSum), true)
             )}
           </Table>
         </View>
@@ -243,7 +207,7 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
         {note ? <Wide label="비고" value={note} /> : null}
       </Table>
       <Text className="pb-1 text-center text-xs text-neutral-500">
-        {bill ? "이 청구서는 세금계산서를 대신하지 않습니다." : deal.vatMode === "none" ? "부가가치세를 적용하지 않은 금액입니다." : "위 금액은 부가가치세 포함 금액입니다."}
+        {closing(deal, bill)}
       </Text>
     </View>
   );

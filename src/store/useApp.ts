@@ -1,10 +1,11 @@
 import { Platform } from "react-native";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist, type PersistStorage } from "zustand/middleware";
 import { emptyForm, pricedLines, type BusinessInfo, type EstimateForm, type GivenCustomer } from "../features/estimate/form";
 import { formatWon, nextQuoteNo, settledStage, type Adjustment, type Deal, type Payment, type SendVia } from "../lib/deal/deal";
 import type { VatMode } from "../lib/quote/calculateQuote";
 import { todayInSeoul } from "../lib/receivable/receivable";
+import { disk } from "./disk";
 
 export type Price = { name: string; unitPrice: number; usedAt: string };
 export type Toast = { id: number; text: string; undo?: () => void };
@@ -65,10 +66,31 @@ export const INITIAL: Data = {
 export const vatFor = ({ vatDefault, business }: Pick<Data, "vatDefault" | "business">): VatMode => vatDefault ?? (business?.number ? "separate" : "none");
 
 const now = () => new Date().toISOString();
-const memory = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+// 다 쓰지 않은 견적은 남기지 않는다(6-b). 웹은 새로 고침을 견디게 둔다.
+const PASSING = ["toast", "voiceHidden", "given", ...(Platform.OS === "web" ? [] : ["form", "heard", "pasted"])];
+
+/** 알림이 뜨거나 글자를 칠 때마다 전체를 다시 쓰지 않도록, 남길 값이 바뀌었을 때만 쓴다. */
+let written: Record<string, unknown> = {};
+const storage: PersistStorage<State> = {
+  getItem: (name) => {
+    try {
+      return JSON.parse(disk.getItem(name) ?? "null");
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    const next = value.state as unknown as Record<string, unknown>;
+    const keys = Object.keys(next);
+    if (keys.length === Object.keys(written).length && keys.every((key) => next[key] === written[key])) return;
+    disk.setItem(name, JSON.stringify(value));
+    written = next;
+  },
+  removeItem: (name) => disk.removeItem(name),
+};
 let toastId = 0;
 
-// 서버가 없어 앱 안에만 둔다. 웹은 그 브라우저에 남고, 폰은 앱을 끄면 사라진다. API가 나오면 deals·business부터 옮긴다.
+// 서버가 없어 이 기기에만 둔다. 앱을 껐다 켜도 남는다. API가 나오면 deals·business부터 옮긴다.
 export const useApp = create<State>()(
   persist(
     (set, get) => ({
@@ -181,8 +203,8 @@ export const useApp = create<State>()(
     {
       name: "workandpay-v3",
       version: 2, // 거래 모양이 바뀌면 올린다. 앞 버전의 내용은 버린다.
-      storage: createJSONStorage(() => (Platform.OS === "web" ? localStorage : memory)),
-      partialize: ({ toast: _, voiceHidden: __, given: ___, ...s }) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as unknown as State,
+      storage,
+      partialize: (s) => Object.fromEntries(Object.entries(s).filter(([key, v]) => typeof v !== "function" && !PASSING.includes(key))) as unknown as State,
     },
   ),
 );
