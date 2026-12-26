@@ -6,6 +6,7 @@ export type ParsedQuote = {
   phone: string;
   workDate: string | null;
   workTime: string | null;
+  vagueTime: string | null; // 오전·오후를 말하지 않은 시간
   address: string;
   title: string;
   lines: ParsedLine[];
@@ -80,18 +81,23 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     take(/(다음\s?주|이번\s?주)?\s*([월화수목금토일])요일(?:에)?/, (m) => weekdayDate(m[2], m[1]?.startsWith('다음') ?? false, today)) ??
     take(/(글피|모레|내일|오늘)/, (m) => addDays(today, { 오늘: 0, 내일: 1, 모레: 2, 글피: 3 }[m[1] as '오늘']));
 
+  let vagueTime: string | null = null;
   const spokenTime = take(
     new RegExp(`(오전|오후|아침|점심|저녁|밤|새벽)?\\s*(${COUNT})\\s*시(?!간|공|작|설)\\s*(?:(반)|(\\d{1,2})\\s*분)?\\s*(?:쯤|경|정도)?(?:에(?![가-힣]))?`),
     (m) => {
       let hour = count(m[2]);
       if (hour > 24) return null;
       const evening = ['오후', '저녁', '밤', '점심'].includes(m[1]);
-      // 오전인지 오후인지 말하지 않으면 시간을 비운다(기능명세서). 0시와 13시부터는 말하지 않아도 분명하다.
-      if (!m[1] && hour >= 1 && hour <= 12) return '';
+      const minute = m[3] ? 30 : Number(m[4] ?? 0);
+      if (minute > 59) return null;
+      // 오전인지 오후인지 말하지 않으면 정하지 않고 사장님이 고르게 한다(4-a). 0시와 13시부터는 말하지 않아도 분명하다.
+      if (!m[1] && hour >= 1 && hour <= 12) {
+        vagueTime = `${hour}:${String(minute).padStart(2, '0')}`;
+        return '';
+      }
       if (hour < 12 && evening) hour += 12;
       if (hour === 12 && ['오전', '새벽'].includes(m[1])) hour = 0;
-      const minute = m[3] ? 30 : Number(m[4] ?? 0);
-      return hour < 24 && minute < 60 ? `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` : null;
+      return hour < 24 ? `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` : null;
     },
   );
   const workTime = spokenTime || null;
@@ -148,6 +154,7 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
       phone,
       workDate,
       workTime,
+      vagueTime,
       address,
       title: `${priced[0].name} 외 ${priced.length - 1}건`.trim(),
       lines: priced,
@@ -177,6 +184,7 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     phone,
     workDate,
     workTime,
+    vagueTime,
     address,
     title: work && total > 1 ? `${work} ${total}${quantities[0].unit}` : work,
     lines,

@@ -28,8 +28,7 @@ export default function CustomerView() {
       {children}
     </Screen>
   );
-  if (!deal || deal.stage === "draft" || deal.stage === "saved") return frame(<Empty mark="!" title="열 수 없는 링크예요" text="" />);
-  if (deal.stage === "canceled") return frame(<Empty mark="!" title="취소된 견적이에요" text="" />);
+  if (!deal || deal.stage === "draft") return frame(<Empty mark="!" title="열 수 없는 링크예요" text="" />);
 
   const from = business?.name || "업체";
   const total = quoteTotal(deal);

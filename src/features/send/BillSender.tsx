@@ -5,7 +5,7 @@ import { SendSheet } from "./SendSheet";
 
 /** 16-d 청구서 보내기. 보내면 '청구 · 입금 대기'가 되고 16-e로 간다. */
 export function BillSender({ deal, open, onClose }: { deal: Deal; open: boolean; onClose: () => void }) {
-  const { update, say } = useApp.getState();
+  const { update } = useApp.getState();
   return (
     <SendSheet
       open={open}
@@ -22,7 +22,6 @@ export function BillSender({ deal, open, onClose }: { deal: Deal; open: boolean;
         router.dismissTo("/");
         router.push(`/deal/${deal.id}/bill-sent`);
       }}
-      onSaved={() => say("청구서를 PDF로 저장했어요")}
     />
   );
 }

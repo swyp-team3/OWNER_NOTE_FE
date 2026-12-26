@@ -27,7 +27,7 @@ export default function Home() {
   // 가정, 팀 확인 필요: 예정일이 오늘이거나 지난 청구와, 작업일이 오늘이거나 지난 작업을 '오늘 처리할 거래'로 본다.
   const dayOf = (d: Deal) => (d.stage === "working" ? d.workDate : d.dueDate) ?? "";
   const todo = [...billing, ...working].filter((d) => dayOf(d) && dayOf(d) <= today).sort((a, b) => dayOf(a).localeCompare(dayOf(b)));
-  const active = deals.some((d) => !["paid", "canceled"].includes(d.stage));
+  const active = deals.some((d) => d.stage !== "paid");
 
   const tiles = [
     { key: "confirmed", label: "견적", count: confirmed.length, note: "작업 대기" },

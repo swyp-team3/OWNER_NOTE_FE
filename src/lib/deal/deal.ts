@@ -3,8 +3,8 @@ import type { BusinessInfo } from '../../features/estimate/form.ts';
 import { remainingAmount } from '../receivable/receivable.ts';
 
 // 최종 와이어프레임(12-25)을 돌려 보기 위한 임시 모양과 규칙이다. 데이터 구조·상태·금액 규칙은 백엔드 명세가 나오면 그쪽을 따른다.
-// saved: PDF로만 저장, done: 작업 완료(청구서 보내기 전), billing: 청구서를 보냈거나 건너뜀
-export type Stage = 'draft' | 'saved' | 'sent' | 'confirmed' | 'working' | 'done' | 'billing' | 'paid' | 'canceled';
+// done: 작업 완료(청구서 보내기 전), billing: 청구서를 보냈거나 건너뜀
+export type Stage = 'draft' | 'sent' | 'confirmed' | 'working' | 'done' | 'billing' | 'paid';
 export type SendVia = 'kakao' | 'sms';
 export type PayMethod = '계좌이체' | '현금' | '카드' | '기타';
 
@@ -46,7 +46,6 @@ export type Deal = {
   doneAt: string | null;
   billedAt: string | null;
   skippedAt: string | null; // 청구서 없이 넘어간 시각
-  canceledAt: string | null;
   revisedAt: string | null; // 고객이 열어 본 견적을 고친 시각
   changedAt: string; // 마지막으로 바뀐 시각(목록의 최근 활동 순)
 };
@@ -55,22 +54,20 @@ export const STEP_LABELS = ['작성', '발송', '확정', '작업', '청구', '�
 
 // 진행 막대에서 지금 하고 있는 칸. 입금까지 끝나면 6이다.
 export function currentStep(stage: Stage): number {
-  return { draft: 0, saved: 2, sent: 2, canceled: 2, confirmed: 2, working: 3, done: 4, billing: 5, paid: 6 }[stage];
+  return { draft: 0, sent: 2, confirmed: 2, working: 3, done: 4, billing: 5, paid: 6 }[stage];
 }
 
-/** 기능명세서의 거래 상태 8가지 */
-export const STATUSES = ['보냄', '저장', '고객 열람', '견적 확정', '작업 중', '작업 완료', '청구 · 입금 대기', '입금 완료'] as const;
+/** 기능명세서의 거래 상태 7가지 */
+export const STATUSES = ['보냄', '고객 열람', '견적 확정', '작업 중', '작업 완료', '청구 · 입금 대기', '입금 완료'] as const;
 export type Status = (typeof STATUSES)[number];
 
-const STATUS: Record<Exclude<Stage, 'sent'>, Status | '작성 중' | '취소됨'> = {
+const STATUS: Record<Exclude<Stage, 'sent'>, Status | '작성 중'> = {
   draft: '작성 중',
-  saved: '저장',
   confirmed: '견적 확정',
   working: '작업 중',
   done: '작업 완료',
   billing: '청구 · 입금 대기',
   paid: '입금 완료',
-  canceled: '취소됨',
 };
 
 export function statusLabel(deal: Pick<Deal, 'stage' | 'viewedAt'>) {
@@ -122,6 +119,16 @@ export function paidTotal(deal: Pick<Deal, 'payments'>): number {
 /** 견적에 추가·차감을 반영한 금액 */
 export function chargedTotal(deal: Pick<Deal, 'lines' | 'vatMode' | 'added' | 'deducted'>): number {
   return quoteTotal(deal) + sum(deal.added) - sum(deal.deducted);
+}
+
+/** 받은 돈이 있을 때 상태 옆에 붙는 표시. 계약금보다 적게 받았으면 '계약금 일부 받음'(15-f) */
+export function paidLabel(deal: Pick<Deal, 'lines' | 'vatMode' | 'added' | 'deducted' | 'payments' | 'deposit'>): string | null {
+  const paid = paidTotal(deal);
+  if (!paid) return null;
+  if (remaining(deal) <= 0) return '모두 받음';
+  const due = depositDue(deal.deposit, quoteTotal(deal));
+  if (paid < due) return '계약금 일부 받음';
+  return paid === due || deal.payments.every((payment) => payment.deposit) ? '계약금 받음' : '일부 받음';
 }
 
 export function depositTotal(deal: Pick<Deal, 'payments'>): number {

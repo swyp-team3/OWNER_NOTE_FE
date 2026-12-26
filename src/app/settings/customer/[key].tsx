@@ -24,7 +24,7 @@ export default function CustomerDetail() {
       </Screen>
     );
   const { name, phone, address, customerType, deals } = customer;
-  const real = deals.filter((d) => !["draft", "canceled"].includes(d.stage));
+  const real = deals.filter((d) => d.stage !== "draft");
   return (
     <Screen
       title="고객 상세"

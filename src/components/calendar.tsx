@@ -81,6 +81,8 @@ type DateSheetProps = Range & {
   text?: string;
   date: string | null;
   time?: string | null;
+  /** 먼저 보여 줄 시간 */
+  picks?: string[];
   /** 시간도 함께 고른다 */
   withTime?: boolean;
   clearLabel?: string;
@@ -95,14 +97,14 @@ export function DateSheet(props: DateSheetProps) {
   );
 }
 
-function DateBody({ date: first, time: firstTime = null, withTime = false, clearLabel, min, max, onSave, onClose }: DateSheetProps) {
+function DateBody({ date: first, time: firstTime = null, withTime = false, picks = [], clearLabel, min, max, onSave, onClose }: DateSheetProps) {
   const [date, setDate] = useState(first);
   const [time, setTime] = useState(firstTime);
   const save = (d: string | null, t: string | null) => {
     onSave(d, t);
     onClose();
   };
-  const times = time && !TIMES.includes(time) ? [time, ...TIMES] : TIMES;
+  const times = [...new Set([...picks, ...(firstTime ? [firstTime] : []), ...TIMES])];
   return (
     <>
       <Calendar value={date} onChange={setDate} min={min} max={max} />

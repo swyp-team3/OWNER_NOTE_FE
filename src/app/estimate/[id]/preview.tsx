@@ -14,7 +14,7 @@ export default function Preview() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const deal = useDeal(id);
   const business = useBusinessOf(deal);
-  const { markSent, markSaved, remove, say } = useApp.getState();
+  const { markSent, remove } = useApp.getState();
   const navigation = useNavigation();
   const draft = deal?.stage === "draft";
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
@@ -57,11 +57,6 @@ export default function Preview() {
         onSent={(via) => {
           markSent(deal.id, via);
           router.replace(`/estimate/${deal.id}/sent`);
-        }}
-        onSaved={() => {
-          markSaved(deal.id);
-          say("견적서를 PDF로 저장했어요");
-          router.replace(`/deal/${deal.id}`);
         }}
       />
       <LeaveDialog

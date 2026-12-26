@@ -31,10 +31,19 @@ export function timeLabel(time: string): string {
   return `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}:${String(minute).padStart(2, '0')}`;
 }
 
+/** '2:00'이 오전일 때와 오후일 때. ['02:00', '14:00'] */
+export function bothTimes(vague: string): string[] {
+  const [hour, minute] = vague.split(':');
+  return [0, 12].map((half) => `${String((Number(hour) % 12) + half).padStart(2, '0')}:${minute}`);
+}
+
 export function workLabel(date: string | null, time: string | null, long = false): string {
   if (!date) return '';
   return `${long ? longDate(date) : shortDate(date, true)}${time ? ` ${timeLabel(time)}` : ''}`;
 }
+
+/** 그 주의 일요일 */
+export const weekEnd = (date: string) => addDays(date, (7 - utc(date).getUTCDay()) % 7);
 
 /** ISO 시각을 서울 시각 '12/21 13:42'로 */
 export function stamp(iso: string): string {

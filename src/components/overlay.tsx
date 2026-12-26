@@ -45,6 +45,7 @@ export function Sheet({ open, onClose, title, text, children }: OverlayProps) {
               {children}
             </ScrollView>
           </Animated.View>
+          <ToastHost />
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -69,6 +70,7 @@ export function Dialog({ open, onClose, title, text, children }: OverlayProps) {
   );
 }
 
+/** 화면 쪽 알림은 열린 창 아래에 깔리므로 창 안에도 하나 둔다. */
 export function ToastHost() {
   const insets = useSafeAreaInsets();
   const toast = useApp((s) => s.toast);

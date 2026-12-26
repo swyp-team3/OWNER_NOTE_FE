@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, monthCells, shortDate, stamp, timeLabel, weekday } from './date.ts';
-import { chargedTotal, currentStep, dealName, depositDue, fullName, isReceivable, koreanAmount, nextQuoteNo, remaining, settledStage, statusLabel, STATUSES } from './deal.ts';
+import { addDays, bothTimes, monthCells, shortDate, stamp, timeLabel, weekday, weekEnd } from './date.ts';
+import { chargedTotal, currentStep, dealName, depositDue, fullName, isReceivable, koreanAmount, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES } from './deal.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
 
@@ -12,11 +12,10 @@ test('남은 금액: 와이어프레임 16번 예시(80만 + 5만 - 계약금 30
 });
 
 test('받을 돈은 작업 완료부터 다 받기 전까지', () => {
-  for (const stage of ['saved', 'sent', 'confirmed', 'working']) assert.equal(isReceivable({ ...base, stage }), false);
+  for (const stage of ['sent', 'confirmed', 'working']) assert.equal(isReceivable({ ...base, stage }), false);
   assert.equal(isReceivable({ ...base, stage: 'done' }), true);
   assert.equal(isReceivable({ ...base, stage: 'billing' }), true);
   assert.equal(isReceivable({ ...base, stage: 'billing', payments: [{ amount: 800_000 }] }), false);
-  assert.equal(isReceivable({ ...base, stage: 'canceled' }), false);
 });
 
 test('작업을 마친 거래는 남은 금액에 따라 완료와 청구를 오간다', () => {
@@ -58,7 +57,7 @@ test('날짜 표시', () => {
 });
 
 test('진행 칸', () => {
-  assert.deepEqual(['draft', 'saved', 'sent', 'confirmed', 'working', 'done', 'billing', 'paid'].map(currentStep), [0, 2, 2, 2, 3, 4, 5, 6]);
+  assert.deepEqual(['draft', 'sent', 'confirmed', 'working', 'done', 'billing', 'paid'].map(currentStep), [0, 2, 2, 3, 4, 5, 6]);
 });
 
 test('계약금: 기능명세서 예시(176,000원)', () => {
@@ -68,10 +67,25 @@ test('계약금: 기능명세서 예시(176,000원)', () => {
 });
 
 test('거래 상태는 8가지이고, 고객 이름이 없으면 제목만 보인다', () => {
-  const labels = ['saved', 'sent', 'confirmed', 'working', 'done', 'billing', 'paid'].map((stage) => statusLabel({ stage, viewedAt: null }));
+  const labels = ['sent', 'confirmed', 'working', 'done', 'billing', 'paid'].map((stage) => statusLabel({ stage, viewedAt: null }));
   assert.deepEqual(new Set([...labels, statusLabel({ stage: 'sent', viewedAt: 'x' })]), new Set(STATUSES));
   const who = { customerName: '이준호', customerType: 'business', company: '○○카페', title: '간판' };
   assert.equal(dealName(who), '이준호(○○카페) · 간판');
   assert.equal(fullName({ ...who, customerType: 'person' }), '이준호');
   assert.equal(dealName({ ...who, customerName: '', company: '' }), '간판');
+});
+
+test('이번 주는 일요일까지, 오전·오후를 모르는 시간은 둘 다 고르게 한다', () => {
+  assert.deepEqual(['2026-12-21', '2026-12-26', '2026-12-27', '2026-12-28'].map(weekEnd), ['2026-12-27', '2026-12-27', '2026-12-27', '2027-01-03']);
+  assert.deepEqual([bothTimes('2:00'), bothTimes('12:30')], [['02:00', '14:00'], ['00:30', '12:30']]);
+});
+
+test('받은 돈 표시: 계약금보다 적으면 일부 받음', () => {
+  const label = (deposit, ...amounts) =>
+    paidLabel({ lines: [{ quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], deposit, payments: amounts.map((amount, i) => ({ amount, deposit: i === 0 })) });
+  const deposit = { kind: 'custom', amount: 300_000 };
+  assert.deepEqual(
+    [label(deposit), label(deposit, 200_000), label(deposit, 200_000, 100_000), label(deposit, 300_000), label(deposit, 300_000, 100_000), label(deposit, 800_000)],
+    [null, '계약금 일부 받음', '계약금 받음', '계약금 받음', '일부 받음', '모두 받음'],
+  );
 });

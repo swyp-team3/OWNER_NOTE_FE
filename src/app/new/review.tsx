@@ -9,7 +9,7 @@ import { Button, Card, Field, Line, MakeSteps, Pair, Row, Screen } from "../../c
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
 import { followDue, formatPhone } from "../../features/estimate/form";
 import { nextToWrite } from "../../features/estimate/organize";
-import { workLabel } from "../../lib/deal/date";
+import { bothTimes, workLabel } from "../../lib/deal/date";
 import { formatWon } from "../../lib/deal/deal";
 import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
@@ -87,7 +87,15 @@ export default function Review() {
       </Card>
       {field("customerName")}
       {field("phone")}
-      <Slot label="작업 일시" value={workLabel(form.workDate, form.workTime, true)} onPress={date.show} />
+      <View className="gap-2">
+        <Slot label="작업 일시" value={[workLabel(form.workDate, form.workTime, true), form.vagueTime].filter(Boolean).join(" ")} onPress={date.show} />
+        {form.vagueTime ? (
+          <Pressable className="min-h-[44px] justify-center self-start rounded-xl bg-neutral-900 px-4 active:opacity-70" accessibilityRole="button" onPress={date.show}>
+            <View className="absolute left-7 top-[-5px] h-3 w-3 rotate-45 bg-neutral-900" />
+            <Text className="text-sm text-white">오전인지 오후인지 알 수 없어요. 눌러서 골라 주세요</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {field("address")}
       <Card>
         <Text className="text-[13px] text-neutral-600">작업 · 수량 · 금액</Text>
@@ -138,8 +146,9 @@ export default function Review() {
         withTime
         date={form.workDate}
         time={form.workTime}
+        picks={form.vagueTime ? bothTimes(form.vagueTime) : undefined}
         clearLabel="날짜 지우기"
-        onSave={(workDate, workTime) => editForm({ workDate, workTime, dueDate: followDue(form.dueDate, form.workDate, workDate, today) })}
+        onSave={(workDate, workTime) => editForm({ workDate, workTime, vagueTime: null, dueDate: followDue(form.dueDate, form.workDate, workDate, today) })}
       />
       <ItemSheet target={item} onClose={() => setItem(null)} />
       <Dialog open={redo.open} onClose={redo.hide} title="고친 내용이 사라져요" text={`${againLabel}를 누르면 지금 고친 내용이 지워지고 처음부터 다시 정리해요.`}>

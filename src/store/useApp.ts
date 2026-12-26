@@ -39,9 +39,8 @@ type State = Data & {
   updateWithUndo: (id: string, change: (deal: Deal) => Partial<Deal>, text: string) => void;
   remove: (id: string) => void;
   markSent: (id: string, via: SendVia) => void;
-  /** PDF로만 저장했다 */
-  markSaved: (id: string) => void;
   addPayment: (id: string, payment: Payment) => void;
+  editPayment: (id: string, index: number, payment: Payment) => void;
   removePayment: (id: string, index: number) => void;
   adjust: (id: string, kind: "added" | "deducted", items: Adjustment[]) => void;
   savePrice: (name: string, unitPrice: number) => void;
@@ -106,16 +105,16 @@ export const useApp = create<State>()(
       saveForm: () => {
         const { form, deals } = get();
         if (!form) throw new Error("저장할 견적이 없습니다");
-        const { dealId, spokenAmount: _, lines, ...rest } = form;
+        const { dealId, spokenAmount: _, vagueTime: __, lines, ...rest } = form;
         const fields = { ...rest, customerName: rest.customerName.trim(), title: rest.title.trim(), company: rest.company.trim(), lines: pricedLines(lines) };
         const old = deals.find((d) => d.id === dealId);
         if (old) {
-          const waiting = ["saved", "sent", "confirmed"].includes(old.stage);
+          const waiting = ["sent", "confirmed"].includes(old.stage);
           get().update(old.id, () => ({
             ...fields,
             // 확정 전까지는 고치면 수락을 다시 받는다. 작업 중부터는 수락을 그대로 둔다(기능명세서 '보낸 견적 고치기').
             ...(waiting && {
-              stage: old.sentAt ? ("sent" as const) : ("saved" as const),
+              stage: "sent" as const,
               acceptedAt: null,
               acceptedBy: null,
               viewedAt: null, // 고친 견적은 고객이 아직 열지 않았다
@@ -151,7 +150,6 @@ export const useApp = create<State>()(
           doneAt: null,
           billedAt: null,
           skippedAt: null,
-          canceledAt: null,
           revisedAt: null,
           changedAt: now(),
         };
@@ -175,10 +173,8 @@ export const useApp = create<State>()(
           sentAt: now(),
           sentVia: via,
           business: d.business ?? get().business,
-          ...(["draft", "saved"].includes(d.stage) && { stage: "sent" as const }),
+          ...(d.stage === "draft" && { stage: "sent" as const }),
         })),
-      markSaved: (id) =>
-        get().update(id, (d) => ({ business: d.business ?? get().business, ...(d.stage === "draft" && { stage: "saved" as const }) })),
       addPayment: (id, payment) => {
         const deal = get().deals.find((d) => d.id === id);
         const all = deal && settledStage({ ...deal, payments: [...deal.payments, payment] }) === "paid";
@@ -191,6 +187,15 @@ export const useApp = create<State>()(
           all ? "전액 받아 거래를 완료했어요" : `받음 처리했어요 · ${formatWon(payment.amount)}`,
         );
       },
+      editPayment: (id, index, payment) =>
+        get().updateWithUndo(
+          id,
+          (d) => {
+            const payments = d.payments.map((p, i) => (i === index ? payment : p));
+            return { payments, stage: settledStage({ ...d, payments }) };
+          },
+          `받은 돈을 고쳤어요 · ${formatWon(payment.amount)}`,
+        ),
       removePayment: (id, index) =>
         get().update(id, (d) => {
           const payments = d.payments.filter((_, i) => i !== index);
@@ -202,7 +207,7 @@ export const useApp = create<State>()(
     }),
     {
       name: "workandpay-v3",
-      version: 2, // 거래 모양이 바뀌면 올린다. 앞 버전의 내용은 버린다.
+      version: 3, // 거래 모양이 바뀌면 올린다. 앞 버전의 내용은 버린다.
       storage,
       partialize: (s) => Object.fromEntries(Object.entries(s).filter(([key, v]) => typeof v !== "function" && !PASSING.includes(key))) as unknown as State,
     },

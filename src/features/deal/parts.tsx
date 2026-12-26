@@ -75,28 +75,32 @@ const METHODS = (["계좌이체", "현금", "카드", "기타"] as PayMethod[]).
 
 type PaymentProps = { onClose: () => void; /** 전부 받아 거래가 끝났을 때. 없으면 21-d로 간다 */ onPaid?: () => void };
 
-/** 21-a 받음 처리. deal이 null이면 닫혀 있다. */
-export function PaymentSheet({ deal, ...props }: PaymentProps & { deal: Deal | null }) {
+type EditProps = { /** 고칠 기록의 순서. 없으면 새로 기록한다 */ index?: number; /** 고칠 때 삭제를 누르면 */ onDelete?: () => void };
+
+/** 21-a 받음 처리, 15-g 받은 돈 고치기. deal이 null이면 닫혀 있다. */
+export function PaymentSheet({ deal, ...props }: PaymentProps & EditProps & { deal: Deal | null }) {
   return (
-    <Sheet open={deal !== null} onClose={props.onClose} title="받은 돈을 기록할게요">
+    <Sheet open={deal !== null} onClose={props.onClose} title={props.index === undefined ? "받은 돈을 기록할게요" : "받은 돈 고치기"}>
       {deal ? <PaymentBody deal={deal} {...props} /> : null}
     </Sheet>
   );
 }
 
-function PaymentBody({ deal, onClose, onPaid }: PaymentProps & { deal: Deal }) {
+function PaymentBody({ deal, index, onClose, onPaid, onDelete }: PaymentProps & EditProps & { deal: Deal }) {
   const today = useToday();
-  const addPayment = useApp((s) => s.addPayment);
-  const left = remaining(deal);
+  const { addPayment, editPayment } = useApp.getState();
+  const old = index === undefined ? undefined : deal.payments[index];
+  const left = remaining(deal) + (old?.amount ?? 0);
   const beforeWork = ["confirmed", "working"].includes(deal.stage);
-  const [amount, setAmount] = useState(beforeWork ? "" : formatNumber(Math.max(left, 0)));
-  const [date, setDate] = useState(today);
-  const [method, setMethod] = useState<PayMethod>("계좌이체");
+  const [amount, setAmount] = useState(old ? formatNumber(old.amount) : beforeWork ? "" : formatNumber(Math.max(left, 0)));
+  const [date, setDate] = useState(old?.date ?? today);
+  const [method, setMethod] = useState<PayMethod>(old?.method ?? "계좌이체");
   const [picking, setPicking] = useState(false);
 
   const save = () => {
     const value = readWon(amount) ?? 0;
-    addPayment(deal.id, { amount: value, date, method, deposit: beforeWork && value < left && !deal.payments.some((p) => p.deposit) });
+    if (old) editPayment(deal.id, index!, { ...old, amount: value, date, method });
+    else addPayment(deal.id, { amount: value, date, method, deposit: beforeWork && value < left && !deal.payments.some((p) => p.deposit) });
     onClose();
     if (value === left && !beforeWork) (onPaid ?? (() => router.push(`/deal/${deal.id}?paid=1`)))();
   };
@@ -107,22 +111,24 @@ function PaymentBody({ deal, onClose, onPaid }: PaymentProps & { deal: Deal }) {
         <Text className="text-[15px] text-neutral-600">
           {dealName(deal)}
         </Text>
-        <Text className="text-xl text-neutral-900">남은 금액 {formatWon(left)}</Text>
+        {old ? null : <Text className="text-xl text-neutral-900">남은 금액 {formatWon(left)}</Text>}
       </View>
-      <Pressable
-        className="min-h-[44px] justify-center self-start rounded-full border border-neutral-300 px-4 active:bg-neutral-100"
-        accessibilityRole="button"
-        onPress={() => setAmount(formatNumber(left))}
-      >
-        <Text className="text-sm font-semibold text-neutral-800">전액 받음</Text>
-      </Pressable>
+      {old ? null : (
+        <Pressable
+          className="min-h-[44px] justify-center self-start rounded-full border border-neutral-300 px-4 active:bg-neutral-100"
+          accessibilityRole="button"
+          onPress={() => setAmount(formatNumber(left))}
+        >
+          <Text className="text-sm font-semibold text-neutral-800">전액 받음</Text>
+        </Pressable>
+      )}
       <Field
         label="받은 금액"
         suffix="원"
         keyboardType="number-pad"
         placeholder={beforeWork ? "계약금 등 받은 금액" : "0"}
         value={amount}
-        hint={`남은 금액 ${formatWon(left)}까지 쓸 수 있어요`}
+        hint={`${old ? "" : "남은 금액 "}${formatWon(left)}까지 쓸 수 있어요`}
         onChangeText={(value) => {
           const n = readWon(value);
           if (n === null) setAmount("");
@@ -149,7 +155,14 @@ function PaymentBody({ deal, onClose, onPaid }: PaymentProps & { deal: Deal }) {
         <Label text="받은 방법" />
         <Chips items={METHODS} value={method} onChange={setMethod} />
       </View>
-      <Button label="완료" disabled={!readWon(amount)} onPress={save} />
+      {old ? (
+        <Pair>
+          <Button label="삭제" kind="plain" onPress={() => onDelete?.()} />
+          <Button label="저장" disabled={!readWon(amount)} onPress={save} />
+        </Pair>
+      ) : (
+        <Button label="완료" disabled={!readWon(amount)} onPress={save} />
+      )}
     </>
   );
 }

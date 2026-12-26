@@ -60,7 +60,7 @@ test('한 대당 금액과 날짜 표현', () => {
 
 test('말하지 않은 칸은 비운다', () => {
   assert.deepEqual(parse(''), {
-    customerName: '', phone: '', workDate: null, workTime: null, address: '', title: '', lines: [], hasQuantity: false, amount: null,
+    customerName: '', phone: '', workDate: null, workTime: null, vagueTime: null, address: '', title: '', lines: [], hasQuantity: false, amount: null,
   });
   const r = parse('로고 디자인 30만원');
   assert.equal(r.customerName, '');
@@ -131,10 +131,11 @@ test('금액을 범위로 말하면 비운다', () => {
   assert.equal(parse('안녕하세요~ 김민수 고객님~ 이번 주 금요일 문 수리 10만원~').customerName, '김민수');
 });
 
-test('오전인지 오후인지 말하지 않으면 시간을 비우고 날짜만 넣는다', () => {
+test('오전인지 오후인지 말하지 않으면 정하지 않고 말한 시간만 따로 둔다', () => {
   const r = parse('내일 두 시에 에어컨 청소');
-  assert.deepEqual([r.workDate, r.workTime, r.title], ['2026-12-22', null, '에어컨 청소']);
-  assert.equal(parse('내일 10시 30분 에어컨 청소').workTime, null);
+  assert.deepEqual([r.workDate, r.workTime, r.vagueTime, r.title], ['2026-12-22', null, '2:00', '에어컨 청소']);
+  assert.deepEqual([parse('내일 10시 30분 에어컨 청소').workTime, parse('내일 10시 30분 에어컨 청소').vagueTime], [null, '10:30']);
+  assert.equal(parse('내일 오후 두 시에 에어컨 청소').vagueTime, null);
   assert.equal(parse('내일 14시 에어컨 청소').workTime, '14:00');
   assert.equal(parse('내일 오전 10시 30분 에어컨 청소').workTime, '10:30');
   assert.equal(parse('내일 낮 12시').workDate, '2026-12-22');

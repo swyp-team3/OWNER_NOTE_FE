@@ -10,57 +10,56 @@ import { useFinishWork } from "../../../features/deal/useFinishWork";
 import { depositSplit, followDue, missingBusiness, VAT_LABEL } from "../../../features/estimate/form";
 import { SendSheet } from "../../../features/send/SendSheet";
 import { shortDate, stampDay, workLabel } from "../../../lib/deal/date";
-import { dealName, formatWon, fullName, paidTotal, quoteTotal, remaining, statusLabel, type Deal } from "../../../lib/deal/deal";
+import { currentStep, dealName, formatWon, fullName, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
 import { lineAmount } from "../../../lib/quote/calculateQuote";
 import { todayInSeoul } from "../../../lib/receivable/receivable";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
 const now = () => new Date().toISOString();
 
-type Step = { label: string; note: string; badge?: string; action?: ReactNode };
+type Step = { label: string; badge?: string; /** 안내와 단추는 지금 단계에만 보인다 */ note?: string; action?: ReactNode };
 
-// 거래 상세: 9-a 수락 기다리기, 9-i 확정, 15·15-e 작업 중, 15-a 계약금 묻기, 15-b 계약금 받음, 15-c 입금 기다리기, 20-a 선불 완료, 21-d 전부 받음
+// 거래 상세: 9-a 수락 기다리기, 9-i 확정, 15·15-e 작업 중, 15-a 계약금 묻기, 15-b 계약금 받음, 15-f 일부만 받음, 15-g·15-h 받은 돈 고치기·삭제, 15-c 입금 기다리기, 20-a 선불 완료, 21-d 전부 받음
 export default function DealDetail() {
   const { id, tell, paid } = useLocalSearchParams<{ id: string; tell?: string; paid?: string }>();
   const deal = useDeal(id);
   const business = useBusinessOf(deal);
-  const { update, updateWithUndo, say, patch, markSent, markSaved, addPayment, removePayment } = useApp.getState();
+  const { update, updateWithUndo, say, patch, markSent, addPayment, removePayment } = useApp.getState();
   const work = useFinishWork(true);
   const due = useDue();
   const menu = useOpen();
   const confirm = useOpen();
   const warn = useOpen();
-  const erase = useOpen();
   const ask = useOpen();
   const workDate = useOpen();
   const [sending, setSending] = useState<"quote" | "revised" | null>(null);
   const [paying, setPaying] = useState<Deal | null>(null);
   const [dating, setDating] = useState<Deal | null>(null);
+  const [fixing, setFixing] = useState<number | null>(null); // 고칠 입금 기록
   const [dropping, setDropping] = useState<number | null>(null); // 지울 입금 기록
   const [notYet, setNotYet] = useState(false); // 15-a에서 '아직이에요'를 눌렀는지
   // 보낸 견적을 고치고 돌아오면 고객에게 알릴 창을 연다.
   useEffect(() => {
     if (!tell || !deal) return;
     router.setParams({ tell: undefined });
-    if (deal.sentAt) setSending("revised");
-    else if (deal.stage === "saved") setSending("quote");
-    else say("고친 내용을 저장했어요");
-  }, [tell, deal, say]);
-  if (!deal || deal.stage === "canceled") return <NotFound />;
+    setSending("revised");
+  }, [tell, deal]);
+  if (!deal) return <NotFound />;
 
   const { stage } = deal;
   const total = quoteTotal(deal);
   const left = remaining(deal);
   const received = paidTotal(deal);
-  const waiting = stage === "saved" || stage === "sent";
+  const waiting = stage === "sent";
   const working = stage === "working";
   const canEdit = waiting || ["confirmed", "working", "done"].includes(stage);
   const prepaid = stage === "paid" && !deal.billedAt && !deal.skippedAt;
   const deposit = depositSplit(deal.deposit, total);
   const askDeposit = working && deposit !== null && received === 0 && !notYet;
-  // 돈을 받은 거래는 금액 계산이 위에 있고 진행 단계는 확정부터 보인다(15-b, 15-c).
+  // 돈을 받은 거래는 금액 계산이 위에 있다(15-b, 15-c).
   const short = received > 0 && ["working", "done", "billing"].includes(stage);
-  const depositOnly = received > 0 && deal.payments.every((p) => p.deposit);
+  const drop = dropping === null ? undefined : deal.payments[dropping];
+  const payKind = (p: Payment) => `${shortDate(p.date)} ${p.deposit ? "계약금" : p.method}`;
 
   const edit = () => {
     patch({ form: null });
@@ -68,15 +67,14 @@ export default function DealDetail() {
   };
   const resend = () => (missingBusiness(business).length ? ask.show() : setSending("quote"));
 
-  const at = { draft: 1, saved: 3, sent: 3, confirmed: 3, working: 4, done: 5, billing: 6, paid: 7 }[stage];
-  const dueText = deal.dueDate ? `입금 예정일 ${shortDate(deal.dueDate)}` : "입금 예정일 미정";
+  const at = currentStep(stage) + 1;
   const steps: Step[] = [
-    { label: "견적서 작성", note: "" },
-    { label: "견적서 발송", note: "", badge: deal.sentAt ? undefined : "PDF로 저장" },
+    { label: "견적서 작성" },
+    { label: "견적서 발송" },
     {
       label: "견적 확정",
       note: deal.acceptedAt
-        ? `${stampDay(deal.acceptedAt)} ${deal.acceptedBy === "owner" ? "직접 확정" : at === 3 ? "고객이 링크에서 수락" : "고객 수락"}`
+        ? `${stampDay(deal.acceptedAt)} ${deal.acceptedBy === "owner" ? "직접 확정" : "고객이 링크에서 수락"}`
         : "고객이 링크에서 수락하면 자동으로 완료돼요.\n전화·문자로 확정했다면 직접 확정할 수 있어요.",
       action:
         stage === "confirmed" ? (
@@ -84,42 +82,26 @@ export default function DealDetail() {
         ) : (
           <Pair>
             <Button small label="확정" onPress={confirm.show} />
-            <Button small kind="plain" label={deal.sentAt ? "다시 보내기" : "보내기"} onPress={resend} />
+            <Button small kind="plain" label="다시 보내기" onPress={resend} />
           </Pair>
         ),
     },
     {
       label: "작업 · 납품",
-      note:
-        at > 4
-          ? deal.doneAt
-            ? `${stampDay(deal.doneAt)} 작업 완료`
-            : ""
-          : deal.workDate
-            ? working
-              ? `작업 ${workLabel(deal.workDate, deal.workTime)}`
-              : `작업 예정 ${shortDate(deal.workDate, true)}`
-            : "작업 일정 미정",
-      action: (
+      note: deal.workDate ? `작업 ${workLabel(deal.workDate, deal.workTime)}` : "작업 일정 미정",
+      action: deal.workDate ? (
+        <Button small label="작업 완료" onPress={() => work.finish(deal)} />
+      ) : (
         <Pair>
           <Button small label="작업 완료" onPress={() => work.finish(deal)} />
-          <Button small kind="plain" label={deal.workDate ? "날짜 변경" : "일정 입력"} onPress={workDate.show} />
+          <Button small kind="plain" label="일정 입력" onPress={workDate.show} />
         </Pair>
       ),
     },
     {
       label: "청구",
       badge: deal.billedAt ? undefined : deal.skippedAt ? "건너뜀" : prepaid ? "생략" : undefined,
-      note:
-        at === 5
-          ? "청구서를 아직 보내지 않았어요"
-          : at > 5
-            ? deal.billedAt
-              ? `${stampDay(deal.billedAt)} 청구서 보냄`
-              : "청구서 없이 넘어감 (작업 완료 때 선택)"
-            : working
-              ? "작업 완료 때 청구서를 보낼지 정해요"
-              : "금액이 바뀌면 청구서를 보내요",
+      note: "청구서를 아직 보내지 않았어요",
       action: (
         <Pair>
           <Button small label="청구서 보내기" onPress={() => router.push(`/deal/${deal.id}/bill`)} />
@@ -129,16 +111,7 @@ export default function DealDetail() {
     },
     {
       label: "입금 확인",
-      note:
-        at === 6
-          ? `남은 ${formatWon(left)} · ${dueText}`
-          : askDeposit
-            ? "받은 돈 기록 전"
-            : received && at < 6
-              ? left <= 0
-                ? `${formatWon(received)} 모두 받음`
-                : `${depositOnly ? "계약금 " : ""}${formatWon(received)} 받음 · 남은 ${formatWon(left)}`
-              : dueText,
+      note: `남은 ${formatWon(left)} · ${deal.dueDate ? `입금 예정일 ${shortDate(deal.dueDate)}` : "입금 예정일 미정"}`,
       action: (
         <Pair>
           <Button small label="받음" onPress={() => setPaying(deal)} />
@@ -151,8 +124,6 @@ export default function DealDetail() {
       ),
     },
   ];
-  const offset = short ? 2 : 0;
-  const shown = steps.slice(offset);
 
   const who = fullName(deal);
   const lastPaid = deal.payments.at(-1)?.date;
@@ -178,7 +149,7 @@ export default function DealDetail() {
         <View className="flex-row items-center justify-between gap-2">
           <View className="shrink flex-row flex-wrap gap-1.5">
             <Badge dark={!waiting && stage !== "confirmed"} text={statusLabel(deal)} />
-            {short ? <Badge text={left <= 0 ? "모두 받음" : depositOnly ? "계약금 받음" : "일부 받음"} /> : null}
+            {short ? <Badge text={paidLabel(deal)!} /> : null}
           </View>
           {short || stage === "paid" ? null : <Text className="text-[13px] text-neutral-600">{deal.no}</Text>}
         </View>
@@ -198,20 +169,16 @@ export default function DealDetail() {
               <Row key={`d${i}`} label={`차감 · ${a.name}`} value={`− ${formatWon(a.amount)}`} />
             ))}
             {deal.payments.map((p, i) => (
-              <View key={i} className="flex-row items-center gap-1">
-                <Text className="shrink text-sm text-neutral-600">
-                  받은 돈 · {shortDate(p.date)} {p.deposit ? "계약금" : p.method}
-                </Text>
-                <Pressable
-                  className="-my-3 min-h-[44px] min-w-[44px] items-center justify-center active:opacity-50"
-                  accessibilityRole="button"
-                  accessibilityLabel={`${shortDate(p.date)} ${formatWon(p.amount)} 기록 삭제`}
-                  onPress={() => setDropping(i)}
-                >
-                  <Text className="text-[13px] text-neutral-600 underline">삭제</Text>
-                </Pressable>
-                <Text className="flex-1 text-right text-sm font-bold text-neutral-900">{formatWon(p.amount)}</Text>
-              </View>
+              <Pressable
+                key={i}
+                className="-my-3 min-h-[44px] flex-row items-center justify-between gap-3 active:opacity-50"
+                accessibilityRole="button"
+                accessibilityLabel={`받은 돈 ${payKind(p)} ${formatWon(p.amount)} 고치기`}
+                onPress={() => setFixing(i)}
+              >
+                <Text className="shrink text-sm text-neutral-600">받은 돈 · {payKind(p)} ›</Text>
+                <Text className="text-sm font-bold text-neutral-900">{formatWon(p.amount)}</Text>
+              </Pressable>
             ))}
             <Row strong label={left < 0 ? "더 받은 돈" : "남은 금액"} value={formatWon(Math.abs(left))} />
             {left > 0 ? <Button small kind="plain" label="+ 입금 기록" onPress={() => setPaying(deal)} /> : null}
@@ -231,16 +198,14 @@ export default function DealDetail() {
         <View className="gap-1 rounded-2xl bg-neutral-900 p-4">
           <Text className="text-[13px] text-neutral-300">다음 할 일</Text>
           <Text className="text-base font-bold text-white">
-            {stage === "confirmed" ? "견적이 확정됐어요" : stage === "saved" ? "PDF로만 저장한 견적이에요" : "고객 수락을 기다리고 있어요"}
+            {stage === "confirmed" ? "견적이 확정됐어요" : "고객 수락을 기다리고 있어요"}
           </Text>
           <Text className="text-sm leading-6 text-neutral-200">
             {stage === "confirmed"
               ? `${deal.acceptedBy === "owner" ? `${stampDay(deal.acceptedAt!)}에 직접 확정했어요.` : `${deal.customerName ? `${deal.customerName} 님이 ` : "고객님이 "}${stampDay(deal.acceptedAt!)}에 수락했어요.`} 일정을 확인하고 작업을 확정하세요.`
-              : stage === "saved"
-                ? "고객이 작업을 맡기기로 했다면 직접 확정해 주세요."
-                : deal.viewedAt
-                  ? `${deal.customerName ? `${deal.customerName} 님이 ` : "고객님이 "}${stampDay(deal.viewedAt)}에 견적서를 열어 봤어요. 수락하면 이 화면에 표시돼요.`
-                  : `${deal.customerName ? `${deal.customerName} 님이 ` : "고객님이 "}아직 견적서를 열지 않았어요. 수락하면 이 화면에 표시돼요.`}
+              : deal.viewedAt
+                ? `${deal.customerName ? `${deal.customerName} 님이 ` : "고객님이 "}${stampDay(deal.viewedAt)}에 견적서를 열어 봤어요. 수락하면 이 화면에 표시돼요.`
+                : `${deal.customerName ? `${deal.customerName} 님이 ` : "고객님이 "}아직 견적서를 열지 않았어요. 수락하면 이 화면에 표시돼요.`}
           </Text>
         </View>
       ) : null}
@@ -254,17 +219,16 @@ export default function DealDetail() {
             <Button label="받았어요" onPress={() => addPayment(deal.id, { amount: deposit.before, date: todayInSeoul(), method: "계좌이체", deposit: true })} />
             <Button label="아직이에요" kind="plain" onPress={() => setNotYet(true)} />
           </Pair>
-          <TextLink label="금액이나 날짜가 달라요 ›" onPress={() => setPaying(deal)} />
+          <TextLink label="금액이 달라요 ›" onPress={() => setPaying(deal)} />
         </View>
       ) : null}
 
       {short || stage === "paid" ? null : <Heading right={`${at} / 6`}>진행 단계</Heading>}
       <Card>
-        {shown.map(({ label, note, badge, action }, i) => {
-          const n = i + 1 + offset;
-          const done = n < at && !(badge === "건너뜀" && stage !== "paid");
+        {steps.map(({ label, note, badge, action }, i) => {
+          const n = i + 1;
+          const done = n < at;
           const current = n === at;
-          const showNote = note && (n >= at || short || badge === "건너뜀") && stage !== "paid";
           return (
             <View key={label} className="flex-row gap-3">
               <View className="items-center">
@@ -273,14 +237,14 @@ export default function DealDetail() {
                 >
                   <Text className={`text-[13px] font-bold ${done ? "text-white" : current ? "text-neutral-900" : "text-neutral-500"}`}>{done ? "✓" : n}</Text>
                 </View>
-                {i < shown.length - 1 ? <View className={`min-h-[14px] w-0.5 flex-1 ${done ? "bg-neutral-900" : "bg-neutral-200"}`} /> : null}
+                {n < steps.length ? <View className={`min-h-[14px] w-0.5 flex-1 ${done ? "bg-neutral-900" : "bg-neutral-200"}`} /> : null}
               </View>
               <View className="flex-1 gap-1.5 pb-4">
                 <View className="min-h-[28px] flex-row items-center gap-2">
-                  <Text className={`text-base ${done || current ? "font-bold text-neutral-900" : "text-neutral-600"}`}>{label}</Text>
-                  {current ? <Badge dark text="진행 중" /> : badge && n < at ? <Badge text={badge} /> : done ? <Badge text="완료" /> : null}
+                  <Text className={`text-base ${(done && badge !== "건너뜀") || current ? "font-bold text-neutral-900" : "text-neutral-600"}`}>{label}</Text>
+                  {current ? <Badge dark text="진행 중" /> : done ? <Badge text={badge ?? "완료"} /> : null}
                 </View>
-                {showNote ? <Text className="text-[13px] leading-5 text-neutral-600">{note}</Text> : null}
+                {current && note ? <Text className="text-[13px] leading-5 text-neutral-600">{note}</Text> : null}
                 {current ? action : null}
               </View>
             </View>
@@ -337,16 +301,6 @@ export default function DealDetail() {
             else edit();
           }}
         />
-        {waiting ? (
-          <MenuItem
-            title="견적 취소하기"
-            text="고객 링크에 “취소된 견적”으로 표시돼요"
-            onPress={() => {
-              menu.hide();
-              erase.show();
-            }}
-          />
-        ) : null}
       </Sheet>
       <Dialog
         open={confirm.open}
@@ -389,41 +343,36 @@ export default function DealDetail() {
           />
         </Pair>
       </Dialog>
-      <Dialog open={erase.open} onClose={erase.hide} title="견적을 취소할까요?" text={`${dealName(deal)}\n취소하면 되돌릴 수 없어요.`}>
+      <Dialog open={drop !== undefined} onClose={() => setDropping(null)} title="받은 돈 기록을 삭제할까요?">
+        {drop ? (
+          <>
+            <Text className="text-[15px] font-bold text-neutral-900">
+              {payKind(drop)} · {formatWon(drop.amount)}
+            </Text>
+            <View className="gap-1 rounded-xl bg-neutral-100 p-3">
+              <Text className="text-[13px] font-bold text-neutral-900">삭제하면</Text>
+              <Text className="text-sm text-neutral-700">
+                {working && deposit && deal.payments.length === 1 ? "계약금을 받았는지 다시 물어봐요" : `남은 금액이 ${formatWon(left + drop.amount)}으로 바뀌어요`}
+              </Text>
+            </View>
+          </>
+        ) : null}
+        <Text className="text-sm text-neutral-700">삭제한 기록은 되돌릴 수 없어요.</Text>
         <Pair>
           <Button
-            label="닫기"
+            label="취소"
             kind="plain"
             onPress={() => {
-              erase.hide();
-              menu.show();
+              setFixing(dropping);
+              setDropping(null);
             }}
           />
-          <Button
-            label="견적 취소"
-            onPress={() => {
-              erase.hide();
-              router.dismissTo("/list");
-              // 목록에서는 사라지고, 고객 링크에 취소했다는 표시만 남는다.
-              update(deal.id, () => ({ stage: "canceled", canceledAt: now() }));
-              say("견적을 취소했어요");
-            }}
-          />
-        </Pair>
-      </Dialog>
-      <Dialog
-        open={dropping !== null}
-        onClose={() => setDropping(null)}
-        title="입금 기록을 삭제할까요?"
-        text={dropping === null || !deal.payments[dropping] ? "" : `${shortDate(deal.payments[dropping].date)} ${formatWon(deal.payments[dropping].amount)} 기록을 지우고 남은 금액을 다시 계산해요.`}
-      >
-        <Pair>
-          <Button label="취소" kind="plain" onPress={() => setDropping(null)} />
           <Button
             label="삭제"
             onPress={() => {
               if (dropping !== null) removePayment(deal.id, dropping);
               setDropping(null);
+              setNotYet(false);
               say("입금 기록을 삭제했어요");
             }}
           />
@@ -439,26 +388,30 @@ export default function DealDetail() {
           markSent(deal.id, via);
           say(sending === "revised" ? "고객에게 알렸어요" : "견적서를 보냈어요");
         }}
-        onSaved={() => {
-          markSaved(deal.id);
-          say("견적서를 PDF로 저장했어요");
-        }}
       />
       <DateSheet
         open={workDate.open}
         onClose={workDate.hide}
         title="작업 일시"
-        text="날짜만 바꾸면 고객의 수락은 그대로예요."
         withTime
         date={deal.workDate}
         time={deal.workTime}
-        clearLabel="날짜 지우기"
         onSave={(date, time) => {
           update(deal.id, (d) => ({ workDate: date, workTime: time, ...(d.dueDate && date && { dueDate: followDue(d.dueDate, d.workDate, date, todayInSeoul()) }) }));
-          say(date ? `작업 일정을 저장했어요 · ${workLabel(date, time)}` : "작업 일정을 지웠어요");
+          say(`작업 일정을 저장했어요 · ${workLabel(date, time)}`);
         }}
       />
       <PaymentSheet deal={paying} onClose={() => setPaying(null)} onPaid={() => router.setParams({ paid: "1" })} />
+      <PaymentSheet
+        deal={fixing === null ? null : deal}
+        index={fixing ?? undefined}
+        onClose={() => setFixing(null)}
+        onPaid={() => router.setParams({ paid: "1" })}
+        onDelete={() => {
+          setDropping(fixing);
+          setFixing(null);
+        }}
+      />
       <DueSheet deal={dating} onClose={() => setDating(null)} />
       {work.sheet}
     </Screen>

@@ -16,6 +16,7 @@ export type EstimateForm = {
   title: string;
   workDate: string | null;
   workTime: string | null;
+  vagueTime: string | null; // 오전인지 오후인지 알 수 없는 시간. 예) 2:00
   lines: LineForm[];
   vatMode: VatMode;
   deposit: Deposit;
@@ -37,6 +38,7 @@ export const emptyForm = (vatMode: VatMode): EstimateForm => ({
   title: '',
   workDate: null,
   workTime: null,
+  vagueTime: null,
   lines: [],
   vatMode,
   deposit: { kind: 'none', amount: 0 },
@@ -47,8 +49,8 @@ export const emptyForm = (vatMode: VatMode): EstimateForm => ({
 });
 
 export function parsedToForm(parsed: ParsedQuote, vatMode: VatMode): EstimateForm {
-  const { customerName, phone, address, title, workDate, workTime, lines } = parsed;
-  return { ...emptyForm(vatMode), customerName, phone, address, title, workDate, workTime, lines: lines.map((line) => ({ ...line, unit: '' })), dueDate: workDate, spokenAmount: parsed.amount };
+  const { customerName, phone, address, title, workDate, workTime, vagueTime, lines } = parsed;
+  return { ...emptyForm(vatMode), customerName, phone, address, title, workDate, workTime, vagueTime, lines: lines.map((line) => ({ ...line, unit: '' })), dueDate: workDate, spokenAmount: parsed.amount };
 }
 
 export type GivenCustomer = Pick<EstimateForm, 'customerName' | 'phone' | 'address' | 'customerType'>;
@@ -81,6 +83,7 @@ export function dealToForm(deal: Deal, copy = false): EstimateForm {
     title,
     workDate: copy ? null : workDate,
     workTime: copy ? null : workTime,
+    vagueTime: null,
     lines: deal.lines.map((line) => ({ ...line })),
     vatMode,
     deposit: { ...deposit },

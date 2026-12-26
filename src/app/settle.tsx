@@ -1,10 +1,10 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Badge, Button, Card, Chips, Empty, Pair, Row, Screen } from "../components/ui";
 import { useToday } from "../components/useToday";
 import { DueSheet, PaymentSheet, useDue } from "../features/deal/parts";
-import { addDays, shortDate } from "../lib/deal/date";
+import { shortDate, weekEnd } from "../lib/deal/date";
 import { dealName, depositTotal, formatWon, isReceivable, paidTotal, remaining, type Deal } from "../lib/deal/deal";
 import { sortByDueDate } from "../lib/receivable/receivable";
 import { useApp } from "../store/useApp";
@@ -20,12 +20,12 @@ export default function Settle() {
   const [paying, setPaying] = useState<Deal | null>(null);
   const [dating, setDating] = useState<Deal | null>(null);
   const all = sortByDueDate(deals.filter(isReceivable));
-  const week = addDays(today, 6);
+  const week = weekEnd(today);
   const pick: Record<Filter, Deal[]> = {
     all,
     late: all.filter((d) => due(d).late),
     today: all.filter((d) => due(d).today),
-    // 가정, 팀 확인 필요: '이번 주'는 오늘부터 7일로 본다.
+    // '이번 주'는 일요일까지다(ERD용 요구사항 명세서 12-26).
     week: all.filter((d) => d.dueDate !== null && d.dueDate >= today && d.dueDate <= week),
   };
 
@@ -68,20 +68,20 @@ export default function Settle() {
         const { label, late } = due(deal);
         return (
           <View key={deal.id} className={`gap-1.5 rounded-2xl border p-4 ${deal.dueDate ? "border-neutral-300" : "border-dashed border-neutral-400"}`}>
-            <View className="flex-row items-center justify-between gap-2">
-              <Badge dark={late} text={label} />
-              <Text className="shrink text-right text-[13px] text-neutral-600">
-                {paidTotal(deal)
-                  ? `${depositTotal(deal) === paidTotal(deal) ? "계약금" : "일부"} ${formatWon(paidTotal(deal))} 받음`
-                  : deal.dueDate
-                    ? `${shortDate(deal.dueDate)} 예정`
-                    : ""}
-              </Text>
-            </View>
-            <Text className="text-[15px] font-semibold text-neutral-900" onPress={() => router.push(`/deal/${deal.id}`)} accessibilityRole="link">
-              {dealName(deal)}
-            </Text>
-            <Text className="pb-1 text-lg font-bold text-neutral-900">{formatWon(remaining(deal))}</Text>
+            <Pressable className="gap-1.5 active:opacity-60" accessibilityRole="button" accessibilityHint="거래 상세로 이동" onPress={() => router.push(`/deal/${deal.id}`)}>
+              <View className="flex-row items-center justify-between gap-2">
+                <Badge dark={late} text={label} />
+                <Text className="shrink text-right text-[13px] text-neutral-600">
+                  {paidTotal(deal)
+                    ? `${depositTotal(deal) === paidTotal(deal) ? "계약금" : "일부"} ${formatWon(paidTotal(deal))} 받음`
+                    : deal.dueDate
+                      ? `${shortDate(deal.dueDate)} 예정`
+                      : ""}
+                </Text>
+              </View>
+              <Text className="text-[15px] font-semibold text-neutral-900">{dealName(deal)}</Text>
+              <Text className="pb-1 text-lg font-bold text-neutral-900">{formatWon(remaining(deal))}</Text>
+            </Pressable>
             <Pair>
               {deal.dueDate ? (
                 <Button small kind="plain" label="입금 안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />

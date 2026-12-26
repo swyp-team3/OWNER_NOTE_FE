@@ -8,9 +8,9 @@ import { shortDate, stampDay } from "../lib/deal/date";
 import { dealName, formatWon, paidTotal, quoteTotal, remaining, STATUSES, statusLabel, type Deal, type Status } from "../lib/deal/deal";
 import { useApp } from "../store/useApp";
 
-// 22 전체 견적 목록, 22-a 상태 고르기, 22-b 완전히 지우기. 쓰다 만 견적과 취소한 견적은 나오지 않는다.
+// 22 전체 견적 목록, 22-a 상태 고르기, 22-b 완전히 지우기. 쓰다 만 견적은 나오지 않는다.
 export default function List() {
-  const deals = useApp((s) => s.deals).filter((d) => d.stage !== "draft" && d.stage !== "canceled");
+  const deals = useApp((s) => s.deals).filter((d) => d.stage !== "draft");
   const { remove, say } = useApp.getState();
   const due = useDue();
   const [status, setStatus] = useState<Status | null>(null);
@@ -19,7 +19,6 @@ export default function List() {
   const items = deals.filter((d) => !status || statusLabel(d) === status).sort((a, b) => b.changedAt.localeCompare(a.changedAt));
 
   const note = (d: Deal) => {
-    if (d.stage === "saved") return `${stampDay(d.changedAt)} 저장`;
     if (d.stage === "sent") return d.viewedAt ? `${stampDay(d.viewedAt)} 열람 (${d.viewCount}회)` : `${stampDay(d.sentAt!)} 보냄`;
     if (d.stage === "done") return `${stampDay(d.doneAt!)} 작업 완료`;
     if (d.stage === "billing") return [d.billedAt && `${stampDay(d.billedAt)} 청구`, d.dueDate ? `입금 예정 ${due(d).label}` : "예정일 미정"].filter(Boolean).join(" · ");

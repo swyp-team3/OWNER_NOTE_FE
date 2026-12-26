@@ -15,8 +15,6 @@ type Props = {
   kind: SendKind;
   deal: Deal;
   onSent: (via: SendVia) => void;
-  /** PDF로 저장한 뒤 */
-  onSaved: () => void;
 };
 
 const COPY: Record<SendKind, { title: (who: string) => string; text: string; verb: string; link: string }> = {
@@ -30,7 +28,7 @@ const COPY: Record<SendKind, { title: (who: string) => string; text: string; ver
   },
 };
 
-/** 8 견적서 보내기, 9-f 수정한 견적서 알리기, 16-d 청구서 보내기. 메시지 고치기는 같은 창에서 바뀐다. */
+/** 8 견적서 보내기, 8-c 다시 보내기, 9-f 수정한 견적서 알리기, 16-d 청구서 보내기. 메시지 고치기는 같은 창에서 바뀐다. */
 export function SendSheet(props: Props) {
   // 고친 메시지는 이번에만 쓴다. 창을 닫으면 기본 메시지로 돌아간다.
   const [message, setMessage] = useState<string | null>(null);
@@ -47,7 +45,7 @@ export function SendSheet(props: Props) {
     <Sheet
       open={props.open}
       onClose={editing ? () => setEditing(false) : close}
-      title={editing ? "보낼 메시지 수정" : copy.title(who)}
+      title={editing ? "보낼 메시지 수정" : props.kind === "quote" && props.deal.sentAt ? `${who}에게 다시 보내기` : copy.title(who)}
       text={editing ? linkNote(copy.link) : copy.text}
     >
       {!props.open ? null : editing ? (
@@ -67,10 +65,12 @@ export function SendSheet(props: Props) {
   );
 }
 
-function Body({ kind, deal, message, onEdit, onClose, onSent, onSaved }: Props & { message: string; onEdit: () => void }) {
+function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { message: string; onEdit: () => void }) {
   const business = useBusinessOf(deal);
   const say = useApp((s) => s.say);
   const { verb } = COPY[kind];
+  // 아직 보내지 않은 견적은 PDF로 저장해도 거래로 남지 않는다(8-b).
+  const pdfOnly = kind === "quote" && !deal.sentAt;
   const [saving, setSaving] = useState(false);
 
   const send = async (via: SendVia) => {
@@ -87,8 +87,9 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onSaved }: Props &
     const saved = await savePaper(deal, business, kind === "bill" ? "bill" : "quote");
     setSaving(false);
     if (!saved) return say("PDF를 만들지 못했어요. 다시 눌러 주세요");
+    if (pdfOnly) return say("PDF로만 저장되고 견적서 자체는 저장되지 않아요");
     onClose();
-    onSaved();
+    say(`${kind === "bill" ? "청구서를" : "견적서를"} PDF로 저장했어요`);
   };
 
   return (
@@ -109,7 +110,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onSaved }: Props &
       <Button label={`카카오톡으로 ${verb}`} onPress={() => void send("kakao")} />
       <Pair>
         <Button label={`문자로 ${verb}`} kind="plain" onPress={() => void send("sms")} />
-        <Button label={saving ? "만드는 중" : "PDF로 저장"} kind="plain" onPress={() => void savePdf()} />
+        <Button label={saving ? "만드는 중" : pdfOnly ? "PDF로만 저장" : "PDF로 저장"} kind="plain" onPress={() => void savePdf()} />
       </Pair>
       {Platform.OS === "web" ? (
         <View nativeID="print-source" style={{ display: "none" }}>

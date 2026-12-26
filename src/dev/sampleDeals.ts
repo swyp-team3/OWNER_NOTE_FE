@@ -40,7 +40,6 @@ export function sampleDeals(now: Date = new Date()): Deal[] {
     doneAt: null,
     billedAt: null,
     skippedAt: null,
-    canceledAt: null,
     revisedAt: null,
     ...rest,
     changedAt: [at(-n, '13:10'), rest.sentAt, rest.viewedAt, rest.acceptedAt, rest.doneAt, rest.billedAt].filter((v) => !!v).sort().at(-1)!,
@@ -63,7 +62,7 @@ export function sampleDeals(now: Date = new Date()): Deal[] {
     make(4, '최유진', '싱크대 배수구 수리', 90_000, { ...accepted(4), stage: 'working', workDate: today, workTime: '11:00', dueDate: day(7) }),
     make(5, '오태민', '도배 일부 보수', 200_000, { ...accepted(5), stage: 'done', workDate: day(-1), doneAt: at(-1, '17:00') }),
     make(6, '정해인', '거실 조명 교체', 600_000, { ...accepted(6), stage: 'working', workDate: day(3), deposit: { kind: '50', amount: 0 } }),
-    make(7, '', '사무실 책상 조립', 150_000, { ...sent(7), stage: 'saved', sentAt: null, sentVia: null }),
+    make(7, '', '사무실 책상 조립', 150_000, sent(7)),
     make(9, '한상우', '보일러 점검', 120_000, { ...accepted(9), stage: 'billing', workDate: day(-5), doneAt: at(-5, '16:10'), billedAt: at(-5, '17:00'), dueDate: day(-2) }),
     make(13, '이준호', '간판 LED 교체', 800_000, {
       ...accepted(13), stage: 'billing', customerType: 'business', company: '○○카페', deposit: { kind: 'custom', amount: 300_000 }, workDate: day(-4), doneAt: at(-4, '18:20'), billedAt: at(-4, '18:30'), dueDate: today,
