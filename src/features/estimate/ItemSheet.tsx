@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Sheet } from "../../components/overlay";
-import { Button, ErrorText, Field, Label, Pair, Row } from "../../components/ui";
+import { Button, ErrorText, Field, Label, Pair, Row, selectAll } from "../../components/ui";
 import { formatNumber, formatWon } from "../../lib/deal/deal";
 import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
@@ -61,7 +61,7 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
               className="h-12 min-w-0 flex-1 text-center text-base font-bold text-neutral-900"
               accessibilityLabel="수량"
               keyboardType="decimal-pad"
-              selectTextOnFocus
+              {...selectAll(count)}
               value={count}
               onChangeText={(v) => /^\d{0,5}(\.\d?)?$/.test(v) && setCount(v)}
             />

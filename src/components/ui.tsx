@@ -189,6 +189,11 @@ export function Pair({ children, wide = false }: { children: [ReactNode, ReactNo
   );
 }
 
+/** 칸을 누르면 적힌 숫자를 통째로 골라 이어 적히지 않게 한다.
+ *  안드로이드의 selectTextOnFocus는 첫 글자를 쓴 뒤에 다시 골라서 다음 글자가 첫 글자를 지운다(RN 0.86). */
+export const selectAll = (text = ""): TextInputProps =>
+  Platform.OS === "android" ? { onFocus: (e) => (e.currentTarget as unknown as TextInput).setSelection(0, text.length) } : { selectTextOnFocus: true };
+
 type FieldProps = TextInputProps & { label?: string; need?: "필수" | "선택"; error?: string; hint?: string; suffix?: string; inputRef?: Ref<TextInput> };
 
 export function Field({ label, need, error, hint, suffix, multiline, inputRef, ...input }: FieldProps) {
@@ -205,7 +210,7 @@ export function Field({ label, need, error, hint, suffix, multiline, inputRef, .
           placeholderTextColor="#737373"
           multiline={multiline}
           textAlignVertical={multiline ? "top" : "center"}
-          selectTextOnFocus={suffix === "원"} // 채워진 금액 뒤에 이어 적히지 않게
+          {...(suffix === "원" && selectAll(input.value))}
           {...input}
         />
         {suffix ? <Text className="pl-2 text-base text-neutral-700">{suffix}</Text> : null}
