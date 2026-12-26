@@ -147,4 +147,5 @@ test('소수 수량, 동·호수 없는 건물, 할인', () => {
   const home = parse('내일 오후 2시 강남 ○○아파트 에어컨 두 대 청소, 16만 원');
   assert.deepEqual([home.address, home.title, home.amount], ['강남 ○○아파트', '에어컨 청소 2대', 160_000]);
   assert.equal(parse('에어컨 청소 2대 16만원인데 만원 할인해서 15만원').amount, null);
+  assert.equal(parse('에어컨 청소 8만원. 주소는 서울시 강남구 ○○로 12입니다').address, '서울시 강남구 ○○로 12');
 });
