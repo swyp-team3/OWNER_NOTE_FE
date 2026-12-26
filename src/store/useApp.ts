@@ -109,17 +109,11 @@ export const useApp = create<State>()(
         const fields = { ...rest, customerName: rest.customerName.trim(), title: rest.title.trim(), company: rest.company.trim(), lines: pricedLines(lines) };
         const old = deals.find((d) => d.id === dealId);
         if (old) {
-          const waiting = ["sent", "confirmed"].includes(old.stage);
           get().update(old.id, () => ({
             ...fields,
-            // 확정 전까지는 고치면 수락을 다시 받는다. 작업 중부터는 수락을 그대로 둔다(기능명세서 '보낸 견적 고치기').
-            ...(waiting && {
-              stage: "sent" as const,
-              acceptedAt: null,
-              acceptedBy: null,
-              viewedAt: null, // 고친 견적은 고객이 아직 열지 않았다
-              viewCount: 0,
-            }),
+            // 이미 받은 수락은 고쳐도 그대로 둔다(기능명세서 '보낸 견적 고치기').
+            // 수락 전이면 고친 견적은 고객이 아직 열지 않은 것으로 본다.
+            ...(old.stage === "sent" && { viewedAt: null, viewCount: 0 }),
             // 고객이 열어 보기 전에 고친 견적은 처음 보낸 견적처럼 보인다.
             revisedAt: old.viewedAt || old.revisedAt ? now() : null,
           }));

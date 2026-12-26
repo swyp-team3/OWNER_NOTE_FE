@@ -19,7 +19,7 @@ const now = () => new Date().toISOString();
 
 type Step = { label: string; badge?: string; /** 안내와 단추는 지금 단계에만 보인다 */ note?: string; action?: ReactNode };
 
-// 거래 상세: 9-a 수락 기다리기, 9-i 확정, 15·15-e 작업 중, 15-a 계약금 묻기, 15-b 계약금 받음, 15-f 일부만 받음, 15-g·15-h 받은 돈 고치기·삭제, 15-c 입금 기다리기, 20-a 선불 완료, 21-d 전부 받음
+// 거래 상세: 9-a 수락 기다리기, 9-e 다시 보낼지 묻기, 9-i 확정, 15·15-e 작업 중, 15-a 계약금 묻기, 15-b 계약금 받음, 15-f 일부만 받음, 15-g·15-h 받은 돈 고치기·삭제, 15-c 입금 기다리기, 20-a 선불 완료, 21-d 전부 받음
 export default function DealDetail() {
   const { id, tell, paid } = useLocalSearchParams<{ id: string; tell?: string; paid?: string }>();
   const deal = useDeal(id);
@@ -29,7 +29,7 @@ export default function DealDetail() {
   const due = useDue();
   const menu = useOpen();
   const confirm = useOpen();
-  const warn = useOpen();
+  const tellAgain = useOpen();
   const ask = useOpen();
   const workDate = useOpen();
   const [sending, setSending] = useState<"quote" | "revised" | null>(null);
@@ -38,11 +38,11 @@ export default function DealDetail() {
   const [fixing, setFixing] = useState<number | null>(null); // 고칠 입금 기록
   const [dropping, setDropping] = useState<number | null>(null); // 지울 입금 기록
   const [notYet, setNotYet] = useState(false); // 15-a에서 '아직이에요'를 눌렀는지
-  // 보낸 견적을 고치고 돌아오면 고객에게 알릴 창을 연다.
+  // 보낸 견적을 고치고 돌아오면 다시 보낼지 묻는다(9-e).
   useEffect(() => {
     if (!tell || !deal) return;
     router.setParams({ tell: undefined });
-    setSending("revised");
+    tellAgain.show();
   }, [tell, deal]);
   if (!deal) return <NotFound />;
 
@@ -294,11 +294,10 @@ export default function DealDetail() {
       <Sheet open={menu.open} onClose={menu.hide} title="거래 메뉴">
         <MenuItem
           title="견적서 수정하기"
-          text={waiting ? "고친 뒤 고객에게 다시 알려요" : "확정된 견적은 다시 수락받아야 해요. 작업 중이면 그대로예요"}
+          text={waiting ? "고친 뒤 고객에게 다시 알려요" : "고쳐도 고객의 수락은 그대로 유지돼요"}
           onPress={() => {
             menu.hide();
-            if (stage === "confirmed") warn.show();
-            else edit();
+            edit();
           }}
         />
       </Sheet>
@@ -323,22 +322,14 @@ export default function DealDetail() {
           />
         </Pair>
       </Dialog>
-      <Dialog
-        open={warn.open}
-        onClose={warn.hide}
-        title={deal.acceptedBy === "owner" ? "수정하면 견적 확정이 취소돼요" : "수정하면 고객 수락이 취소돼요"}
-        text={`${deal.acceptedBy === "owner" || !deal.customerName ? "" : `${deal.customerName} 님이 `}${deal.acceptedAt ? `${stampDay(deal.acceptedAt)}에 ` : ""}${deal.acceptedBy === "owner" ? "직접 확정한" : "수락한"} 견적이에요. 수정하면 고객에게 다시 보내고 수락을 받아야 해요.`}
-      >
-        <View className="rounded-xl bg-neutral-100 p-3">
-          <Text className="text-sm leading-5 text-neutral-800">작업 후 금액만 바뀌었다면 청구서로 추가·차감하는 것이 더 간편해요.</Text>
-        </View>
+      <Dialog open={tellAgain.open} onClose={tellAgain.hide} title="고친 견적서를 다시 보낼까요?" text="보내지 않아도 고객이 받은 링크에서 고친 내용을 볼 수 있어요.">
         <Pair>
-          <Button label="취소" kind="plain" onPress={warn.hide} />
+          <Button label="나중에" kind="plain" onPress={tellAgain.hide} />
           <Button
-            label="수정하기"
+            label="다시 보내기"
             onPress={() => {
-              warn.hide();
-              edit();
+              tellAgain.hide();
+              setSending("revised");
             }}
           />
         </Pair>

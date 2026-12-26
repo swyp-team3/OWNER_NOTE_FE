@@ -33,7 +33,7 @@ export default function CustomerView() {
   const from = business?.name || "업체";
   const total = quoteTotal(deal);
   const waiting = deal.stage === "sent";
-  // 수락한 뒤에 고친 견적(작업 중)은 수락 버튼 없이 바뀐 견적서를 보여 준다.
+  // 수락한 뒤에 고친 견적은 수락 버튼 없이 바뀐 견적서를 보여 준다.
   const revised = deal.revisedAt !== null && (!deal.acceptedAt || deal.revisedAt > deal.acceptedAt);
 
   const account = business?.account ? (
@@ -132,7 +132,7 @@ export default function CustomerView() {
         waiting ? (
           <>
             <Text className="text-center text-[13px] text-neutral-600">수락하면 견적이 확정돼요</Text>
-            <Button label={revised ? "수정된 견적 수락하기" : "견적 수락하기"} onPress={ask.show} />
+            <Button label="견적 수락하기" onPress={ask.show} />
           </>
         ) : undefined,
       )}
