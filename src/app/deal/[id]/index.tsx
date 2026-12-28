@@ -13,7 +13,7 @@ import { depositSplit, followDue, missingBusiness, VAT_LABEL } from "../../../fe
 import { call, text } from "../../../features/send/share";
 import { SendSheet } from "../../../features/send/SendSheet";
 import { longDate, shortDate, stampDay, workLabel } from "../../../lib/deal/date";
-import { currentStep, dealName, formatWon, fullName, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
+import { isPrepaid, currentStep, dealName, formatWon, fullName, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
 import { lineAmount } from "../../../lib/quote/calculateQuote";
 import { todayInSeoul } from "../../../lib/receivable/receivable";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
@@ -57,7 +57,7 @@ export default function DealDetail() {
   const waiting = stage === "sent";
   const working = stage === "working";
   const canEdit = waiting || ["confirmed", "working", "done"].includes(stage);
-  const prepaid = stage === "paid" && !deal.billedAt && !deal.skippedAt;
+  const prepaid = isPrepaid(deal);
   const deposit = depositSplit(deal.deposit, total);
   const askDeposit = working && deposit !== null && received === 0 && !notYet;
   const collecting = ["working", "done", "billing"].includes(stage);
@@ -104,7 +104,7 @@ export default function DealDetail() {
     },
     {
       label: "청구",
-      badge: deal.billedAt ? undefined : deal.skippedAt ? "건너뜀" : prepaid ? "생략" : undefined,
+      badge: deal.billedAt ? undefined : prepaid ? "생략" : deal.skippedAt || stage === "paid" ? "건너뜀" : undefined,
       note: "아직 보내지 않았어요",
       action: <Button small kind="dark" label="청구서 보내기" onPress={() => router.push(`/deal/${deal.id}/bill`)} />,
     },

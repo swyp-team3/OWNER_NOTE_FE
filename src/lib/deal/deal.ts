@@ -1,6 +1,6 @@
 import { calculateQuote, type QuoteLine, type VatMode } from '../quote/calculateQuote.ts';
 import type { BusinessInfo, EstimateForm } from '../../features/estimate/form.ts';
-import { remainingAmount } from '../receivable/receivable.ts';
+import { remainingAmount, todayInSeoul } from '../receivable/receivable.ts';
 
 // 최종 와이어프레임(12-25)을 돌려 보기 위한 임시 모양과 규칙이다. 데이터 구조·상태·금액 규칙은 백엔드 명세가 나오면 그쪽을 따른다.
 // done: 작업 완료(청구서 보내기 전), billing: 청구서를 보냈거나 건너뜀
@@ -134,6 +134,13 @@ export function paidLabel(deal: Pick<Deal, 'lines' | 'vatMode' | 'added' | 'dedu
 
 export function depositTotal(deal: Pick<Deal, 'payments'>): number {
   return sum(deal.payments.filter((payment) => payment.deposit));
+}
+
+/** 청구 없이 끝난 거래가 선불인지. 작업을 마친 다음 날부터 받은 돈이 있으면 선불이 아니라 청구를 건너뛴 것이다. */
+export function isPrepaid(deal: Pick<Deal, 'stage' | 'billedAt' | 'skippedAt' | 'doneAt' | 'payments'>): boolean {
+  if (deal.stage !== 'paid' || deal.billedAt || deal.skippedAt) return false;
+  const done = deal.doneAt ? todayInSeoul(new Date(deal.doneAt)) : null;
+  return !done || deal.payments.every((payment) => payment.date <= done);
 }
 
 // 받을 돈 목록에는 작업을 완료한 거래만 넣는다(기능명세서 '받은 돈 기록하기').

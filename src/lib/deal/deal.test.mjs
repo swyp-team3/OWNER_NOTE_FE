@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, bothTimes, monthCells, shortDate, stamp, timeLabel, weekday, weekEnd } from './date.ts';
-import { chargedTotal, currentStep, dealName, depositDue, fullName, isReceivable, koreanAmount, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES } from './deal.ts';
+import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES } from './deal.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
 
@@ -88,4 +88,12 @@ test('받은 돈 표시: 계약금보다 적으면 일부 받음', () => {
     [label(deposit), label(deposit, 200_000), label(deposit, 200_000, 100_000), label(deposit, 300_000), label(deposit, 300_000, 100_000), label(deposit, 800_000)],
     [null, '계약금 일부 받음', '계약금 받음', '계약금 받음', '일부 받음', '모두 받음'],
   );
+});
+
+test('작업을 마친 뒤에 받은 돈이 있으면 선불이 아니다', () => {
+  const deal = { stage: 'paid', billedAt: null, skippedAt: null, doneAt: '2026-12-20T09:00:00Z', payments: [{ date: '2026-12-18' }] };
+  assert.equal(isPrepaid(deal), true);
+  assert.equal(isPrepaid({ ...deal, payments: [...deal.payments, { date: '2026-12-22' }] }), false);
+  assert.equal(isPrepaid({ ...deal, skippedAt: 'x' }), false);
+  assert.equal(isPrepaid({ ...deal, stage: 'done' }), false);
 });
