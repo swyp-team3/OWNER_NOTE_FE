@@ -31,7 +31,7 @@ export default function NewEstimate() {
         accessibilityRole="button"
         onPress={() => router.push("/new/voice")}
       >
-        <View className="h-[88px] w-[88px] items-center justify-center rounded-full bg-neutral-900">
+        <View className="h-[88px] w-[88px] items-center justify-center rounded-full bg-main">
           <MicIcon size={38} />
         </View>
         <Text className="text-xl font-bold text-neutral-900">말로 견적 쓰기</Text>

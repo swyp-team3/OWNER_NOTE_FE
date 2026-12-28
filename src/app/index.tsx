@@ -44,7 +44,7 @@ export default function Home() {
       {active && voiceHidden ? null : (
         <View>
           <Pressable
-            className="min-h-[60px] flex-row items-center justify-center gap-3 rounded-3xl bg-neutral-900 active:scale-[0.98] active:bg-neutral-700"
+            className="min-h-[60px] flex-row items-center justify-center gap-3 rounded-3xl bg-main active:scale-[0.98] active:bg-main-pressed"
             accessibilityRole="button"
             accessibilityLabel="말로 견적"
             onPress={() => {
@@ -57,7 +57,7 @@ export default function Home() {
           </Pressable>
           {active ? (
             <Pressable
-              className="absolute right-0 top-0 h-11 w-11 items-center justify-center rounded-full active:bg-neutral-700"
+              className="absolute right-0 top-0 h-11 w-11 items-center justify-center rounded-full active:bg-main-pressed"
               accessibilityRole="button"
               accessibilityLabel="말로 견적 버튼 숨기기"
               onPress={() => useApp.setState({ voiceHidden: true })}

@@ -114,7 +114,7 @@ export default function VoiceEstimate() {
         <View>
           {listening ? <Pulse /> : null}
           <Pressable
-            className={`h-[72px] w-[72px] items-center justify-center rounded-full active:scale-[0.95] ${listening ? "bg-red-600 active:bg-red-700" : "bg-neutral-900 active:bg-neutral-700"}`}
+            className={`h-[72px] w-[72px] items-center justify-center rounded-full active:scale-[0.95] ${listening ? "bg-red-600 active:bg-red-700" : "bg-main active:bg-main-pressed"}`}
             accessibilityRole="button"
             accessibilityLabel={busy ? "말하기 멈춤" : "말하기"}
             onPress={toggle}

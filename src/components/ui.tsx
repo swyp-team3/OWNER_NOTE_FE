@@ -150,13 +150,13 @@ type ButtonProps = {
 
 export function Button({ label, onPress, kind = "primary", small = false, disabled = false, accessibilityLabel }: ButtonProps) {
   const box = {
-    primary: "bg-neutral-900 active:bg-neutral-700",
-    plain: "border border-neutral-300 bg-white active:bg-neutral-100",
+    primary: disabled ? "bg-gray-200" : "bg-main active:bg-main-pressed",
+    plain: disabled ? "border border-gray-200 bg-white" : "bg-gray-100 active:bg-gray-200",
     soft: "bg-neutral-200 active:bg-neutral-300",
   }[kind];
   return (
     <Pressable
-      className={`items-center justify-center rounded-xl px-3 active:scale-[0.97] ${small ? "min-h-[44px]" : "min-h-[52px]"} ${box} ${disabled ? "opacity-40" : ""}`}
+      className={`items-center justify-center rounded-xl px-3 active:scale-[0.97] ${small ? "min-h-[44px]" : "min-h-[52px]"} ${box} ${disabled && kind === "soft" ? "opacity-40" : ""}`}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityLabel={accessibilityLabel ?? label}
@@ -164,7 +164,7 @@ export function Button({ label, onPress, kind = "primary", small = false, disabl
       onPress={onPress}
     >
       <Text
-        className={`text-center font-bold ${small ? "text-sm" : "text-base"} ${kind === "primary" ? "text-white" : "text-neutral-900"}`}
+        className={`text-center font-bold ${small ? "text-sm" : "text-base"} ${disabled && kind !== "soft" ? "text-gray-400" : kind === "primary" ? "text-white" : "text-neutral-900"}`}
       >
         {label}
       </Text>
@@ -389,7 +389,7 @@ export function MakeSteps({ now }: { now: 1 | 2 | 3 | 4 }) {
           <View key={name} className="flex-row items-center gap-2">
             {i ? <View className="h-px w-3 bg-neutral-300" /> : null}
             <View
-              className={`h-6 w-6 items-center justify-center rounded-full border ${n <= now ? "border-neutral-900 bg-neutral-900" : "border-neutral-300 bg-white"}`}
+              className={`h-6 w-6 items-center justify-center rounded-full border ${n <= now ? "border-main bg-main" : "border-neutral-300 bg-white"}`}
             >
               <Text className={`text-xs font-bold ${n <= now ? "text-white" : "text-neutral-600"}`}>{n < now ? "✓" : n}</Text>
             </View>

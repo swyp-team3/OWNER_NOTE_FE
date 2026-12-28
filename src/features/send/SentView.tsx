@@ -20,7 +20,7 @@ export function SentView({ title, text, steps, tab, children }: { title: string;
   return (
     <Screen tab={tab} footer={<Pair>{children}</Pair>}>
       <View className="grow items-center justify-center gap-4 py-8">
-        <View className="h-24 w-24 items-center justify-center rounded-full bg-neutral-900">
+        <View className="h-24 w-24 items-center justify-center rounded-full bg-main">
           <Text className="text-4xl text-white">✓</Text>
         </View>
         <Text className="text-2xl font-bold text-neutral-900" accessibilityRole="header">
@@ -30,7 +30,7 @@ export function SentView({ title, text, steps, tab, children }: { title: string;
         <Card soft className="w-full">
           {steps.map(({ label, note, done }, i) => (
             <View key={label} className="flex-row items-center gap-3">
-              <View className={`h-6 w-6 items-center justify-center rounded-full border ${done ? "border-neutral-900 bg-neutral-900" : "border-neutral-400 bg-white"}`}>
+              <View className={`h-6 w-6 items-center justify-center rounded-full border ${done ? "border-main bg-main" : "border-neutral-400 bg-white"}`}>
                 <Text className={`text-xs font-bold ${done ? "text-white" : "text-neutral-700"}`}>{done ? "✓" : i + 1}</Text>
               </View>
               <Text className={`flex-1 text-[15px] ${i === now ? "font-bold" : ""} ${done || i === now ? "text-neutral-900" : "text-neutral-500"}`}>{label}</Text>

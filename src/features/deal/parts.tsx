@@ -19,7 +19,7 @@ export function ProgressBar({ deal }: { deal: Deal }) {
     <View className="flex-row gap-1" accessible accessibilityLabel={`진행 단계 ${STEP_LABELS[now] ?? "입금 완료"}`}>
       {STEP_LABELS.map((label, i) => (
         <View key={label} className="flex-1 gap-1">
-          <View className={`h-1 rounded-full ${i < now ? "bg-neutral-900" : i === now ? "bg-neutral-500" : "bg-neutral-200"}`} />
+          <View className={`h-1 rounded-full ${i < now ? "bg-main" : i === now ? "bg-main/50" : "bg-neutral-200"}`} />
           <Text className={`text-center text-xs ${i === now ? "font-bold text-neutral-900" : "text-neutral-500"}`}>{label}</Text>
         </View>
       ))}

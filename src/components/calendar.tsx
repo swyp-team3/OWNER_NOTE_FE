@@ -19,23 +19,24 @@ export function Calendar({ value, onChange, min = "", max = "9999" }: { value: s
   };
   const cells = monthCells(year, month);
   const blocked = (date: string) => date < min || date > max;
+  const arrow = (step: -1 | 1) => (
+    <Pressable
+      className="h-11 w-11 items-center justify-center active:opacity-50"
+      accessibilityRole="button"
+      accessibilityLabel={step === 1 ? "다음 달" : "이전 달"}
+      onPress={() => move(step)}
+    >
+      <Text className="text-2xl text-neutral-800">{step === 1 ? "›" : "‹"}</Text>
+    </Pressable>
+  );
   return (
     <View className="rounded-2xl border border-neutral-200 p-2">
       <View className="flex-row items-center justify-between">
-        {([-1, 1] as const).map((step) => (
-          <Pressable
-            key={step}
-            className={`h-11 w-11 items-center justify-center active:opacity-50 ${step === 1 ? "order-3" : ""}`}
-            accessibilityRole="button"
-            accessibilityLabel={step === 1 ? "다음 달" : "이전 달"}
-            onPress={() => move(step)}
-          >
-            <Text className="text-2xl text-neutral-800">{step === 1 ? "›" : "‹"}</Text>
-          </Pressable>
-        ))}
-        <Text className="order-2 text-base font-bold text-neutral-900">
+        {arrow(-1)}
+        <Text className="text-base font-bold text-neutral-900">
           {year}년 {month}월
         </Text>
+        {arrow(1)}
       </View>
       <View className="flex-row">
         {["일", "월", "화", "수", "목", "금", "토"].map((day) => (
@@ -58,7 +59,7 @@ export function Calendar({ value, onChange, min = "", max = "9999" }: { value: s
                 onPress={() => onChange(date)}
               >
                 <View
-                  className={`h-9 w-9 items-center justify-center rounded-full ${date === value ? "bg-neutral-900" : date === today ? "border border-neutral-400" : ""}`}
+                  className={`h-9 w-9 items-center justify-center rounded-full ${date === value ? "bg-main" : date === today ? "border border-neutral-400" : ""}`}
                 >
                   <Text className={`text-[15px] ${date === value ? "font-bold text-white" : "text-neutral-900"}`}>{Number(date.slice(8))}</Text>
                 </View>
@@ -116,7 +117,7 @@ function DateBody({ date: first, time: firstTime = null, withTime = false, picks
             {[null, ...times].map((t) => (
               <Pressable
                 key={t ?? "none"}
-                className={`min-h-[44px] justify-center rounded-full border px-4 ${t === time ? "border-neutral-900 bg-neutral-900" : "border-neutral-300"}`}
+                className={`min-h-[44px] justify-center rounded-full border px-4 ${t === time ? "border-main bg-main" : "border-neutral-300"}`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: t === time }}
                 onPress={() => setTime(t)}
