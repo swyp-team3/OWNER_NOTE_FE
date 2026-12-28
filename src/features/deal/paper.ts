@@ -7,6 +7,9 @@ import { depositSplit, EMPTY_BUSINESS, type BusinessInfo } from '../estimate/for
 const day = (iso: string) => todayInSeoul(new Date(iso));
 export const dots = (date: string) => date.split('-').map(Number).join('. ') + '.';
 
+/** 종이에 적을 번호. 견적번호는 보낸 뒤에만 보인다(개발팀 1차 회의 12-28). */
+export const paperNo = (deal: Deal, bill: boolean) => (bill ? deal.no.replace('Q', 'B') : deal.sentAt ? deal.no : '');
+
 /** 견적서·청구서 종이에 들어갈 값. 화면(QuotePaper)과 PDF(paperHtml)가 같이 쓴다. */
 export function paperData(deal: Deal, business: BusinessInfo | null, kind: 'quote' | 'bill') {
   const bill = kind === 'bill';
@@ -58,8 +61,8 @@ export function paperHtml(deal: Deal, business: BusinessInfo | null, kind: 'quot
   const span = bill ? 4 : 5;
   const total = (label: string, value: string, strong = '') => `<tr class="${strong}"><th colspan="${span}">${esc(label)}</th><td class="r" colspan="2">${esc(value)}</td></tr>`;
   const dates = bill
-    ? [`청구번호 ${deal.no.replace('Q', 'B')}`, `청구일자 ${dots(issued)}`, deal.dueDate ? `입금 예정일 ${dots(deal.dueDate)}` : '']
-    : [`견적번호 ${deal.no}`, `견적일자 ${dots(issued)}`, '유효기간 견적일로부터 14일'];
+    ? [`청구번호 ${paperNo(deal, bill)}`, `청구일자 ${dots(issued)}`, deal.dueDate ? `입금 예정일 ${dots(deal.dueDate)}` : '']
+    : [deal.sentAt ? `견적번호 ${paperNo(deal, bill)}` : '', `견적일자 ${dots(issued)}`, '유효기간 견적일로부터 14일'];
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
 @page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font:12px/1.5 "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif;color:#171717;word-break:keep-all;overflow-wrap:anywhere;-webkit-print-color-adjust:exact}
 h1{margin:0 0 16px;text-align:center;font-size:28px;letter-spacing:12px;text-indent:12px}.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}.top b{font-size:17px}.top div:last-child{text-align:right}
@@ -88,4 +91,4 @@ table{width:100%;border-collapse:collapse;border:1px solid #262626;margin-bottom
 
 /** 저장할 파일 이름. 파일 이름에 쓸 수 없는 글자는 뺀다. */
 export const paperName = (deal: Deal, kind: 'quote' | 'bill') =>
-  `${[kind === 'bill' ? '청구서' : '견적서', fullName(deal), kind === 'bill' ? deal.no.replace('Q', 'B') : deal.no].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 80)}.pdf`;
+  `${[kind === 'bill' ? '청구서' : '견적서', fullName(deal), paperNo(deal, kind === 'bill')].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 80)}.pdf`;
