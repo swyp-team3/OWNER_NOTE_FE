@@ -193,3 +193,11 @@ test('하나로 정할 수 없는 날과 주소가 아닌 숫자는 읽지 않�
   assert.equal(parse('도배 50만원 추가로 3만원').address, '');
   assert.equal(parse('도배 100만원 부가세 별도인가요?').vatMode, null);
 });
+
+test('이름을 앞, 가운데, 끝 어디에 말해도 읽는다', () => {
+  const name = (text) => parseQuoteText(text, '2026-12-28').customerName;
+  for (const text of ['김민수 고객님 에어컨 청소 두 대 16만원 내일 오후 2시', '에어컨 청소 두 대 16만원이고 내일 오후 2시예요 김민수예요', '16만원에 에어컨 청소 두 대, 내일 오후 두 시, 고객은 김민수'])
+    assert.equal(name(text), '김민수', text);
+  for (const text of ['내일 와 주세요 조명등입니다', '교체해 주세요. 유리창이에요', '고객은 이사중이에요', '청소 부탁드려요 고객은 내일 가능'])
+    assert.equal(name(text), '', text);
+});
