@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Keyboard, KeyboardAvoidingView, Modal, Pla
 import { Icon, SHADOW } from "./icon";
 import { Text } from "./text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { create } from "zustand";
 import { useApp } from "../store/useApp";
 import { Button } from "./ui";
 
@@ -42,7 +43,7 @@ export function Sheet({ open, onClose, title, text, gray = false, smallTitle = f
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View className={`flex-1 justify-end overflow-hidden ${bare === "finish" ? "bg-neutral-700/[0.52]" : "bg-neutral-950/60"}`}>
           <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
-          <Animated.View style={{ width: "100%", maxWidth: 768, alignSelf: "center", transform: [{ translateY: y }], maxHeight: "92%" }}>
+          <Animated.View style={{ width: "100%", maxWidth: 768, alignSelf: "center", transform: [{ translateY: y }], flexShrink: 1, marginTop: Math.max(insets.top, 24) }}>
             <ToastHost inSheet />
             <ScrollView
               className={`rounded-t-3xl ${gray ? "bg-neutral-100" : "bg-white"}`}
@@ -93,6 +94,9 @@ export function Dialog({ open, onClose, title, text, children }: OverlayProps) {
   );
 }
 
+/** 열려 있는 아래 창 수. 창이 있으면 알림은 창 위에만 띄워 두 번 보이고 두 번 읽히지 않게 한다. */
+const useSheets = create(() => 0);
+
 /** 화면 쪽 알림은 열린 창 아래에 깔리므로 창 바로 위에도 하나 둔다. 둘째 줄은 작은 글자로 나온다. */
 export function ToastHost({ inSheet = false }: { inSheet?: boolean }) {
   const insets = useSafeAreaInsets();
@@ -100,10 +104,16 @@ export function ToastHost({ inSheet = false }: { inSheet?: boolean }) {
   const hide = useApp((s) => s.hideToast);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => hide(toast.id), toast.undo ? 6000 : 2800);
+    const timer = setTimeout(() => hide(toast.id), toast.undo ? 6000 : toast.text.includes("\n") ? 5000 : 2800);
     return () => clearTimeout(timer);
   }, [toast, hide]);
-  if (!toast) return null;
+  const sheets = useSheets();
+  useEffect(() => {
+    if (!inSheet) return;
+    useSheets.setState((n) => n + 1);
+    return () => useSheets.setState((n) => n - 1);
+  }, [inSheet]);
+  if (!toast || (!inSheet && sheets)) return null;
   const [first, ...rest] = toast.text.split("\n");
   return (
     <View className={inSheet ? "mx-4 mb-3" : "absolute inset-x-5"} style={inSheet ? undefined : { top: insets.top + 60 }} pointerEvents="box-none">
