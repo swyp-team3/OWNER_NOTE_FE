@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "../../../components/text";
 import { Sheet, useOpen } from "../../../components/overlay";
 import { Button, Card, Field, Heading, Line, NotFound, Pair, PickField, Row, Screen } from "../../../components/ui";
 import { BusinessAsk } from "../../../features/deal/BusinessForm";

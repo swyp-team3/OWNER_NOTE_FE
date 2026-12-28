@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Animated, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Animated, Linking, Platform, Pressable, TextInput, View } from "react-native";
+import { Text } from "../../components/text";
 import { Dialog, Sheet } from "../../components/overlay";
 import { Button, Card, MicIcon, Screen } from "../../components/ui";
 import { useToday } from "../../components/useToday";

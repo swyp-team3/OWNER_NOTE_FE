@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
+import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
 import { Button, Card, Pair } from "../../components/ui";
 import type { Deal, SendVia } from "../../lib/deal/deal";

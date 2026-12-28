@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "../../components/text";
 import { Card, Empty, Field, Screen } from "../../components/ui";
 import { useCustomers } from "../../features/deal/useCustomers";
 import { shortDate } from "../../lib/deal/date";

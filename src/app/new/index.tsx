@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "../../components/text";
 import { Button, Card, MicIcon, Screen } from "../../components/ui";
 import { startBlank } from "../../features/estimate/organize";
 import { useApp } from "../../store/useApp";

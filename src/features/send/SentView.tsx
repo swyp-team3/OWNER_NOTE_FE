@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import type { ReactNode } from "react";
-import { BackHandler, Text, View } from "react-native";
+import { BackHandler, View } from "react-native";
+import { Text } from "../../components/text";
 import { Card, Pair, Screen, type Tab } from "../../components/ui";
 
 type Step = { label: string; note: string; done?: boolean };

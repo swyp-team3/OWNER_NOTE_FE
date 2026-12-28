@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
+import { Text } from "../../components/text";
 import { Button, Pair } from "../../components/ui";
 
 export const linkNote = (what: string) => `${what} 링크는 메시지 끝에 자동으로 붙어요.`;

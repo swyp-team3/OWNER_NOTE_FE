@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../components/text";
 import { Button, MicIcon, Screen } from "../components/ui";
 import { useApp } from "../store/useApp";
 

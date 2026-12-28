@@ -1,7 +1,8 @@
 import { Redirect, router, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "../../components/text";
 import { DateSheet } from "../../components/calendar";
 import { Dialog, LeaveDialog, Sheet, useOpen } from "../../components/overlay";
 import { useToday } from "../../components/useToday";

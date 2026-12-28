@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text } from "./text";
 import { longDate, monthCells, timeLabel } from "../lib/deal/date";
 import { Sheet } from "./overlay";
 import { Button, Label } from "./ui";

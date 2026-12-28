@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { type ReactNode } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { Text } from "../../components/text";
 import { Dialog, useOpen } from "../../components/overlay";
 import { Button, Card, Line, Pair, Screen } from "../../components/ui";
 import { VAT_LABEL } from "../../features/estimate/form";

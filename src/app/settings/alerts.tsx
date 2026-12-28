@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "../../components/text";
 import { Button, Empty, Screen } from "../../components/ui";
 import { useToday } from "../../components/useToday";
 import { useDue } from "../../features/deal/parts";

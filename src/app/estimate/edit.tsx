@@ -1,7 +1,8 @@
 import { Redirect, router, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View, type TextInput } from "react-native";
+import { Pressable, View, type TextInput } from "react-native";
+import { Text } from "../../components/text";
 import { DateSheet } from "../../components/calendar";
 import { LeaveDialog, useOpen } from "../../components/overlay";
 import { Button, Card, Chips, ErrorText, Field, Heading, Label, Line, MakeSteps, PickField, Row, Screen, Segment } from "../../components/ui";

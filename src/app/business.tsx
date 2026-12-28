@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
-import { Text } from "react-native";
+import { Text } from "../components/text";
 import { LeaveDialog } from "../components/overlay";
 import { Button, Card, goBack, Label, Pair, Screen, Segment } from "../components/ui";
 import { BusinessFields, useBusinessForm } from "../features/deal/BusinessForm";

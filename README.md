@@ -39,7 +39,7 @@ npx tsc --noEmit
 node --test src/lib/*/*.test.mjs src/features/*/*.test.mjs src/dev/*.test.mjs
 ```
 
-`expo-speech-recognition`은 58.0.2로 고정했습니다. 57 버전은 아이폰에서 온라인 인식으로 넘어갈 수 있으니 `expo install --fix`로 되돌리지 마세요.
+`expo-speech-recognition`은 58.1.2로 고정했습니다. 57 버전은 아이폰에서 온라인 인식으로 넘어갈 수 있고, 58.1.2 전에는 같은 말이 두 번 적힐 수 있으니 `expo install --fix`로 되돌리지 마세요.
 
 ## 폴더
 

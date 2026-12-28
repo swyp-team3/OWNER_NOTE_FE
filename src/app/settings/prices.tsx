@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
 import { Button, Card, Empty, Field, Pair, Screen } from "../../components/ui";
 import { readWon } from "../../features/estimate/form";

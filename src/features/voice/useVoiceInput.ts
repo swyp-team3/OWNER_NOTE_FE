@@ -5,6 +5,7 @@ import {
 } from "expo-speech-recognition";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
+import { begin, hear, nextRound, written } from "./transcript";
 
 const LANG = "ko-KR";
 const ANDROID_ERROR_LANGUAGE_UNAVAILABLE = 13;
@@ -35,7 +36,8 @@ export type VoicePhase =
 
 // Android 12 이하에서는 라이브러리가 requiresOnDeviceRecognition을 무시하므로 시작 전에 막는다.
 // iOS의 supportsOnDeviceRecognition()은 ko-KR이 아니라 기기 기본 언어를 보므로 쓰지 않는다.
-// 대신 expo-speech-recognition 58.0.2 이상이 시작할 때 ko-KR을 확인한다. 그보다 낮추면 온라인 인식으로 넘어갈 수 있다.
+// 대신 expo-speech-recognition이 시작할 때 ko-KR을 확인한다. 58.0.2보다 낮추면 온라인 인식으로 넘어갈 수 있고,
+// 58.1.2보다 낮추면 아이폰에서 끝난 회차의 결과가 다음 회차로 들어와 같은 말이 두 번 적힌다.
 function canRecognizeOnDevice() {
   const version = parseInt(String(Platform.Version), 10);
   if (Platform.OS === "android" ? version < 33 : Platform.OS !== "ios" || version < 17) {
@@ -50,9 +52,8 @@ export function useVoiceInput(initialText = "") {
   const [errorCode, setErrorCode] = useState("");
   const phaseRef = useRef<VoicePhase>("idle");
   const textRef = useRef(initialText);
-  const baseRef = useRef("");
+  const wordsRef = useRef(begin(""));
   const heardRef = useRef(false);
-  const roundHeardRef = useRef(false);
   const quietRef = useRef(0);
   const runRef = useRef(0);
 
@@ -130,9 +131,8 @@ export function useVoiceInput(initialText = "") {
         }
       }
 
-      baseRef.current = textRef.current.trim();
+      wordsRef.current = begin(textRef.current);
       heardRef.current = false;
-      roundHeardRef.current = false;
       quietRef.current = 0;
       listen();
     } catch (e) {
@@ -162,11 +162,11 @@ export function useVoiceInput(initialText = "") {
 
   useSpeechRecognitionEvent("result", ({ results }) => {
     if (phaseRef.current !== "listening" && phaseRef.current !== "finishing") return;
-    const transcript = results[0]?.transcript.trim();
-    if (!transcript) return;
+    const words = hear(wordsRef.current, results[0]?.transcript ?? "");
+    if (!words) return;
+    wordsRef.current = words;
     heardRef.current = true;
-    roundHeardRef.current = true;
-    setText([baseRef.current, transcript].filter(Boolean).join(" "));
+    setText(written(words));
   });
 
   useSpeechRecognitionEvent("error", ({ error, code, message }) => {
@@ -194,12 +194,11 @@ export function useVoiceInput(initialText = "") {
   // 취소한 앞 회차의 end가 늦게 올 수 있어 starting일 때는 무시한다.
   useSpeechRecognitionEvent("end", () => {
     if (phaseRef.current !== "listening" && phaseRef.current !== "finishing") return;
-    quietRef.current = roundHeardRef.current ? 0 : quietRef.current + 1;
+    quietRef.current = wordsRef.current.now ? 0 : quietRef.current + 1;
     if (phaseRef.current === "finishing" || quietRef.current >= QUIET_LIMIT) {
       return setPhase(heardRef.current ? "done" : "noSpeech");
     }
-    baseRef.current = textRef.current.trim();
-    roundHeardRef.current = false;
+    wordsRef.current = nextRound(wordsRef.current);
     try {
       listen();
     } catch (e) {

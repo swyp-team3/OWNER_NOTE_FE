@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
+import { Text } from "../../components/text";
 import { Dialog, Sheet, useOpen } from "../../components/overlay";
 import { Button, Chips, Field, Pair, PickField } from "../../components/ui";
 import { businessErrors, EMPTY_BUSINESS, formatBizNumber, formatPhone, missingBusiness, type BusinessErrors, type BusinessInfo } from "../estimate/form";

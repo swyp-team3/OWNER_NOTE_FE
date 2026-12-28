@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, Text, TextInput } from "react-native";
+import { ActivityIndicator, Platform, TextInput } from "react-native";
+import { Text } from "../../components/text";
 import { Dialog } from "../../components/overlay";
 import { Button, Screen } from "../../components/ui";
 import { organize, startBlank } from "../../features/estimate/organize";

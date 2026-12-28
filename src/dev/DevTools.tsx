@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Text } from "react-native";
+import { Text } from "../components/text";
 import { Button, Card } from "../components/ui";
 import { INITIAL, useApp } from "../store/useApp";
 import { sampleDeals } from "./sampleDeals";

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "../../components/text";
 import { DateSheet } from "../../components/calendar";
 import { useOpen } from "../../components/overlay";
 import { Button, Field, PickField, Screen } from "../../components/ui";

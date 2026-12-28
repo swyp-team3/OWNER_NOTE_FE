@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
+import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
 import { Button, ErrorText, Field, Label, Pair, Row, selectAll } from "../../components/ui";
 import { formatNumber, formatWon } from "../../lib/deal/deal";

@@ -14,7 +14,7 @@
     "expo-print": "~57.0.2",
     "expo-router": "~57.0.32",
     "expo-sharing": "~57.0.27",
-    "expo-speech-recognition": "58.0.2",
+    "expo-speech-recognition": "58.1.2",
     "expo-sqlite": "~57.0.7",
     "expo-status-bar": "~57.0.1",
     "nativewind": "^4.2.7",

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "../../components/text";
 import { shortDate } from "../../lib/deal/date";
 import { formatNumber, formatWon, fullName, koreanAmount, type Deal } from "../../lib/deal/deal";
 import type { BusinessInfo } from "../estimate/form";

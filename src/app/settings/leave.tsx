@@ -1,4 +1,4 @@
-import { Text } from "react-native";
+import { Text } from "../../components/text";
 import { Dialog, useOpen } from "../../components/overlay";
 import { Button, Card, goBack, Pair, Screen } from "../../components/ui";
 import { formatWon, isReceivable, remaining } from "../../lib/deal/deal";
