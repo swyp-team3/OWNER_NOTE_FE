@@ -1,4 +1,4 @@
-import { Linking, Platform, Share } from "react-native";
+import { Clipboard, Linking, Platform, Share } from "react-native";
 import { monthDay } from "../../lib/deal/date";
 import { formatWon, remaining, type Deal } from "../../lib/deal/deal";
 
@@ -18,15 +18,14 @@ export function sendMessage(kind: SendKind, deal: Deal): string {
   }[kind];
 }
 
-/** 글을 복사한다. 폰에는 복사 모듈이 아직 없어 공유 창(복사 버튼 포함)을 연다. */
-export async function copyText(text: string): Promise<"copied" | "shared" | "failed"> {
+// ponytail: React Native에 남아 있는 옛 클립보드. 빠지는 판으로 올릴 때 expo-clipboard로 바꾼다.
+export const readClipboard = () => (Platform.OS === "web" ? navigator.clipboard.readText() : Clipboard.getString());
+
+export async function copyText(text: string): Promise<"copied" | "failed"> {
   try {
-    if (Platform.OS === "web") {
-      await navigator.clipboard.writeText(text);
-      return "copied";
-    }
-    await Share.share({ message: text });
-    return "shared";
+    if (Platform.OS === "web") await navigator.clipboard.writeText(text);
+    else Clipboard.setString(text);
+    return "copied";
   } catch {
     return "failed";
   }

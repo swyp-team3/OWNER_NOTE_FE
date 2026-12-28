@@ -8,7 +8,7 @@ import { todayInSeoul } from "../lib/receivable/receivable";
 import { disk } from "./disk";
 
 export type Price = { name: string; unitPrice: number; usedAt: string };
-export type Toast = { id: number; text: string; undo?: () => void };
+export type Toast = { id: number; text: string; undo?: () => void; /** 오른쪽 버튼 이름 */ action?: string };
 
 type Data = {
   started: boolean; // 첫 실행 화면을 지났는지
@@ -30,7 +30,7 @@ type State = Data & {
   toast: Toast | null;
   voiceHidden: boolean; // 홈의 '말로 견적'을 ×로 숨겼는지. 앱을 다시 열면 보인다.
   patch: (data: Partial<Data>) => void;
-  say: (text: string, undo?: () => void) => void;
+  say: (text: string, undo?: () => void, action?: string) => void;
   hideToast: (id: number) => void;
   newForm: (values?: Partial<EstimateForm>) => void;
   editForm: (values: Partial<EstimateForm>) => void;
@@ -131,7 +131,7 @@ export const useApp = create<State>()(
       toast: null,
       voiceHidden: false,
       patch: (data) => set(data),
-      say: (text, undo) => set({ toast: { id: ++toastId, text, undo } }),
+      say: (text, undo, action = "되돌리기") => set({ toast: { id: ++toastId, text, undo, action } }),
       hideToast: (id) => set((s) => (s.toast?.id === id ? { toast: null } : s)),
       newForm: (values) => set((s) => ({ form: { ...emptyForm(vatFor(s)), ...values } })),
       editForm: (values) => set((s) => (s.form ? { form: { ...s.form, ...values } } : s)),

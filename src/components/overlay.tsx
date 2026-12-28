@@ -94,7 +94,7 @@ export function ToastHost() {
   return (
     <View className="absolute inset-x-5" style={{ top: insets.top + 60 }} pointerEvents="box-none">
       <View className="min-h-[48px] flex-row items-center justify-between gap-3 rounded-xl bg-neutral-900 pl-4" accessibilityLiveRegion="polite">
-        <Text className="shrink py-3 text-[15px] text-white">{toast.text}</Text>
+        <Text className="shrink py-3 text-sm text-white">{toast.text}</Text>
         {toast.undo ? (
           <Pressable
             className="min-h-[48px] justify-center px-4 active:opacity-60"
@@ -104,7 +104,7 @@ export function ToastHost() {
               hide(toast.id);
             }}
           >
-            <Text className="text-[15px] font-bold text-white">되돌리기</Text>
+            <Text className="text-sm font-semibold text-white">{toast.action}</Text>
           </Pressable>
         ) : null}
       </View>

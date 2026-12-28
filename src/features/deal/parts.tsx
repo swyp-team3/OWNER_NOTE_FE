@@ -209,15 +209,17 @@ function PaymentBody({ deal, index, onClose, onPaid, onDelete }: PaymentProps & 
 }
 
 /** 16-b 입금 예정일 */
-export function DueSheet({ deal, onClose }: { deal: Deal | null; onClose: () => void }) {
+export function DueSheet({ deal, ...props }: { deal: Deal | null } & DueProps) {
   return (
-    <Sheet gray open={deal !== null} onClose={onClose} title="입금 예정일 입력">
-      {deal ? <DueBody deal={deal} onClose={onClose} /> : null}
+    <Sheet gray open={deal !== null} onClose={props.onClose} title="입금 예정일 입력">
+      {deal ? <DueBody deal={deal} {...props} /> : null}
     </Sheet>
   );
 }
 
-function DueBody({ deal, onClose }: { deal: Deal; onClose: () => void }) {
+type DueProps = { onClose: () => void; /** 날짜를 저장한 뒤 옮길 곳이 있으면 */ onSaved?: () => void };
+
+function DueBody({ deal, onClose, onSaved }: { deal: Deal } & DueProps) {
   const { update, say } = useApp.getState();
   const today = useToday();
   const [date, setDate] = useState(deal.dueDate);
@@ -226,6 +228,7 @@ function DueBody({ deal, onClose }: { deal: Deal; onClose: () => void }) {
     update(deal.id, () => ({ dueDate }));
     say(dueDate ? `입금 예정일을 저장했어요 · ${shortDate(dueDate)}` : "입금 예정일을 지웠어요");
     onClose();
+    if (dueDate) onSaved?.();
   };
   return (
     <>

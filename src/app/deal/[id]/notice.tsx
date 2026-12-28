@@ -43,7 +43,7 @@ function Body({ deal }: { deal: Deal }) {
 
   const send = async (via: "kakao" | "sms") => {
     const result = await openSend(via, deal.phone, full);
-    if (result === "failed") return say("보내지 못했어요. 연결을 확인해 주세요");
+    if (result === "failed") return say("보내지 못했어요. 연결을 확인해 주세요", () => void send(via), "다시 시도");
     how.hide();
     say(result === "copied" ? "문구를 복사했어요. 카카오톡에 붙여 보내 주세요" : "입금 안내를 보냈어요");
     router.dismissTo("/");

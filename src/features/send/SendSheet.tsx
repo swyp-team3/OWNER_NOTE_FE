@@ -71,13 +71,13 @@ function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { messag
   const business = useBusinessOf(deal);
   const say = useApp((s) => s.say);
   const { verb, link } = COPY[kind];
-  // 아직 보내지 않은 견적은 PDF로 저장해도 거래로 남지 않는다(8-b).
+  // 아직 보내지 않은 견적은 PDF로 저장해도 보낸 것으로 치지 않는다(8-b).
   const pdfOnly = kind === "quote" && !deal.sentAt;
   const [saving, setSaving] = useState(false);
 
   const send = async (via: SendVia) => {
     const result = await openSend(via, deal.phone, `${message}\n${quoteLink(deal)}`);
-    if (result === "failed") return say("보내지 못했어요. 연결을 확인해 주세요");
+    if (result === "failed") return say("보내지 못했어요. 연결을 확인해 주세요", () => void send(via), "다시 시도");
     if (result === "copied") say("문구를 복사했어요. 카카오톡에 붙여 보내 주세요");
     // 보내기를 누른 것을 보낸 것으로 본다. 다시 묻지 않는다.
     onClose();
@@ -88,7 +88,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { messag
     setSaving(true);
     const saved = await savePaper(deal, business, kind === "bill" ? "bill" : "quote");
     setSaving(false);
-    if (!saved) return say("PDF를 만들지 못했어요. 다시 눌러 주세요");
+    if (!saved) return say("PDF를 만들지 못했어요", () => void savePdf(), "다시 시도");
     if (pdfOnly) return say("PDF로 저장했어요. 아직 보내지 않아 견적 목록에 ‘작성 중’으로 있어요");
     onClose();
     say(`${kind === "bill" ? "청구서를" : "견적서를"} PDF로 저장했어요`);

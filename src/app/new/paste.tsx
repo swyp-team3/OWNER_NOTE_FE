@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, TextInput } from "react-native";
+import { TextInput } from "react-native";
 import { fontOf, Text } from "../../components/text";
 import { Button, ErrorText, Screen } from "../../components/ui";
 import { organize } from "../../features/estimate/organize";
+import { readClipboard } from "../../features/send/share";
 import { OrganizeDialogs } from "./voice";
 
 const MAX = 1000;
@@ -23,8 +24,9 @@ export default function Paste() {
   }, [step, text]);
   const paste = async () => {
     try {
-      setText((await navigator.clipboard.readText()).slice(0, MAX));
-      setError("");
+      const copied = (await readClipboard()).slice(0, MAX);
+      if (copied.trim()) setText(copied);
+      setError(copied.trim() ? "" : "복사해 둔 글이 없어요. 메시지를 복사한 뒤 다시 눌러 주세요.");
     } catch {
       setError("붙여넣기를 허용하지 않았어요. 칸을 길게 눌러 붙여 주세요.");
     }
@@ -43,8 +45,7 @@ export default function Paste() {
       <Text className="text-xl font-semibold leading-8 text-neutral-900" accessibilityRole="header">
         고객에게 받은 메시지를{"\n"}붙여넣어 주세요
       </Text>
-      {/* 폰에는 클립보드 모듈이 아직 없어 칸을 길게 눌러 붙인다. */}
-      {Platform.OS === "web" ? <Button label="클립보드에서 붙여넣기" kind="white" small onPress={() => void paste()} /> : null}
+      <Button label="클립보드에서 붙여넣기" kind="white" small onPress={() => void paste()} />
       <TextInput
         className="min-h-[280px] grow rounded-xl border border-neutral-200 bg-white p-4 text-base leading-6 text-neutral-900 focus:border-main"
         style={fontOf()}

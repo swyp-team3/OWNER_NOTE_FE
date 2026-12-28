@@ -386,7 +386,8 @@ export default function DealDetail() {
         deal={deal}
         onSent={(via) => {
           markSent(deal.id, via);
-          say(sending === "revised" ? "고객에게 알렸어요" : "견적서를 보냈어요");
+          if (sending === "revised") say("고객에게 알렸어요");
+          else router.push(`/estimate/${deal.id}/sent`);
         }}
       />
       <DateSheet
@@ -412,7 +413,15 @@ export default function DealDetail() {
           setFixing(null);
         }}
       />
-      <DueSheet deal={dating} onClose={() => setDating(null)} />
+      <DueSheet
+        deal={dating}
+        onClose={() => setDating(null)}
+        onSaved={() => {
+          if (stage !== "billing") return;
+          router.dismissTo("/");
+          router.push("/stage/billing");
+        }}
+      />
       {work.sheet}
     </Screen>
   );
