@@ -18,12 +18,16 @@ const TABS: { key: Tab; label: string; href: "/" | "/list" | "/new" | "/settle" 
 export const goBack = (fallback: "/" | "/list" | "/new" | "/settings" = "/") =>
   router.canGoBack() ? router.back() : router.replace(fallback);
 
-/** 안드로이드는 키보드가 화면을 밀어 올려, 하단 탭까지 올라오면 입력 칸이 가려진다. */
+/** 키보드가 뜨면 아래 단추만 키보드 위로 올리고, 하단 탭은 자리를 비켜 준다. */
 function useKeyboardUp() {
   const [up, setUp] = useState(false);
   useEffect(() => {
-    if (Platform.OS !== "android") return;
-    const subs = [Keyboard.addListener("keyboardDidShow", () => setUp(true)), Keyboard.addListener("keyboardDidHide", () => setUp(false))];
+    if (Platform.OS === "web") return;
+    const ios = Platform.OS === "ios";
+    const subs = [
+      Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () => setUp(true)),
+      Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setUp(false)),
+    ];
     return () => subs.forEach((sub) => sub.remove());
   }, []);
   return up;
@@ -88,7 +92,7 @@ export function Screen({ title, left, onLeft, right, tab, gray = false, footer, 
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: "#fff" }}
       behavior="padding"
-      enabled={Platform.OS === "android"}
+      enabled={Platform.OS !== "web"}
     >
       <View style={{ paddingTop: insets.top }}>
         {title !== undefined ? (

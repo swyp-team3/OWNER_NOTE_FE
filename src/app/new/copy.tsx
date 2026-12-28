@@ -53,7 +53,7 @@ export default function CopyDeal() {
             <View className="flex-1 gap-0.5">
               <Text className="text-[15px] font-bold text-neutral-900">{d.title}</Text>
               <Text className="text-[13px] text-neutral-600">
-                {d.customerName} · {stamp(d.createdAt).split(" ")[0]} · {statusLabel(d)}
+                {[d.customerName, stamp(d.createdAt).split(" ")[0], statusLabel(d)].filter(Boolean).join(" · ")}
               </Text>
             </View>
             <Text className="text-[15px] font-bold text-neutral-900">{formatWon(quoteTotal(d))}</Text>
