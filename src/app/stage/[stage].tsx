@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
-import { Badge, Button, Empty, Heading, Screen } from "../../components/ui";
+import { Badge, Button, Empty, Heading, Screen, Segment } from "../../components/ui";
 import { StageCard, useDue } from "../../features/deal/parts";
 import { useFinishWork } from "../../features/deal/useFinishWork";
 import { shortDate } from "../../lib/deal/date";
@@ -14,9 +14,12 @@ const VIEWS = {
   billing: { title: "작업 완료", count: "작업 완료", sort: "D-day순", empty: "작업을 마친 거래가 없어요", hint: "작업을 끝내면 여기에서 입금을 안내할 수 있어요." },
 } as const;
 
+type Stage = keyof typeof VIEWS;
+const TABS = (Object.keys(VIEWS) as Stage[]).map((key) => ({ key, label: VIEWS[key].title }));
+
 const byWorkDate = (a: Deal, b: Deal) => (a.workDate ?? "9999").localeCompare(b.workDate ?? "9999");
 
-// 13 견적 확정 목록, 14 작업 중 목록, 17 작업 완료 목록
+// 진행 현황: 13 견적 확정 목록, 14 작업 중 목록, 17 작업 완료 목록을 탭으로 오간다(피그마 #132)
 export default function StageList() {
   const { stage } = useLocalSearchParams<{ stage: string }>();
   const deals = useApp((s) => s.deals);
@@ -24,7 +27,7 @@ export default function StageList() {
   const work = useFinishWork();
   const due = useDue();
   if (!(stage in VIEWS)) return <Redirect href="/" />;
-  const view = VIEWS[stage as keyof typeof VIEWS];
+  const view = VIEWS[stage as Stage];
   const pick = (key: Deal["stage"]) => deals.filter((d) => d.stage === key);
   // 작업 완료: 예정일이 있는 거래, 예정일 미정, 청구 전 순서
   const dated = pick("billing").filter((d) => d.dueDate);
@@ -79,7 +82,8 @@ export default function StageList() {
   };
 
   return (
-    <Screen title={view.title} left="back" tab="home" gray>
+    <Screen title="진행 현황" left="back" tab="home" gray>
+      <Segment items={TABS} value={stage as Stage} onChange={(key) => router.setParams({ stage: key })} />
       {items.length ? <Heading right={view.sort}>{`${view.count} ${items.length}건`}</Heading> : <Empty mark="✓" title={view.empty} text={view.hint} />}
       {items.map((deal, i) => (
         <View key={deal.id} className={stage === "billing" && i > 0 && i === dated.length ? "mt-4" : ""}>
