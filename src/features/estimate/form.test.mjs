@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseQuoteText } from '../../lib/parse/parseQuoteText.ts';
-import { businessErrors, depositSplit, emptyForm, followDue, formAmounts, formErrors, fillCustomer, fillSavedPrices, formatPhone, missingBusiness, parsedToForm, readWon, retitle } from './form.ts';
+import { businessErrors, dealToForm, depositSplit, emptyForm, followDue, formAmounts, formErrors, fillCustomer, fillSavedPrices, formatPhone, missingBusiness, parsedToForm, readWon, retitle } from './form.ts';
 
 test('말한 글이 견적 칸에 들어가고, 부가세 별도면 최종 금액이 달라진다', () => {
   const parsed = parseQuoteText('내일 오후 두 시에 김민수 고객님 댁 에어컨 두 대 청소 십육만 원', '2026-12-21');
@@ -55,8 +55,8 @@ test('내 정보 확인', () => {
   assert.ok(businessErrors({ ...ok, account: '' }).account);
   assert.ok(businessErrors({ ...ok, number: '123' }).number);
   assert.deepEqual(missingBusiness(ok), []);
-  assert.deepEqual(missingBusiness({ ...ok, ceo: '', holder: ' ' }), ['성명', '계좌']);
-  assert.deepEqual(missingBusiness(null), ['상호명', '성명', '주소', '업태', '종목', '연락처', '계좌']);
+  assert.deepEqual(missingBusiness({ ...ok, ceo: '', holder: ' ' }), ['대표자', '계좌']);
+  assert.deepEqual(missingBusiness(null), ['상호명', '대표자', '주소', '업태', '종목', '연락처', '계좌']);
 });
 
 test('품목을 고치면 품목에서 따온 제목도 바뀌고, 따로 지은 제목은 그대로다', () => {
@@ -85,4 +85,9 @@ test('입금 예정일은 작업 당일로 둔 때만 작업일을 따라가고,
   assert.equal(followDue('2026-12-25', '2026-12-22', '2026-12-30', '2026-12-21'), '2026-12-25');
   assert.equal(followDue(null, '2026-12-22', '2026-12-30', '2026-12-21'), null);
   assert.equal(readWon('9007199254740991'), 9_007_199_254);
+});
+
+test('작성 중인 견적은 금액이 빈 품목까지 쓰던 그대로 이어 쓴다', () => {
+  const form = { ...emptyForm('none'), customerName: '김민수', vagueTime: '2:00', lines: [{ name: '에어컨 청소', quantity: 2, unit: '대', unitPrice: null }] };
+  assert.deepEqual(dealToForm({ id: 'a1', lines: [], form }), { ...form, dealId: 'a1' });
 });

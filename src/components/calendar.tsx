@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { Icon } from "./icon";
 import { Text } from "./text";
 import { longDate, monthCells, timeLabel } from "../lib/deal/date";
 import { Sheet } from "./overlay";
@@ -26,14 +27,14 @@ export function Calendar({ value, onChange, min = "", max = "9999" }: { value: s
       accessibilityLabel={step === 1 ? "다음 달" : "이전 달"}
       onPress={() => move(step)}
     >
-      <Text className="text-2xl text-neutral-800">{step === 1 ? "›" : "‹"}</Text>
+      <Icon name={step === 1 ? "chevron-right" : "chevron-left"} />
     </Pressable>
   );
   return (
-    <View className="rounded-2xl border border-neutral-200 p-2">
+    <View className="rounded-lg bg-white p-1">
       <View className="flex-row items-center justify-between">
         {arrow(-1)}
-        <Text className="text-base font-bold text-neutral-900">
+        <Text className="text-base font-semibold text-neutral-900">
           {year}년 {month}월
         </Text>
         {arrow(1)}
@@ -59,9 +60,9 @@ export function Calendar({ value, onChange, min = "", max = "9999" }: { value: s
                 onPress={() => onChange(date)}
               >
                 <View
-                  className={`h-9 w-9 items-center justify-center rounded-full ${date === value ? "bg-main" : date === today ? "border border-neutral-400" : ""}`}
+                  className={`h-9 w-9 items-center justify-center rounded-full ${date === value ? "bg-main" : date === today ? "bg-main-tint" : ""}`}
                 >
-                  <Text className={`text-[15px] ${date === value ? "font-bold text-white" : "text-neutral-900"}`}>{Number(date.slice(8))}</Text>
+                  <Text className={`text-[15px] ${date === value ? "font-semibold text-white" : date === today ? "text-main" : "text-neutral-900"}`}>{Number(date.slice(8))}</Text>
                 </View>
               </Pressable>
             ) : (
@@ -117,19 +118,19 @@ function DateBody({ date: first, time: firstTime = null, withTime = false, picks
             {[null, ...times].map((t) => (
               <Pressable
                 key={t ?? "none"}
-                className={`min-h-[44px] justify-center rounded-full border px-4 ${t === time ? "border-main bg-main" : "border-neutral-300"}`}
+                className={`min-h-[44px] justify-center rounded-full border px-4 ${t === time ? "border-main/40 bg-main-tint" : "border-neutral-200"}`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: t === time }}
                 onPress={() => setTime(t)}
               >
-                <Text className={`text-sm font-semibold ${t === time ? "text-white" : "text-neutral-700"}`}>{t ? timeLabel(t) : "미정"}</Text>
+                <Text className={`text-sm font-semibold ${t === time ? "text-main-deep" : "text-neutral-700"}`}>{t ? timeLabel(t) : "미정"}</Text>
               </Pressable>
             ))}
           </ScrollView>
         </View>
       ) : null}
       <Button
-        label={date ? `${longDate(date)}${withTime && time ? ` ${timeLabel(time)}` : ""}로 저장` : "날짜를 골라 주세요"}
+        label={date ? `${longDate(date)}${withTime && time ? ` ${timeLabel(time)}` : ""} 선택` : "날짜를 골라 주세요"}
         disabled={!date}
         onPress={() => save(date, time)}
       />

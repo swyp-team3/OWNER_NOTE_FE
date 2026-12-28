@@ -14,11 +14,11 @@ export default function Preview() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const deal = useDeal(id);
   const business = useBusinessOf(deal);
-  const { markSent, remove } = useApp.getState();
+  const { markSent } = useApp.getState();
   const navigation = useNavigation();
   const draft = deal?.stage === "draft";
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
-  // 뒤로 나가면 보내지 않은 견적이 사라지므로 묻는다. 수정하기와 보내기는 화면을 바꾸는 이동이라 그대로 보낸다.
+  // 뒤로 나갈 때만 묻는다. 수정하기와 보내기는 화면을 바꾸는 이동이라 그대로 보낸다.
   usePreventRemove(draft, ({ data }) => {
     const move = () => navigation.dispatch(data.action);
     if (["GO_BACK", "POP", "RESET"].includes(data.action.type)) setLeaving(() => move);
@@ -33,12 +33,9 @@ export default function Preview() {
       title="미리보기"
       left="back"
       onLeft={() => (draft ? router.replace(`/estimate/edit?id=${deal.id}`) : goBack("/list"))}
-      tab={draft ? "new" : "list"}
-      guard={draft ? (move) => setLeaving(() => move) : undefined}
-      gray
       footer={
         draft ? (
-          <Pair>
+          <Pair wide>
             <Button label="수정하기" kind="plain" onPress={() => router.replace(`/estimate/edit?id=${deal.id}`)} />
             <Button label="고객에게 보내기" onPress={missingBusiness(business).length ? ask.show : send.show} />
           </Pair>
@@ -65,9 +62,9 @@ export default function Preview() {
         onLeave={() => {
           setLeaving(null);
           leaving?.();
-          remove(deal.id);
         }}
-        text="지금 나가면 작성한 내용이 사라져요."
+        title="작성을 잠시 멈출까요?"
+        text={"쓴 내용은 자동으로 저장돼요.\n견적 목록에서 이어서 쓸 수 있어요."}
       />
     </Screen>
   );

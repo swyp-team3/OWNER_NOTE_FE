@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
+import { Icon } from "./icon";
 import { Text } from "./text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../store/useApp";
-import { Button, TextLink } from "./ui";
+import { Button } from "./ui";
 
 type OverlayProps = { open: boolean; onClose: () => void; title: string; text?: string; children?: ReactNode };
+type SheetProps = OverlayProps & { /** 흰 카드를 담는 회색 창 */ gray?: boolean };
 
 /** 아래에서 올라오는 창. 동작 줄이기를 켠 폰에서는 움직이지 않고 나타난다. */
-export function Sheet({ open, onClose, title, text, children }: OverlayProps) {
+export function Sheet({ open, onClose, title, text, gray = false, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -32,17 +34,24 @@ export function Sheet({ open, onClose, title, text, children }: OverlayProps) {
           <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
           <Animated.View style={{ width: "100%", maxWidth: 768, alignSelf: "center", transform: [{ translateY: y }], maxHeight: "92%" }}>
             <ScrollView
-              className="rounded-t-3xl bg-white"
-              contentContainerClassName="gap-3 px-5 pt-3"
+              className={`rounded-t-3xl ${gray ? "bg-neutral-100" : "bg-white"}`}
+              contentContainerClassName="gap-3 px-4 pt-3"
               contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
               keyboardShouldPersistTaps="handled"
               accessibilityViewIsModal
             >
               <View className="h-1 w-10 self-center rounded-full bg-neutral-300" />
-              <Text className="pt-2 text-xl font-bold text-neutral-900" accessibilityRole="header">
-                {title}
-              </Text>
-              {text ? <Text className="text-[15px] leading-6 text-neutral-600">{text}</Text> : null}
+              <View className="flex-row items-start gap-3 pt-2">
+                <View className="flex-1 gap-1">
+                  <Text className="text-lg font-semibold leading-7 text-neutral-900" accessibilityRole="header">
+                    {title}
+                  </Text>
+                  {text ? <Text className="text-sm leading-5 text-neutral-600">{text}</Text> : null}
+                </View>
+                <Pressable className="-mr-2.5 -mt-2 h-11 w-11 items-center justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose}>
+                  <Icon name="x" size={22} />
+                </Pressable>
+              </View>
               {children}
             </ScrollView>
           </Animated.View>
@@ -59,11 +68,11 @@ export function Dialog({ open, onClose, title, text, children }: OverlayProps) {
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View className="flex-1 justify-center bg-black/45 px-8">
         <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
-        <View className="w-full max-w-[400px] gap-3 self-center rounded-2xl bg-white p-5" accessibilityViewIsModal>
-          <Text className="text-lg font-bold text-neutral-900" accessibilityRole="header">
+        <View className="w-full max-w-[400px] gap-3 self-center rounded-2xl bg-white p-4 pt-6" accessibilityViewIsModal>
+          <Text className="text-center text-lg font-semibold text-neutral-900" accessibilityRole="header">
             {title}
           </Text>
-          {text ? <Text className="text-[15px] leading-6 text-neutral-600">{text}</Text> : null}
+          {text ? <Text className="text-center text-sm leading-5 text-neutral-600">{text}</Text> : null}
           {children}
         </View>
       </View>
@@ -110,11 +119,11 @@ export function useOpen() {
 }
 
 /** 6-b 쓰던 것을 두고 나갈 때 묻는 창. */
-export function LeaveDialog({ open, onClose, onLeave, title = "작성을 그만할까요?", text }: { open: boolean; onClose: () => void; onLeave: () => void; title?: string; text: string }) {
+export function LeaveDialog({ open, onClose, onLeave, title, text }: { open: boolean; onClose: () => void; onLeave: () => void; title: string; text: string }) {
   return (
     <Dialog open={open} onClose={onClose} title={title} text={text}>
-      <Button label="나가기" onPress={onLeave} />
-      <TextLink label="계속 쓰기" center onPress={onClose} />
+      <Button label="계속 쓰기" onPress={onClose} />
+      <Button label="나가기" kind="plain" onPress={onLeave} />
     </Dialog>
   );
 }

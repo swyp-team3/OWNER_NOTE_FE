@@ -71,6 +71,7 @@ export function fillSavedPrices(form: EstimateForm, prices: readonly { name: str
 }
 
 export function dealToForm(deal: Deal, copy = false): EstimateForm {
+  if (deal.form && !copy) return { ...deal.form, dealId: deal.id };
   const { customerName, phone, customerType, company, companyNumber, address, title, workDate, workTime, vatMode, deposit, business, dueDate, note } = deal;
   return {
     dealId: copy ? null : deal.id,
@@ -184,7 +185,7 @@ export function businessErrors(info: BusinessInfo): BusinessErrors | null {
   const need = (key: keyof BusinessInfo, text: string) => (info[key].trim() ? undefined : text);
   const errors: BusinessErrors = {
     name: need('name', '이름이나 상호명을 입력해 주세요'),
-    ceo: need('ceo', '성명을 입력해 주세요'),
+    ceo: need('ceo', '대표자 이름을 입력해 주세요'),
     address: need('address', '사업장 주소를 입력해 주세요'),
     bizType: need('bizType', '업태를 입력해 주세요'),
     bizItem: need('bizItem', '종목을 입력해 주세요'),
@@ -202,7 +203,7 @@ export function missingBusiness(info: BusinessInfo | null): string[] {
   const errors = businessErrors(info ?? EMPTY_BUSINESS) ?? {};
   const names: [string, (keyof BusinessInfo)[]][] = [
     ['상호명', ['name']],
-    ['성명', ['ceo']],
+    ['대표자', ['ceo']],
     ['주소', ['address']],
     ['업태', ['bizType']],
     ['종목', ['bizItem']],

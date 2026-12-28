@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { View } from "react-native";
+import { Art } from "../components/art";
 import { Text } from "../components/text";
-import { Button, MicIcon, Screen } from "../components/ui";
+import { Button, Screen } from "../components/ui";
 import { useApp } from "../store/useApp";
 
 // 개발할 때와 팀 시험용 웹에만 있다. 출시 빌드에서는 번들에서 빠진다.
@@ -17,7 +18,8 @@ export default function Start() {
   };
   return (
     <Screen
-      hideTabs
+      open
+      white
       footer={
         <>
           <Button label="시작하기" onPress={go} />
@@ -35,16 +37,14 @@ export default function Start() {
         </>
       }
     >
-      <View className="grow items-center justify-center gap-4 py-10">
-        <View className="h-44 w-44 items-center justify-center rounded-full bg-neutral-100">
-          <MicIcon size={72} color="#262626" />
-        </View>
-        <Text className="text-center text-3xl font-bold leading-10 tracking-tight text-neutral-900" accessibilityRole="header">
-          말 한마디로{"\n"}견적서 끝
+      <View className="gap-1.5 pt-10">
+        <Text className="text-2xl font-semibold leading-9 text-neutral-900" accessibilityRole="header">
+          음성으로{"\n"}견적서를 작성해 보세요
         </Text>
-        <Text className="text-center text-[15px] leading-6 text-neutral-600">
-          작업 내용을 말하면 견적서가 만들어지고,{"\n"}보낸 견적이 입금될 때까지 챙겨 드려요.
-        </Text>
+        <Text className="text-sm text-neutral-600">견적서 작성부터 입금 확인까지 관리</Text>
+      </View>
+      <View className="grow items-center justify-center py-10">
+        <Art name="mic" size={176} />
       </View>
     </Screen>
   );

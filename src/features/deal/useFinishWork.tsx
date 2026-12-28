@@ -1,11 +1,10 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
-import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
-import { Row } from "../../components/ui";
-import { dealName, formatWon, paidTotal, quoteTotal, remaining, type Deal } from "../../lib/deal/deal";
+import { Button, Card, Line, Pair } from "../../components/ui";
+import { remaining, type Deal } from "../../lib/deal/deal";
 import { useApp } from "../../store/useApp";
+import { Amounts, DealHead } from "./parts";
 
 /**
  * 작업 완료(와이어프레임 14-a, 15-d). 남은 돈을 받을 방법을 골라야 '작업 완료'로 바뀐다.
@@ -39,42 +38,28 @@ export function useFinishWork(inDetail = false) {
     }
   };
 
-  const paid = deal ? paidTotal(deal) : 0;
   const sheet = (
     <Sheet
+      gray
       open={deal !== null}
       onClose={() => setDeal(null)}
-      title="작업을 완료했어요"
-      text={`${deal && !inDetail ? `${dealName(deal)}. ` : ""}남은 금액을 어떻게 받을까요?`}
+      title={"작업을 완료했어요!\n남은 금액을 청구할까요?"}
+      text="청구서에서 금액을 조정할 수 있어요"
     >
       {deal ? (
         <>
-          <View className="gap-2 rounded-xl bg-neutral-100 p-4">
-            <Row label="견적 금액" value={formatWon(quoteTotal(deal))} />
-            <Row label={paid && deal.payments.every((p) => p.deposit) ? "받은 돈 · 계약금" : "받은 돈"} value={paid ? `− ${formatWon(paid)}` : "없음"} />
-            <Row strong label="남은 금액" value={formatWon(remaining(deal))} />
-          </View>
-          <Choice dark title="청구서 보내기" text="추가 · 차감 금액이 있거나 정리된 금액을 보내고 싶을 때" onPress={() => choose(true)} />
-          <Choice title="청구서 없이 넘어가기" text="견적 금액대로 받을 때 · 바로 입금 확인 단계로" onPress={() => choose(false)} />
+          <Card>
+            <DealHead deal={deal} label="청구 금액" amount={remaining(deal)} />
+            <Line />
+            <Amounts deal={deal} />
+          </Card>
+          <Pair>
+            <Button label="건너뛰기" kind="white" accessibilityLabel="청구서 없이 건너뛰기" onPress={() => choose(false)} />
+            <Button label="청구서 보내기" onPress={() => choose(true)} />
+          </Pair>
         </>
       ) : null}
     </Sheet>
   );
   return { finish, sheet };
-}
-
-function Choice({ title, text, dark = false, onPress }: { title: string; text: string; dark?: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      className={`min-h-[72px] flex-row items-center gap-3 rounded-xl px-4 py-3 active:scale-[0.98] ${dark ? "bg-neutral-900 active:bg-neutral-700" : "border border-neutral-300 bg-white active:bg-neutral-100"}`}
-      accessibilityRole="button"
-      onPress={onPress}
-    >
-      <View className="flex-1 gap-0.5">
-        <Text className={`text-base font-bold ${dark ? "text-white" : "text-neutral-900"}`}>{title}</Text>
-        <Text className={`text-[13px] leading-5 ${dark ? "text-neutral-200" : "text-neutral-600"}`}>{text}</Text>
-      </View>
-      <Text className={`text-xl ${dark ? "text-white" : "text-neutral-500"}`}>›</Text>
-    </Pressable>
-  );
 }

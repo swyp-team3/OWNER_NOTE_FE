@@ -7,6 +7,7 @@ import { useOpen } from "../../components/overlay";
 import { Button, Field, PickField, Screen } from "../../components/ui";
 import { useCustomers } from "../../features/deal/useCustomers";
 import { readWon } from "../../features/estimate/form";
+import { nextToWrite } from "../../features/estimate/organize";
 import { shortDate, workLabel } from "../../lib/deal/date";
 import { formatNumber } from "../../lib/deal/deal";
 import { useApp } from "../../store/useApp";
@@ -27,7 +28,8 @@ export default function Quick() {
   const [amount, setAmount] = useState("");
   const [tried, setTried] = useState(false);
   const calendar = useOpen();
-  const matches = name.trim() && !picked ? customers.filter((c) => c.name.includes(name.trim())).slice(0, 3) : [];
+  const typed = name.trim();
+  const matches = typed && !picked ? customers.filter((c) => c.name.includes(typed)).slice(0, 3) : [];
   const price = readWon(amount);
 
   const make = () => {
@@ -44,25 +46,25 @@ export default function Quick() {
       lines: [{ name: work || "작업", quantity: 1, unit: "", unitPrice: price }],
       spokenAmount: price,
     });
-    router.replace("/estimate/edit");
+    router.replace(nextToWrite());
   };
 
   return (
     <Screen
       title="직접 입력"
       left="back"
-      tab="new"
       footer={
         <>
-          <Text className="text-center text-[13px] text-neutral-600">품목·주소 등은 다음 화면에서 더 넣을 수 있어요</Text>
+          <Text className="text-center text-xs text-neutral-600">품목·주소 등은 다음 화면에서 더 넣을 수 있어요</Text>
           <Button label="견적서 만들기" onPress={make} />
         </>
       }
     >
-      <Text className="text-xl font-bold text-neutral-900" accessibilityRole="header">
+      <Text className="text-xl font-semibold text-neutral-900" accessibilityRole="header">
         꼭 필요한 것만 입력해요
       </Text>
       <Field
+        white
         label="고객 이름"
         need="필수"
         placeholder="예) 김민수"
@@ -74,26 +76,31 @@ export default function Quick() {
         }}
       />
       {matches.length ? (
-        <View className="rounded-xl border border-neutral-300">
-          {matches.map((c, i) => (
+        <View className="-mt-1 rounded-lg bg-white p-1" style={{ boxShadow: "0 4px 14px rgba(33,40,50,0.18)" }}>
+          {matches.map((c) => (
             <Pressable
               key={c.key}
-              className={`min-h-[56px] justify-center gap-0.5 px-4 py-2 active:bg-neutral-100 ${i ? "border-t border-neutral-200" : ""}`}
+              className="min-h-[56px] justify-center gap-1 rounded-md px-3 py-2 active:bg-neutral-100"
               accessibilityRole="button"
               onPress={() => {
                 setName(c.name);
                 setPicked(c);
               }}
             >
-              <Text className="text-[15px] font-semibold text-neutral-900">{c.name}</Text>
-              <Text className="text-[13px] text-neutral-600">{[c.phone, `최근 거래 ${shortDate(c.last)}`].filter(Boolean).join(" · ")}</Text>
+              <Text className="text-base font-medium text-neutral-900">
+                {c.name.slice(0, c.name.indexOf(typed))}
+                <Text className="text-base font-medium text-main">{typed}</Text>
+                {c.name.slice(c.name.indexOf(typed) + typed.length)}
+              </Text>
+              <Text className="text-xs text-neutral-600">{[c.phone, `최근 거래 ${shortDate(c.last)}`].filter(Boolean).join(" · ")}</Text>
             </Pressable>
           ))}
         </View>
       ) : null}
-      <Field label="작업 내용" need="선택" placeholder="예) 에어컨 청소 2대" value={title} onChangeText={setTitle} />
-      <PickField label="작업 날짜" need="선택" value={workLabel(date, time, true)} placeholder="날짜 선택" action="달력" onPress={calendar.show} />
+      <Field white label="작업 내용" need="선택" placeholder="예) 에어컨 청소 2대" value={title} onChangeText={setTitle} />
+      <PickField white label="작업 날짜" need="선택" value={workLabel(date, time, true)} placeholder="날짜 선택" onPress={calendar.show} />
       <Field
+        white
         label="금액"
         need="필수"
         suffix="원"

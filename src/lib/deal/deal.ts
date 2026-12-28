@@ -1,5 +1,5 @@
 import { calculateQuote, type QuoteLine, type VatMode } from '../quote/calculateQuote.ts';
-import type { BusinessInfo } from '../../features/estimate/form.ts';
+import type { BusinessInfo, EstimateForm } from '../../features/estimate/form.ts';
 import { remainingAmount } from '../receivable/receivable.ts';
 
 // 최종 와이어프레임(12-25)을 돌려 보기 위한 임시 모양과 규칙이다. 데이터 구조·상태·금액 규칙은 백엔드 명세가 나오면 그쪽을 따른다.
@@ -48,6 +48,7 @@ export type Deal = {
   skippedAt: string | null; // 청구서 없이 넘어간 시각
   revisedAt: string | null; // 고객이 열어 본 견적을 고친 시각
   changedAt: string; // 마지막으로 바뀐 시각(목록의 최근 활동 순)
+  form?: EstimateForm; // 작성 중인 견적의 쓰던 칸 그대로
 };
 
 export const STEP_LABELS = ['작성', '발송', '확정', '작업', '청구', '입금'] as const;
@@ -70,7 +71,7 @@ const STATUS: Record<Exclude<Stage, 'sent'>, Status | '작성 중'> = {
   paid: '입금 완료',
 };
 
-export function statusLabel(deal: Pick<Deal, 'stage' | 'viewedAt'>) {
+export function statusLabel(deal: Pick<Deal, 'stage' | 'viewedAt'>): Status | '작성 중' {
   return deal.stage === 'sent' ? (deal.viewedAt ? '고객 열람' : '보냄') : STATUS[deal.stage];
 }
 

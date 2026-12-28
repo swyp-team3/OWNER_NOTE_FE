@@ -20,8 +20,6 @@ export default function BillPreview() {
     <Screen
       title="청구서 미리보기"
       left="back"
-      tab="list"
-      gray
       footer={
         <Pair>
           <Button label="수정하기" kind="plain" onPress={() => goBack()} />

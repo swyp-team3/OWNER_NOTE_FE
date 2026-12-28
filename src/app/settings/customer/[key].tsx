@@ -20,7 +20,7 @@ export default function CustomerDetail() {
   const edit = useOpen();
   if (!customer)
     return (
-      <Screen title="고객 상세" left="back" tab="settings">
+      <Screen title="고객 상세" left="back">
         <Empty mark="!" title="고객을 찾을 수 없어요" text="연락처를 바꿨거나 거래를 지운 고객이에요." />
       </Screen>
     );
@@ -31,8 +31,6 @@ export default function CustomerDetail() {
       title="고객 상세"
       left="back"
       right={{ label: "편집", onPress: edit.show }}
-      tab="settings"
-      gray
       footer={
         <Button
           label="이 고객으로 견적 쓰기"
@@ -44,8 +42,8 @@ export default function CustomerDetail() {
       }
     >
       <Card>
-        <Text className="text-xl font-bold text-neutral-900">{name || "이름 없음"}</Text>
-        <Text className="text-[15px] leading-6 text-neutral-700">
+        <Text className="text-xl font-semibold text-neutral-900">{name || "이름 없음"}</Text>
+        <Text className="text-base leading-6 text-neutral-700">
           {[`${TYPE[customerType]} 고객`, phone].filter(Boolean).join(" · ")}
           {address ? `\n${address}` : ""}
         </Text>
@@ -61,12 +59,12 @@ export default function CustomerDetail() {
             {i ? <Line /> : null}
             <Pressable className="min-h-[44px] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={() => openDeal(d)}>
               <View className="flex-1 gap-0.5">
-                <Text className="text-[15px] font-semibold text-neutral-900">{d.title || "제목 없는 견적"}</Text>
-                <Text className="text-[13px] text-neutral-600">
+                <Text className="text-base font-semibold text-neutral-900">{d.title || "제목 없는 견적"}</Text>
+                <Text className="text-xs text-neutral-600">
                   {stamp(d.createdAt).split(" ")[0]} · {statusLabel(d)}
                 </Text>
               </View>
-              <Text className="text-[15px] font-bold text-neutral-900">{formatWon(chargedTotal(d))}</Text>
+              <Text className="text-base font-semibold text-neutral-900">{formatWon(chargedTotal(d))}</Text>
             </Pressable>
           </View>
         ))}

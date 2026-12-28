@@ -18,8 +18,8 @@ type Props = {
   onSent: (via: SendVia) => void;
 };
 
-const COPY: Record<SendKind, { title: (who: string) => string; text: string; verb: string; link: string }> = {
-  quote: { title: (who) => `${who}에게 견적서 보내기`, text: "고객은 앱 설치 없이 링크로 견적서를 보고 수락할\u00a0수\u00a0있어요.", verb: "보내기", link: "견적서" },
+const COPY: Record<SendKind, { title: (who: string) => string; text?: string; verb: string; link: string }> = {
+  quote: { title: (who) => `${who}에게 견적서 보내기`, verb: "보내기", link: "견적서" },
   revised: { title: () => "수정한 견적서를 알려 주세요", text: "같은 링크에서 바뀐 내용을 확인할 수 있어요.", verb: "알리기", link: "견적서" },
   bill: {
     title: (who) => `${who}에게 청구서 보내기`,
@@ -47,11 +47,12 @@ export function SendSheet(props: Props) {
       open={props.open}
       onClose={editing ? () => setEditing(false) : close}
       title={editing ? "보낼 메시지 수정" : props.kind === "quote" && props.deal.sentAt ? `${who}에게 다시 보내기` : copy.title(who)}
-      text={editing ? linkNote(copy.link) : copy.text}
+      text={editing ? undefined : copy.text}
     >
       {!props.open ? null : editing ? (
         <MessageEditor
           max={200}
+          note={linkNote(copy.link)}
           value={text}
           onCancel={() => setEditing(false)}
           onSave={(value) => {
@@ -69,7 +70,7 @@ export function SendSheet(props: Props) {
 function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { message: string; onEdit: () => void }) {
   const business = useBusinessOf(deal);
   const say = useApp((s) => s.say);
-  const { verb } = COPY[kind];
+  const { verb, link } = COPY[kind];
   // 아직 보내지 않은 견적은 PDF로 저장해도 거래로 남지 않는다(8-b).
   const pdfOnly = kind === "quote" && !deal.sentAt;
   const [saving, setSaving] = useState(false);
@@ -88,7 +89,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { messag
     const saved = await savePaper(deal, business, kind === "bill" ? "bill" : "quote");
     setSaving(false);
     if (!saved) return say("PDF를 만들지 못했어요. 다시 눌러 주세요");
-    if (pdfOnly) return say("PDF로만 저장되고 견적서 자체는 저장되지 않아요");
+    if (pdfOnly) return say("PDF로 저장했어요. 아직 보내지 않아 견적 목록에 ‘작성 중’으로 있어요");
     onClose();
     say(`${kind === "bill" ? "청구서를" : "견적서를"} PDF로 저장했어요`);
   };
@@ -97,16 +98,13 @@ function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { messag
     <>
       <Card soft>
         <View className="flex-row items-center justify-between">
-          <Text className="text-[13px] text-neutral-600">함께 보낼 메시지</Text>
+          <Text className="text-xs text-neutral-600">함께 보낼 메시지</Text>
           <Pressable className="-my-3 -mr-3 min-h-[44px] min-w-[44px] items-center justify-center px-3 active:opacity-50" accessibilityRole="button" accessibilityLabel="메시지 수정" onPress={onEdit}>
-            <Text className="text-sm font-semibold text-neutral-800">수정</Text>
+            <Text className="text-sm font-medium text-neutral-700">수정</Text>
           </Pressable>
         </View>
-        <Text className="text-[15px] leading-6 text-neutral-900">
-          {message}
-          {"\n"}
-          <Text className="text-neutral-500">[링크]</Text>
-        </Text>
+        <Text className="text-sm leading-[22px] text-neutral-900">{message}</Text>
+        <Text className="text-xs font-medium text-main">{link} 링크 포함</Text>
       </Card>
       <Button label={`카카오톡으로 ${verb}`} onPress={() => void send("kakao")} />
       <Pair>

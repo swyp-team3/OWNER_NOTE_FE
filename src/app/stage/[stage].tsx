@@ -1,8 +1,10 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
-import { Badge, Button, Empty, Heading, Screen, Segment } from "../../components/ui";
-import { StageCard, useDue } from "../../features/deal/parts";
-import { useFinishWork } from "../../features/deal/useFinishWork";
+import { Text } from "../../components/text";
+import { Badge, Button, Empty, Pair, Screen, TextTabs } from "../../components/ui";
+import { useFinishList } from "../../features/deal/FinishSheet";
+import { openDeal, useDue } from "../../features/deal/parts";
+import { StageCard } from "../../features/deal/StageCard";
 import { shortDate } from "../../lib/deal/date";
 import type { Deal } from "../../lib/deal/deal";
 import { sortByDueDate } from "../../lib/receivable/receivable";
@@ -10,8 +12,8 @@ import { useApp } from "../../store/useApp";
 
 const VIEWS = {
   confirmed: { title: "견적 목록", count: "견적", sort: "작업일 빠른 순", empty: "확정된 견적이 없어요", hint: "고객이 견적을 수락하면 여기에 모여요." },
-  working: { title: "작업 중", count: "작업 중", sort: "작업일 빠른 순", empty: "작업 중인 거래가 없어요", hint: "확정된 견적에서 작업 확정을 누르면 여기로 와요." },
-  billing: { title: "작업 완료", count: "작업 완료", sort: "D-day순", empty: "작업을 마친 거래가 없어요", hint: "작업을 끝내면 여기에서 입금을 안내할 수 있어요." },
+  working: { title: "작업 중", count: "거래", sort: "작업일 빠른 순", empty: "작업 중인 거래가 없어요", hint: "확정된 견적에서 작업 확정을 누르면 여기로 와요." },
+  billing: { title: "작업 완료", count: "완료", sort: "정산 순", empty: "작업을 마친 거래가 없어요", hint: "작업을 끝내면 여기에서 입금을 안내할 수 있어요." },
 } as const;
 
 type Stage = keyof typeof VIEWS;
@@ -24,7 +26,7 @@ export default function StageList() {
   const { stage } = useLocalSearchParams<{ stage: string }>();
   const deals = useApp((s) => s.deals);
   const updateWithUndo = useApp((s) => s.updateWithUndo);
-  const work = useFinishWork();
+  const work = useFinishList();
   const due = useDue();
   if (!(stage in VIEWS)) return <Redirect href="/" />;
   const view = VIEWS[stage as Stage];
@@ -38,10 +40,10 @@ export default function StageList() {
       return (
         <StageCard
           deal={deal}
-          badge={<Badge text={deal.workDate ? `${shortDate(deal.workDate, true)} 작업` : "일정 미정"} />}
+          arrow
+          badge={<Badge main={deal.workDate !== null} text={deal.workDate ? `${shortDate(deal.workDate, true)} 작업` : "일정 미정"} />}
           below={
             <Button
-              small
               kind="plain"
               label="작업 확정"
               onPress={() => {
@@ -59,22 +61,27 @@ export default function StageList() {
         <StageCard
           deal={deal}
           badge={<Badge text={deal.workDate ? deal.workDate.replace(/-/g, ".") : "일정 미정"} />}
-          action={<Button small kind="plain" label="작업 완료" onPress={() => work.finish(deal)} />}
+          below={
+            <Pair>
+              <Button kind="plain" label="거래 상세" accessibilityLabel={`${deal.title} 거래 상세`} onPress={() => openDeal(deal)} />
+              <Button kind="dark" label="작업 완료하기" onPress={() => work.finish(deal)} />
+            </Pair>
+          }
         />
       );
     const { label, late, today } = due(deal);
     if (deal.stage === "done")
-      return <StageCard deal={deal} amount badge={<Badge text="청구 전" />} action={<Button small label="청구서 보내기" onPress={() => router.push(`/deal/${deal.id}/bill`)} />} />;
+      return <StageCard deal={deal} amount badge={<Badge text="청구 전" />} action={<Button small kind="soft" label="청구서" accessibilityLabel="청구서 보내기" onPress={() => router.push(`/deal/${deal.id}/bill`)} />} />;
     return (
       <StageCard
         deal={deal}
         amount
-        badge={<Badge dark={late || today} text={deal.dueDate ? `입금 ${label}` : label} />}
+        badge={<Badge main={late || today} text={deal.dueDate ? `입금 ${label}` : label} />}
         action={
           deal.dueDate ? (
-            <Button small label="입금 안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />
+            <Button small kind={late || today ? "soft" : "plain"} label="입금안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />
           ) : (
-            <Button small label="정산" onPress={() => router.dismissTo("/settle")} />
+            <Button small kind="plain" label="정산" onPress={() => router.dismissTo("/settle")} />
           )
         }
       />
@@ -82,9 +89,15 @@ export default function StageList() {
   };
 
   return (
-    <Screen title="진행 현황" left="back" tab="home" gray>
-      <Segment items={TABS} value={stage as Stage} onChange={(key) => router.setParams({ stage: key })} />
-      {items.length ? <Heading right={view.sort}>{`${view.count} ${items.length}건`}</Heading> : <Empty mark="✓" title={view.empty} text={view.hint} />}
+    <Screen title="진행 현황" left="back" white={!items.length} top={<TextTabs items={TABS} value={stage as Stage} onChange={(key) => router.setParams({ stage: key })} />}>
+      {items.length ? (
+        <View className="flex-row items-center justify-between pt-1">
+          <Text className="text-sm font-medium text-neutral-900">
+            {view.count} {items.length}건
+          </Text>
+          <Text className="text-xs text-neutral-600">{view.sort}</Text>
+        </View>
+      ) : <Empty mark="✓" title={view.empty} text={view.hint} />}
       {items.map((deal, i) => (
         <View key={deal.id} className={stage === "billing" && i > 0 && i === dated.length ? "mt-4" : ""}>
           {card(deal)}

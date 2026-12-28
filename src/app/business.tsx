@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
+import { View } from "react-native";
 import { Text } from "../components/text";
 import { LeaveDialog } from "../components/overlay";
-import { Button, Card, goBack, Label, Pair, Screen, Segment } from "../components/ui";
+import { Button, Card, goBack, Heading, Pair, Screen, Segment } from "../components/ui";
 import { BusinessFields, useBusinessForm } from "../features/deal/BusinessForm";
 import { missingBusiness, VAT_LABEL } from "../features/estimate/form";
 import type { VatMode } from "../lib/quote/calculateQuote";
@@ -68,40 +69,21 @@ function Fill({ mode, from }: { mode: "first" | "send" | "quote"; from?: string 
       title="내 정보 입력"
       left="back"
       onLeft={() => back(() => goBack("/new"))}
-      guard={(move) => {
-        if (review || (onlyHere && form.dirty)) return setLeaving(() => move);
-        keep();
-        go(move);
-      }}
-      tab="new"
       footer={
         first ? (
-          <>
-            <Text className="text-center text-[13px] text-neutral-600">지금 건너뛰면 견적서를 보낼 때 다시 물어볼게요</Text>
-            <Pair>
-              <Button label="나중에 입력" kind="plain" onPress={later} />
-              <Button label="저장하고 계속" onPress={save} />
-            </Pair>
-          </>
+          <Pair wide>
+            <Button label="나중에 입력" kind="plain" onPress={later} />
+            <Button label="저장하고 계속" onPress={save} />
+          </Pair>
         ) : (
           <Button label={mode === "send" ? "저장하고 계속" : "저장"} onPress={save} />
         )
       }
     >
-      <Text className="text-[15px] text-neutral-700">견적서에 표시될 정보예요</Text>
-      <Card soft>
-        {onlyHere ? (
-          <>
-            <Text className="text-[15px] font-bold text-neutral-900">이 견적서에만 적용돼요</Text>
-            <Text className="text-sm leading-6 text-neutral-700">다음 견적서에도 바꾸려면 설정의 내 정보에서 고쳐 주세요.</Text>
-          </>
-        ) : (
-          <>
-            <Text className="text-[15px] font-bold text-neutral-900">지금 입력해 두면 나중에 입력하지 않아도 돼요</Text>
-            <Text className="text-sm leading-6 text-neutral-700">보낼 때와 다음 견적부터 자동으로 채워져요.{"\n"}설정에서 언제든 바꿀 수 있어요.</Text>
-          </>
-        )}
-      </Card>
+      <View className="gap-1 pb-1">
+        <Text className="text-xl font-bold text-neutral-900">{onlyHere ? "이 견적서에만 적용돼요" : "내 정보를 알려 주세요"}</Text>
+        <Text className="text-sm leading-5 text-neutral-600">{onlyHere ? "다음 견적서에도 바꾸려면 설정의 내 정보에서 고쳐 주세요" : "한 번만 입력하면 돼요"}</Text>
+      </View>
       <BusinessFields form={form} />
       <LeaveDialog
         open={leaving !== null}
@@ -110,8 +92,8 @@ function Fill({ mode, from }: { mode: "first" | "send" | "quote"; from?: string 
           setLeaving(null);
           if (leaving) go(leaving);
         }}
-        title={review ? undefined : "저장하지 않고 나갈까요?"}
-        text={review ? "지금 나가면 정리한 내용이 사라져요." : "지금 나가면 고친 내용이 사라져요."}
+        title="저장하지 않고 나갈까요?"
+        text="지금 나가면 고친 내용이 사라져요."
       />
     </Screen>
   );
@@ -132,8 +114,6 @@ function Settings() {
       title="내 정보"
       left="back"
       onLeft={() => goBack("/settings")}
-      guard={dirty ? (move) => setLeaving(() => move) : undefined}
-      tab="settings"
       footer={
         <Button
           label="저장"
@@ -148,8 +128,10 @@ function Settings() {
       }
     >
       <BusinessFields form={form} />
-      <Label text="부가세 기본값" />
-      <Segment items={VAT_ITEMS} value={vat ?? now} onChange={setVat} />
+      <Card>
+        <Heading>부가세 기본값</Heading>
+        <Segment items={VAT_ITEMS} value={vat ?? now} onChange={setVat} />
+      </Card>
       <LeaveDialog
         open={leaving !== null}
         onClose={() => setLeaving(null)}

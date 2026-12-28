@@ -1,25 +1,27 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { COLOR, Icon } from "../components/icon";
 import { Text } from "../components/text";
 import { Dialog, Sheet, useOpen } from "../components/overlay";
 import { Badge, Button, Empty, Pair, Screen } from "../components/ui";
-import { useDue } from "../features/deal/parts";
+import { openDeal, useDue } from "../features/deal/parts";
 import { shortDate, stampDay } from "../lib/deal/date";
-import { dealName, formatWon, paidTotal, quoteTotal, remaining, STATUSES, statusLabel, type Deal, type Status } from "../lib/deal/deal";
+import { dealName, formatWon, paidTotal, quoteTotal, remaining, STATUSES, statusLabel, type Deal } from "../lib/deal/deal";
 import { useApp } from "../store/useApp";
 
-// 22 전체 견적 목록, 22-a 상태 고르기, 22-b 완전히 지우기. 쓰다 만 견적은 나오지 않는다.
+// 22 전체 견적 목록, 22-a 상태 고르기, 22-b 완전히 지우기. 쓰다 만 견적은 작성 중으로 나온다.
 export default function List() {
-  const deals = useApp((s) => s.deals).filter((d) => d.stage !== "draft");
+  const deals = useApp((s) => s.deals);
   const { remove, say } = useApp.getState();
   const due = useDue();
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatus] = useState<ReturnType<typeof statusLabel> | null>(null);
   const [erasing, setErasing] = useState<Deal | null>(null);
   const picker = useOpen();
   const items = deals.filter((d) => !status || statusLabel(d) === status).sort((a, b) => b.changedAt.localeCompare(a.changedAt));
 
   const note = (d: Deal) => {
+    if (d.stage === "draft") return `${stampDay(d.changedAt)} 저장`;
     if (d.stage === "sent") return d.viewedAt ? `${stampDay(d.viewedAt)} 열람 (${d.viewCount}회)` : `${stampDay(d.sentAt!)} 보냄`;
     if (d.stage === "done") return `${stampDay(d.doneAt!)} 작업 완료`;
     if (d.stage === "billing") return [d.billedAt && `${stampDay(d.billedAt)} 청구`, d.dueDate ? `입금 예정 ${due(d).label}` : "예정일 미정"].filter(Boolean).join(" · ");
@@ -33,39 +35,45 @@ export default function List() {
 
   if (deals.length === 0)
     return (
-      <Screen title="견적 목록" tab="list">
-        <Empty mark="+" title="아직 견적이 없어요" text="말로 견적을 써서 고객에게 보내 보세요.">
-          <Button label="말로 견적 쓰기" onPress={() => router.push("/new/voice")} />
+      <Screen title="견적 목록" tab="list" white>
+        <Empty mark="+" title="아직 견적이 없어요" text="음성으로 견적서를 작성해 보세요.">
+          <Button label="음성 견적서 작성하기" onPress={() => router.push("/new/voice")} />
         </Empty>
       </Screen>
     );
 
   return (
-    <Screen title="견적 목록" tab="list">
+    <Screen title="견적 목록" tab="list" fab>
       <Pressable
-        className="min-h-[50px] flex-row items-center justify-between rounded-xl border border-neutral-300 px-4 active:bg-neutral-100"
+        className="min-h-[50px] flex-row items-center justify-between rounded-lg bg-white px-4 active:bg-neutral-100"
         accessibilityRole="button"
         accessibilityLabel={`상태 ${status ?? "전체"}, 바꾸기`}
         onPress={picker.show}
       >
         <Text className="text-base font-semibold text-neutral-900">{status ?? "상태 전체"}</Text>
-        <Text className="text-base text-neutral-700">⌄</Text>
+        <Icon name="chevron-down" />
       </Pressable>
       <View className="flex-row items-center justify-between">
         <Text className="text-sm text-neutral-700">{items.length}건</Text>
         <Text className="text-sm text-neutral-600">최근 활동 순</Text>
       </View>
-      {items.length === 0 ? <Text className="py-12 text-center text-[15px] text-neutral-600">해당하는 거래가 없어요</Text> : null}
+      {items.length === 0 ? <Text className="py-12 text-center text-sm text-neutral-600">해당하는 거래가 없어요</Text> : null}
       {items.map((deal) => (
-        <View key={deal.id} className="gap-1.5 rounded-2xl border border-neutral-300 p-4">
+        <View key={deal.id} className="gap-1.5 rounded-xl bg-white p-4">
           <View className="flex-row items-center justify-between gap-2 pb-1">
-            <Badge dark={["working", "done", "billing"].includes(deal.stage)} text={statusLabel(deal)} />
-            <Text className="shrink text-right text-[13px] text-neutral-600">{note(deal)}</Text>
+            <Badge main={["working", "done", "billing"].includes(deal.stage)} text={statusLabel(deal)} />
+            <Text className="shrink text-right text-xs text-neutral-600">{note(deal)}</Text>
           </View>
-          <Text className="text-base font-bold text-neutral-900">{dealName(deal)}</Text>
+          <Text className="text-base font-semibold text-neutral-900">{dealName(deal) || "제목 없는 견적"}</Text>
           <Text className="pb-1 text-base font-semibold text-neutral-900">{amount(deal)}</Text>
           <Pair>
-            <Button small kind="plain" label="상세보기" accessibilityLabel={`${dealName(deal)} 상세보기`} onPress={() => router.push(`/deal/${deal.id}`)} />
+            <Button
+              small
+              kind={deal.stage === "draft" ? "soft" : "plain"}
+              label={deal.stage === "draft" ? "이어서 쓰기" : "상세보기"}
+              accessibilityLabel={`${dealName(deal)} ${deal.stage === "draft" ? "이어서 쓰기" : "상세보기"}`}
+              onPress={() => openDeal(deal)}
+            />
             <Button small kind="plain" label="삭제" accessibilityLabel={`${dealName(deal)} 삭제`} onPress={() => setErasing(deal)} />
           </Pair>
         </View>
@@ -73,7 +81,7 @@ export default function List() {
 
       <Sheet open={picker.open} onClose={picker.hide} title="상태 선택">
         <View>
-          {[null, ...STATUSES].map((key) => (
+          {[null, "작성 중" as const, ...STATUSES].map((key) => (
             <Pressable
               key={key ?? "all"}
               className="min-h-[50px] flex-row items-center justify-between border-b border-neutral-200 active:bg-neutral-100"
@@ -84,16 +92,16 @@ export default function List() {
                 picker.hide();
               }}
             >
-              <Text className={`text-base text-neutral-900 ${key === status ? "font-bold" : ""}`}>{key ?? "전체"}</Text>
-              {key === status ? <Text className="text-base font-bold text-neutral-900">✓</Text> : null}
+              <Text className={`text-base text-neutral-900 ${key === status ? "font-semibold" : ""}`}>{key ?? "전체"}</Text>
+              {key === status ? <Icon name="check" color={COLOR.main} /> : null}
             </Pressable>
           ))}
         </View>
       </Sheet>
       <Dialog open={erasing !== null} onClose={() => setErasing(null)} title="견적을 완전히 삭제할까요?" text={erasing ? dealName(erasing) : ""}>
         <View className="gap-1 rounded-xl bg-neutral-100 p-3">
-          <Text className="text-[13px] text-neutral-600">함께 삭제되는 기록</Text>
-          <Text className="text-[15px] font-semibold text-neutral-900">견적서 · 작업 · 청구서 · 입금 기록 전체</Text>
+          <Text className="text-xs text-neutral-600">함께 삭제되는 기록</Text>
+          <Text className="text-sm font-semibold text-neutral-900">견적서 · 작업 · 청구서 · 입금 기록 전체</Text>
         </View>
         <Text className="text-sm text-neutral-700">영구 삭제되어 되돌릴 수 없어요.</Text>
         <Pair>

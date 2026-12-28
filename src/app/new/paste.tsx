@@ -1,10 +1,10 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, TextInput } from "react-native";
-import { Text } from "../../components/text";
-import { Dialog } from "../../components/overlay";
-import { Button, Screen } from "../../components/ui";
-import { organize, startBlank } from "../../features/estimate/organize";
+import { Platform, TextInput } from "react-native";
+import { fontOf, Text } from "../../components/text";
+import { Button, ErrorText, Screen } from "../../components/ui";
+import { organize } from "../../features/estimate/organize";
+import { OrganizeDialogs } from "./voice";
 
 const MAX = 1000;
 
@@ -33,28 +33,24 @@ export default function Paste() {
     <Screen
       title="붙여넣기"
       left="back"
-      tab="new"
       footer={
         <>
-          <Text className="text-center text-[13px] text-neutral-600">고객·날짜·주소·작업·금액을 찾아 정리해요</Text>
-          <Button
-            label="견적 항목으로 정리"
-            disabled={!text.trim()}
-            onPress={() => setStep("organizing")}
-          />
+          <Text className="text-center text-xs text-neutral-600">고객·날짜·주소·작업·금액을 찾아 정리해요</Text>
+          <Button label="견적 항목으로 정리" disabled={!text.trim()} onPress={() => setStep("organizing")} />
         </>
       }
     >
-      <Text className="text-xl font-bold leading-8 text-neutral-900" accessibilityRole="header">
+      <Text className="text-xl font-semibold leading-8 text-neutral-900" accessibilityRole="header">
         고객에게 받은 메시지를{"\n"}붙여넣어 주세요
       </Text>
       {/* 폰에는 클립보드 모듈이 아직 없어 칸을 길게 눌러 붙인다. */}
-      {Platform.OS === "web" ? <Button label="클립보드에서 붙여넣기" kind="soft" small onPress={() => void paste()} /> : null}
+      {Platform.OS === "web" ? <Button label="클립보드에서 붙여넣기" kind="white" small onPress={() => void paste()} /> : null}
       <TextInput
-        className="min-h-[280px] grow rounded-2xl border-2 border-neutral-800 p-4 text-base leading-7 text-neutral-900"
+        className="min-h-[280px] grow rounded-xl border border-neutral-200 bg-white p-4 text-base leading-6 text-neutral-900 focus:border-main"
+        style={fontOf()}
         accessibilityLabel="고객 메시지"
         placeholder="예) 안녕하세요 사장님~ 내일 오후 2시쯤 에어컨 청소 가능할까요?"
-        placeholderTextColor="#737373"
+        placeholderTextColor="#8d939d"
         multiline
         maxLength={MAX}
         textAlignVertical="top"
@@ -64,26 +60,18 @@ export default function Paste() {
           setError("");
         }}
       />
-      <Text className="text-right text-[13px] text-neutral-600">{text.length} / 1,000자</Text>
-      {error ? <Text className="text-sm font-semibold text-neutral-900">{error}</Text> : null}
-      <Dialog open={step === "organizing"} onClose={() => setStep("write")} title="견적 항목으로 정리하고 있어요" text="고객 · 날짜 · 주소 · 작업 · 수량 · 금액">
-        <ActivityIndicator size="large" color="#171717" style={{ marginVertical: 12 }} />
-      </Dialog>
-      <Dialog
-        open={step === "failed"}
+      <Text className="text-right text-xs text-neutral-600">{text.length} / 1,000자</Text>
+      {error ? <ErrorText text={error} /> : null}
+      <OrganizeDialogs
+        step={step}
+        failText="다시 붙여넣거나 직접 입력해 주세요."
+        againLabel="다시 붙여넣기"
         onClose={() => setStep("write")}
-        title="정리가 잘 되지 않았어요"
-        text={"붙여넣은 글을 견적서로 정리하지 못했어요.\n다시 붙여넣거나 직접 입력해 주세요."}
-      >
-        <Button
-          label="다시 붙여넣기"
-          onPress={() => {
-            setStep("write");
-            setText("");
-          }}
-        />
-        <Button label="직접 입력하기" kind="plain" onPress={() => router.replace(startBlank())} />
-      </Dialog>
+        onAgain={() => {
+          setStep("write");
+          setText("");
+        }}
+      />
     </Screen>
   );
 }

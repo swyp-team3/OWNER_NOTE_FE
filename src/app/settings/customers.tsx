@@ -16,7 +16,7 @@ export default function Customers() {
   const digits = q.replace(/\D/g, "");
   const items = customers.filter((c) => c.name.includes(q) || (digits !== "" && c.phone.replace(/\D/g, "").includes(digits)));
   return (
-    <Screen title="고객 관리" left="back" tab="settings">
+    <Screen title="고객 관리" left="back">
       <Field placeholder="이름이나 연락처로 검색" value={query} onChangeText={setQuery} />
       {items.length === 0 ? (
         <Empty mark="✓" title={q ? "찾는 고객이 없어요" : "아직 고객이 없어요"} text={q ? "다른 이름으로 찾아 보세요." : "견적을 쓰면 고객이 자동으로 모여요."} />
@@ -30,9 +30,9 @@ export default function Customers() {
               onPress={() => router.push(`/settings/customer/${encodeURIComponent(c.key)}`)}
             >
               <View className="flex-1 gap-0.5">
-                <Text className="text-[15px] font-bold text-neutral-900">{c.name || "이름 없음"}</Text>
-                <Text className="text-[13px] text-neutral-700">{[TYPE[c.customerType], c.phone].filter(Boolean).join(" · ")}</Text>
-                <Text className="text-[13px] text-neutral-600">
+                <Text className="text-base font-semibold text-neutral-900">{c.name || "이름 없음"}</Text>
+                <Text className="text-xs text-neutral-700">{[TYPE[c.customerType], c.phone].filter(Boolean).join(" · ")}</Text>
+                <Text className="text-xs text-neutral-600">
                   거래 {c.deals.length}건 · 최근 {shortDate(c.last)}
                 </Text>
               </View>

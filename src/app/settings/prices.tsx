@@ -15,7 +15,7 @@ export default function Prices() {
   const [editing, setEditing] = useState<Price | "new" | null>(null);
   const items = prices.filter((p) => p.name.includes(query.trim()));
   return (
-    <Screen title="단가 관리" left="back" tab="settings" right={{ label: "+ 추가", onPress: () => setEditing("new") }}>
+    <Screen title="단가 관리" left="back" right={{ label: "+ 추가", onPress: () => setEditing("new") }}>
       <Field placeholder="품목 검색" value={query} onChangeText={setQuery} />
       {items.length === 0 ? (
         <Empty mark="₩" title={query ? "찾는 품목이 없어요" : "저장한 단가가 없어요"} text={query ? "다른 이름으로 찾아 보세요." : "자주 쓰는 품목과 단가를 저장해 두면\n견적을 쓸 때 바로 넣을 수 있어요."} />
@@ -29,10 +29,10 @@ export default function Prices() {
               onPress={() => setEditing(p)}
             >
               <View className="flex-1 gap-0.5">
-                <Text className="text-[15px] font-semibold text-neutral-900">{p.name}</Text>
-                <Text className="text-[13px] text-neutral-600">최근 사용 {shortDate(p.usedAt)}</Text>
+                <Text className="text-base font-semibold text-neutral-900">{p.name}</Text>
+                <Text className="text-xs text-neutral-600">최근 사용 {shortDate(p.usedAt)}</Text>
               </View>
-              <Text className="text-[15px] font-bold text-neutral-900">{formatWon(p.unitPrice)}</Text>
+              <Text className="text-base font-semibold text-neutral-900">{formatWon(p.unitPrice)}</Text>
             </Pressable>
           ))}
         </Card>

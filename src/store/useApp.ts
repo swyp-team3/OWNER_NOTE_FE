@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
 import { emptyForm, pricedLines, type BusinessInfo, type EstimateForm, type GivenCustomer } from "../features/estimate/form";
@@ -20,6 +20,7 @@ type Data = {
   heard: string; // 말하거나 붙여넣은 글
   pasted: boolean; // heard가 붙여넣은 글인지
   form: EstimateForm | null; // 쓰고 있는 견적
+  leftover: EstimateForm | null; // 앱을 내렸을 때 쓰던 견적. 앱이 꺼졌으면 다음에 켤 때 작성 중으로 남긴다
   given: GivenCustomer | null; // 고객 상세에서 정해 둔 고객
   alerts: { viewed: boolean; due: boolean };
   readAt: string | null;
@@ -34,6 +35,8 @@ type State = Data & {
   newForm: (values?: Partial<EstimateForm>) => void;
   editForm: (values: Partial<EstimateForm>) => void;
   saveForm: () => string;
+  /** 쓰던 새 견적을 '작성 중'으로 남기고 닫는다. 이미 보낸 견적을 고치던 것은 남기지 않는다. */
+  keepDraft: () => void;
   update: (id: string, change: (deal: Deal) => Partial<Deal>) => void;
   /** 바꾼 뒤 '되돌리기'가 달린 알림을 띄운다 */
   updateWithUndo: (id: string, change: (deal: Deal) => Partial<Deal>, text: string) => void;
@@ -56,16 +59,20 @@ export const INITIAL: Data = {
   heard: "",
   pasted: false,
   form: null,
+  leftover: null,
   given: null,
   alerts: { viewed: true, due: true },
   readAt: null,
 };
 
+/** 로그인 없이 둘러보기를 골랐을 때의 signedIn 값 */
+export const GUEST = "둘러보기";
+
 /** 새 견적의 부가세 */
 export const vatFor = ({ vatDefault, business }: Pick<Data, "vatDefault" | "business">): VatMode => vatDefault ?? (business?.number ? "separate" : "none");
 
 const now = () => new Date().toISOString();
-// 다 쓰지 않은 견적은 남기지 않는다(6-b). 웹은 새로 고침을 견디게 둔다.
+// 쓰는 중인 칸은 나갈 때 거래로 남긴다(keepDraft). 웹은 새로 고침을 견디게 둔다.
 const PASSING = ["toast", "voiceHidden", "given", ...(Platform.OS === "web" ? [] : ["form", "heard", "pasted"])];
 
 /** 알림이 뜨거나 글자를 칠 때마다 전체를 다시 쓰지 않도록, 남길 값이 바뀌었을 때만 쓴다. */
@@ -89,6 +96,33 @@ const storage: PersistStorage<State> = {
 };
 let toastId = 0;
 
+function toFields({ dealId: _, spokenAmount: __, vagueTime: ___, lines, ...rest }: EstimateForm) {
+  return { ...rest, customerName: rest.customerName.trim(), title: rest.title.trim(), company: rest.company.trim(), lines: pricedLines(lines) };
+}
+
+const newDraft = (fields: ReturnType<typeof toFields> & Pick<Deal, "form">, deals: readonly Deal[]): Deal => ({
+  ...fields,
+  id: `${Date.now().toString(36)}${deals.length}`,
+  no: nextQuoteNo(deals, todayInSeoul()),
+  stage: "draft",
+  billNote: "",
+  added: [],
+  deducted: [],
+  payments: [],
+  createdAt: now(),
+  sentAt: null,
+  sentVia: null,
+  viewedAt: null,
+  viewCount: 0,
+  acceptedAt: null,
+  acceptedBy: null,
+  doneAt: null,
+  billedAt: null,
+  skippedAt: null,
+  revisedAt: null,
+  changedAt: now(),
+});
+
 // 서버가 없어 이 기기에만 둔다. 앱을 껐다 켜도 남는다. API가 나오면 deals·business부터 옮긴다.
 export const useApp = create<State>()(
   persist(
@@ -105,9 +139,8 @@ export const useApp = create<State>()(
       saveForm: () => {
         const { form, deals } = get();
         if (!form) throw new Error("저장할 견적이 없습니다");
-        const { dealId, spokenAmount: _, vagueTime: __, lines, ...rest } = form;
-        const fields = { ...rest, customerName: rest.customerName.trim(), title: rest.title.trim(), company: rest.company.trim(), lines: pricedLines(lines) };
-        const old = deals.find((d) => d.id === dealId);
+        const fields = { ...toFields(form), form: undefined };
+        const old = deals.find((d) => d.id === form.dealId);
         if (old) {
           get().update(old.id, () => ({
             ...fields,
@@ -121,34 +154,21 @@ export const useApp = create<State>()(
           set({ form: null });
           return old.id;
         }
-        const today = todayInSeoul();
-        const kept = deals.filter((d) => d.stage !== "draft"); // 보내지 않고 닫은 견적은 이어 쓰지 않는다
-        const no = nextQuoteNo(kept, today);
-        const id = `${Date.now().toString(36)}${deals.length}`;
-        const deal: Deal = {
-          ...fields,
-          id,
-          no,
-          stage: "draft",
-          billNote: "",
-          added: [],
-          deducted: [],
-          payments: [],
-          createdAt: now(),
-          sentAt: null,
-          sentVia: null,
-          viewedAt: null,
-          viewCount: 0,
-          acceptedAt: null,
-          acceptedBy: null,
-          doneAt: null,
-          billedAt: null,
-          skippedAt: null,
-          revisedAt: null,
-          changedAt: now(),
-        };
-        set({ deals: [deal, ...kept], form: null, given: null, heard: "" });
-        return id;
+        const deal = newDraft(fields, deals);
+        set({ deals: [deal, ...deals], form: null, given: null, heard: "" });
+        return deal.id;
+      },
+      keepDraft: () => {
+        const { form, deals } = get();
+        if (!form) return;
+        const old = deals.find((d) => d.id === form.dealId);
+        const written = form.customerName || form.phone || form.address || form.title || form.note || form.workDate || form.lines.length;
+        const fields = { ...toFields(form), form };
+        if (old?.stage === "draft") return get().update(old.id, () => fields);
+        if (form.dealId || !written) return; // 보낸 견적을 고치던 것이거나, 지운 견적이거나, 쓴 것이 없다
+        const deal = newDraft(fields, deals);
+        // 나가는 화면이 아직 form을 보고 있어 비우지 않고, 다시 불러도 같은 거래에 쓰이게 번호를 남긴다.
+        set({ deals: [deal, ...deals], form: { ...form, dealId: deal.id } });
       },
 
       update: (id, change) => set((s) => ({ deals: s.deals.map((d) => (d.id === id ? { ...d, changedAt: now(), ...change(d) } : d)) })),
@@ -178,7 +198,7 @@ export const useApp = create<State>()(
             const payments = [...d.payments, payment];
             return { payments, stage: settledStage({ ...d, payments }) };
           },
-          all ? "전액 받아 거래를 완료했어요" : `받음 처리했어요 · ${formatWon(payment.amount)}`,
+          all ? "전액 받아 거래를 완료했어요" : `입금을 기록했어요 · ${formatWon(payment.amount)}`,
         );
       },
       editPayment: (id, index, payment) =>
@@ -188,7 +208,7 @@ export const useApp = create<State>()(
             const payments = d.payments.map((p, i) => (i === index ? payment : p));
             return { payments, stage: settledStage({ ...d, payments }) };
           },
-          `받은 돈을 고쳤어요 · ${formatWon(payment.amount)}`,
+          `입금 기록을 고쳤어요 · ${formatWon(payment.amount)}`,
         ),
       removePayment: (id, index) =>
         get().update(id, (d) => {
@@ -207,6 +227,18 @@ export const useApp = create<State>()(
     },
   ),
 );
+
+if (Platform.OS !== "web") {
+  const { leftover, keepDraft } = useApp.getState();
+  if (leftover) {
+    useApp.setState({ form: leftover, leftover: null });
+    keepDraft();
+  }
+  AppState.addEventListener("change", (state) => {
+    if (state === "background") useApp.setState((s) => ({ leftover: s.form }));
+    else if (state === "active") useApp.setState({ leftover: null });
+  });
+}
 
 export const useDeal = (id: string | undefined) => useApp((s) => s.deals.find((d) => d.id === id));
 /** 견적서·청구서에 넣을 내 정보 */

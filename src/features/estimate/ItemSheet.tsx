@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
-import { Text } from "../../components/text";
+import { Icon } from "../../components/icon";
+import { fontOf, Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
-import { Button, ErrorText, Field, Label, Pair, Row, selectAll } from "../../components/ui";
+import { Button, ErrorText, Field, Label, Pair, selectAll } from "../../components/ui";
 import { formatNumber, formatWon } from "../../lib/deal/deal";
 import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
@@ -54,38 +55,40 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
         onChangeText={setName}
       />
       <View className="flex-row gap-3">
-        <View className="w-[136px] gap-1.5">
+        <View className="w-[152px] gap-1.5">
           <Label text="수량" />
-          <View className="h-[50px] flex-row items-center justify-between rounded-xl border border-neutral-300">
-            <Step label="수량 줄이기" text="−" disabled={quantity <= 1} onPress={() => step(-1)} />
+          <View className="h-[50px] flex-row items-center rounded-lg bg-neutral-100 px-1">
+            <Step label="수량 줄이기" icon="minus" disabled={quantity <= 1} onPress={() => step(-1)} />
             <TextInput
-              className="h-12 min-w-0 flex-1 text-center text-base font-bold text-neutral-900"
+              className="h-12 min-w-0 flex-1 p-0 text-center text-base text-neutral-900"
+              style={fontOf("font-semibold")}
               accessibilityLabel="수량"
               keyboardType="decimal-pad"
               {...selectAll(count)}
               value={count}
               onChangeText={(v) => /^\d{0,5}(\.\d?)?$/.test(v) && setCount(v)}
             />
-            <Step label="수량 늘리기" text="+" disabled={quantity >= 99_998} onPress={() => step(1)} />
+            <Step label="수량 늘리기" icon="plus" disabled={quantity >= 99_998} onPress={() => step(1)} />
           </View>
+          {tried && !quantity ? <ErrorText text="수량을 입력해 주세요" /> : null}
         </View>
         <View className="flex-1">
-          <Field label="단위" need="선택" placeholder="예) 대, 개, m²" maxLength={6} value={unit} onChangeText={setUnit} />
+          <Field
+            label="단가"
+            need="필수"
+            suffix="원"
+            placeholder="0"
+            keyboardType="number-pad"
+            value={price === null ? "" : formatNumber(price)}
+            error={tried && price === null ? "단가를 입력해 주세요" : undefined}
+            onChangeText={(v) => setPrice(readWon(v))}
+          />
         </View>
       </View>
-      {tried && !quantity ? <ErrorText text="수량을 입력해 주세요" /> : null}
-      <Field
-        label="단가"
-        need="필수"
-        suffix="원"
-        placeholder="0"
-        keyboardType="number-pad"
-        value={price === null ? "" : formatNumber(price)}
-        error={tried && price === null ? "단가를 입력해 주세요" : undefined}
-        onChangeText={(v) => setPrice(readWon(v))}
-      />
-      <View className="rounded-xl bg-neutral-100 p-4">
-        <Row strong label="금액" value={formatWon(lineAmount({ quantity: quantity || 0, unitPrice: price ?? 0 }))} />
+      <Field label="단위" need="선택" placeholder="예) 대, 개, m²" maxLength={6} value={unit} onChangeText={setUnit} />
+      <View className="flex-row flex-wrap items-center justify-between gap-x-4 rounded-lg bg-neutral-100 px-4 py-3">
+        <Text className="text-sm text-neutral-700">금액</Text>
+        <Text className="text-xl font-bold text-neutral-900">{formatWon(lineAmount({ quantity: quantity || 0, unitPrice: price ?? 0 }))}</Text>
       </View>
       {index === null ? (
         <Button label="저장" onPress={save} />
@@ -106,16 +109,18 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
   );
 }
 
-function Step({ label, text, disabled, onPress }: { label: string; text: string; disabled: boolean; onPress: () => void }) {
+function Step({ label, icon, disabled, onPress }: { label: string; icon: "minus" | "plus"; disabled: boolean; onPress: () => void }) {
   return (
     <Pressable
-      className={`h-12 w-11 items-center justify-center active:opacity-50 ${disabled ? "opacity-30" : ""}`}
+      className={`h-[42px] w-10 items-center justify-center rounded-md bg-white active:opacity-50 ${disabled ? "opacity-50" : ""}`}
+      hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
     >
-      <Text className="text-xl text-neutral-900">{text}</Text>
+      <Icon name={icon} size={16} />
     </Pressable>
   );
 }

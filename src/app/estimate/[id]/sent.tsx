@@ -10,9 +10,8 @@ export default function Sent() {
   if (!deal) return <NotFound />;
   return (
     <SentView
-      tab="new"
       title="견적서를 보냈어요"
-      text={"고객이 열람하거나 수락했는지는\n거래 상세에서 확인할 수 있어요"}
+      deal={deal}
       steps={[
         { label: "견적서 작성", note: "완료", done: true },
         { label: "견적서 발송", note: "방금 전", done: true },

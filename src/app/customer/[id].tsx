@@ -25,7 +25,7 @@ export default function CustomerView() {
   const [quoteOpen, setQuoteOpen] = useState(false); // 다시 보기로 연 견적서
 
   const frame = (children: ReactNode, footer?: ReactNode) => (
-    <Screen hideTabs gray footer={footer}>
+    <Screen open footer={footer}>
       {children}
     </Screen>
   );
@@ -71,7 +71,7 @@ export default function CustomerView() {
     return frame(
       <>
         <Text className="text-[15px] text-neutral-800">{from}에서 보낸 청구서</Text>
-        {left <= 0 ? <Badge dark text="입금 완료" /> : deal.dueDate ? <Badge text={`입금 예정 ${shortDate(deal.dueDate)}`} /> : null}
+        {left <= 0 ? <Badge main text="입금 완료" /> : deal.dueDate ? <Badge text={`입금 예정 ${shortDate(deal.dueDate)}`} /> : null}
         <QuotePaper kind="bill" deal={deal} business={business} onOpenQuote={() => setQuoteOpen(true)} />
         {account}
         <Button label="처음 견적서 보기" kind="plain" onPress={() => setQuoteOpen(true)} />

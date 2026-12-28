@@ -12,9 +12,8 @@ export default function BillSent() {
   if (!deal) return <NotFound />;
   return (
     <SentView
-      tab="settle"
       title="청구서를 보냈어요"
-      text={`${deal.dueDate ? `${monthDay(deal.dueDate)}까지 ` : ""}${formatWon(remaining(deal))}을 받을 예정이에요\n돈이 들어오면 정산에서 받음을 눌러 주세요`}
+      text={`${deal.dueDate ? `${monthDay(deal.dueDate)}까지 ` : ""}${formatWon(remaining(deal))}을 받을 예정이에요\n돈이 들어오면 정산에서 입금 기록을 눌러 주세요`}
       steps={[
         { label: "작업 완료", note: deal.doneAt ? stampDay(deal.doneAt) : "", done: true },
         { label: "청구서 발송", note: "방금 전", done: true },
