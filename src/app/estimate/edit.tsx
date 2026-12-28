@@ -1,6 +1,6 @@
-import { Redirect, router, useLocalSearchParams, useNavigation } from "expo-router";
+import { Redirect, router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, View, type TextInput } from "react-native";
 import { Text } from "../../components/text";
 import { DateSheet } from "../../components/calendar";
@@ -32,11 +32,13 @@ export default function EditEstimate() {
   const deal = useDeal(id);
   const form = useApp((s) => s.form);
   const patch = useApp((s) => s.patch);
-  // 저장한 거래를 열면 그 내용으로 칸을 채운다.
+  // 저장한 거래를 열면 그 내용으로 칸을 채운다. 뒤에 깔려 있을 때는 채우지 않는다. 앞에서 쓰는 새 견적을 덮기 때문이다.
   const ready = id ? form?.dealId === id : form !== null;
-  useEffect(() => {
-    if (deal && !ready) patch({ form: dealToForm(deal) });
-  }, [deal, ready, patch]);
+  useFocusEffect(
+    useCallback(() => {
+      if (deal && !ready) patch({ form: dealToForm(deal) });
+    }, [deal, ready, patch]),
+  );
   if (id && !deal) return <Redirect href="/list" />;
   if (!id && !form) return <Redirect href="/new" />;
   return form && ready ? <Editor key={id ?? "new"} form={form} sent={deal !== undefined && deal.stage !== "draft"} /> : null;
