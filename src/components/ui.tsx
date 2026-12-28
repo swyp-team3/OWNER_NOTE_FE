@@ -263,9 +263,10 @@ export function Field({ label, need, error, hint, suffix, white = false, multili
       <View
         className={`flex-row items-center ${make && on ? "border-[1.5px] px-[10.5px]" : "border px-[11px]"} ${multiline && !make ? "rounded-xl" : make ? "rounded-lg" : "rounded-md"} ${error ? "border-danger bg-danger-soft" : on ? "border-main bg-white" : white ? "border-white bg-white" : "border-neutral-100 bg-neutral-100"}`}
       >
+        {/* 한 줄 칸에 줄 높이가 있으면 아이폰에서 글자가 아래로 처진다 */}
         <TextInput
           ref={inputRef}
-          className={`min-w-0 flex-1 px-0 text-base ${error ? "text-danger" : make ? "text-neutral-950" : "text-neutral-700"} ${multiline ? "min-h-[96px] py-3" : make && on ? "h-[45px] py-0" : "h-[46px] py-0"}`}
+          className={`min-w-0 flex-1 px-0 ${multiline ? "text-base" : "text-[16px]"} ${error ? "text-danger" : make ? "text-neutral-950" : "text-neutral-700"} ${multiline ? "min-h-[96px] py-3" : make && on ? "h-[45px] py-0" : "h-[46px] py-0"}`}
           style={fontOf()}
           accessibilityLabel={label ?? input.placeholder}
           placeholderTextColor={make ? COLOR.gray : COLOR.hint}
