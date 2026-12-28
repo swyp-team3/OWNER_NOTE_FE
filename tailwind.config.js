@@ -5,6 +5,16 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
+      // 디자인 시스템 Typography 표에 적힌 크기와 줄 높이
+      fontSize: {
+        xs: ["12px", "18px"],
+        sm: ["14px", "20px"],
+        base: ["16px", "24px"],
+        lg: ["18px", "28px"],
+        xl: ["20px", "30px"],
+        "2xl": ["24px", "36px"],
+        "3xl": ["28px", "42px"],
+      },
       // 피그마 DesignSystem과 Mobile Design_시안 캡처(12-28 밤)에서 읽은 값. 색은 모두 여기서만 고친다.
       colors: {
         main: { DEFAULT: "#4e41ff", pressed: "#412edf", deep: "#2f2594", soft: "#f2f4ff", tint: "#e5eafe", line: "#cbd3f7" },
