@@ -12,7 +12,7 @@ export async function savePaper(deal: Deal, business: BusinessInfo | null, kind:
     const named = new File(Paths.cache, paperName(deal, kind));
     if (named.exists) named.delete();
     const made = new File(uri);
-    made.move(named);
+    await made.move(named);
     await shareAsync(named.uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf", dialogTitle: kind === "bill" ? "청구서 PDF" : "견적서 PDF" });
     return true;
   } catch {
