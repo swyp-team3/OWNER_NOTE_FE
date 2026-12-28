@@ -42,7 +42,7 @@ export function paperData(deal: Deal, business: BusinessInfo | null, kind: 'quot
     : split.after === 0
       ? `전액 선불 ${formatWon(split.before)} (작업 전)`
       : `계약금${rate} ${formatWon(split.before)} (작업 전)\n잔금 ${formatWon(split.after)} (${after})`;
-  const work = deal.workDate ? `${dots(deal.workDate)} (${weekday(deal.workDate)})${deal.workTime ? ` ${timeLabel(deal.workTime)}` : ''}` : '일정 협의';
+  const work = deal.workDate ? `${dots(deal.workDate)} (${weekday(deal.workDate)})${deal.workTime ? ` ${timeLabel(deal.workTime)}` : ''}` : deal.workTime ? `날짜 협의, ${timeLabel(deal.workTime)}` : '일정 협의';
   const account = from.account ? `${from.bank} ${from.account} (예금주 ${from.holder})` : '미입력';
   const note = bill ? deal.billNote : deal.note;
   return { bill, from, rows, supply, vat, due, issued, vatNote, terms, work, account, note, quoteSum: quote.total };

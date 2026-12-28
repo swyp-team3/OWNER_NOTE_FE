@@ -55,8 +55,10 @@ function Fill({ mode, from }: { mode: "first" | "send" | "quote"; from?: string 
     if (!business) return;
     if (onlyHere) editForm({ business });
     else {
+      // 말하거나 골라서 기본값과 달라진 부가세는 그대로 둔다.
+      const before = vatFor(useApp.getState());
       patch({ business });
-      if (first) editForm({ vatMode: vatFor(useApp.getState()) });
+      if (first && useApp.getState().form?.vatMode === before) editForm({ vatMode: vatFor(useApp.getState()) });
     }
     go(first ? () => router.replace("/estimate/edit") : () => goBack("/list"));
   };

@@ -38,7 +38,7 @@ export function bothTimes(vague: string): string[] {
 }
 
 export function workLabel(date: string | null, time: string | null, long = false): string {
-  if (!date) return '';
+  if (!date) return time ? `날짜 미정 ${timeLabel(time)}` : '';
   return `${long ? longDate(date) : shortDate(date, true)}${time ? ` ${timeLabel(time)}` : ''}`;
 }
 

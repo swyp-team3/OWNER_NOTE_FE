@@ -94,6 +94,7 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     .replace(/["“”]/g, ' ')
     .replace(/\[(?:오전|오후)\s*\d{1,2}:\d{2}\]/g, ' ') // 카톡이 붙인 보낸 시각
     .replace(/[?!…]+/g, '.')
+    .replace(/,[ \t]*\n\s*/g, ', ') // 쉼표 뒤에서 줄을 바꾼 주소
     .replace(/(?<![\d만천백십억원]\s?)~|~(?!\s*[\d일이삼사오육칠팔구십백천])/g, ' ')
     .replace(/\d+\s*분\s?(?:짜리|분량|길이)|(?<=^|\s)한편(?=\s)/g, ' ')
     .replace(/이사\s*(?:(?:전|후)에?|(?:갈|가는|들어가는|나가는|나온)\s?집)(?=[\s,])/g, ' ') // 이사가 맡길 작업이 아닌 말
@@ -177,6 +178,7 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
     // 전화번호 옆이나 인사 뒤, 글 끝에 적은 이름
     take(new RegExp(`(?:\\||저는|제\\s이름은|안녕하세요[\\s.,]*)\\s*(${NAME})(?:입니다|이에요|예요|이라고|라고)?(?=\\s*[\\n,.|]|\\s*$)`), (m) => isName(m[1])) ??
     take(new RegExp(`(?:(?:^|[\\n,.|])\\s*(${NAME})|\\s(${NAME})(?:입니다|이에요|예요))(?=\\s*\\|)`), (m) => (phone ? isName(m[1] ?? m[2]) : null)) ??
+    take(new RegExp(`^\\s*(${NAME})(?:입니다|이에요|예요)(?=\\s*[\\n,.])`), (m) => isName(m[1])) ??
     take(new RegExp(`(?:고객|손님)(?:은|:|\\s?이름은)\\s*(?!이사)(${NAME})(?:입니다|이에요|예요|이고|이요|요)?(?=\\s*[\\n,.|]|\\s*$)`), (m) => isName(m[1])) ??
     // 끝에 붙인 이름. '조명등입니다'처럼 물건 이름일 수 있는 끝 글자는 읽지 않는다.
     take(new RegExp(`(?:[요다]\\s|[.|]\\s*)(${NAME})(?:입니다|이에요|예요)[\\s.]*$`), (m) => (/[등창문대기실장방판구]$/.test(m[1]) ? null : isName(m[1]))) ??

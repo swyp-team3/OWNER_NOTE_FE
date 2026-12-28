@@ -190,11 +190,11 @@ function DateBody({ date: first, time: firstTime = null, withTime = false, picks
       ) : null}
       <View className="gap-2 px-4 pt-4">
       <Button
-        label={date ? `${longDate(date).replace(/ \(.\)/, "")}${withTime && time ? ` ${timeLabel(time)}` : ""} 선택` : "날짜를 골라 주세요"}
-        disabled={!date}
+        label={date ? `${longDate(date).replace(/ \(.\)/, "")}${withTime && time ? ` ${timeLabel(time)}` : ""} 선택` : withTime && time ? `날짜 없이 ${timeLabel(time)} 선택` : "날짜를 골라 주세요"}
+        disabled={!date && !(withTime && time)}
         onPress={() => save(date, time)}
       />
-      {clearLabel && first ? <Button label={clearLabel} kind="plain" onPress={() => save(null, null)} /> : null}
+      {clearLabel && (first || firstTime) ? <Button label={clearLabel} kind="plain" onPress={() => save(null, null)} /> : null}
       </View>
     </>
   );

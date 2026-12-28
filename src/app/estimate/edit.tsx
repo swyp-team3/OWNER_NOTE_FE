@@ -89,9 +89,11 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
     if (found) {
       say("확인할 칸이 있어요");
       // 빈칸으로 옮긴다. 품목은 고칠 창을 바로 연다.
-      const bad = form.lines.findIndex((line) => !line.name.trim() || line.unitPrice === null);
+      const empty = form.lines.findIndex((line) => !line.name.trim() || line.unitPrice === null);
+      const sums = form.lines.map((line) => line.quantity * (line.unitPrice ?? 0));
+      const bad = empty < 0 ? sums.indexOf(Math.max(...sums)) : empty; // 빈칸이 없으면 금액이 너무 큰 것이다
       if (found.title) workInfo.show();
-      else if (found.lines) setItem({ index: bad < 0 ? null : bad });
+      else if (found.lines) setItem({ index: bad < 0 ? null : bad, check: true });
       else depositInput.current?.focus();
       return;
     }

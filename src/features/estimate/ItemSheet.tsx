@@ -10,18 +10,19 @@ import { useApp } from "../../store/useApp";
 import { readWon, retitle } from "./form";
 import { Duo } from "./parts";
 
-export type ItemTarget = { index: number | null } | null; // index가 null이면 새 품목
+/** index가 null이면 새 품목. check면 빈칸을 처음부터 빨갛게 보인다 */
+export type ItemTarget = { index: number | null; check?: boolean } | null;
 
 /** 6-a 품목 추가·수정 */
 export function ItemSheet({ target, onClose }: { target: ItemTarget; onClose: () => void }) {
   return (
     <Sheet open={target !== null} onClose={onClose} title={target?.index == null ? "품목 추가" : "품목 수정"}>
-      {target ? <Body index={target.index} onClose={onClose} /> : null}
+      {target ? <Body index={target.index} check={target.check} onClose={onClose} /> : null}
     </Sheet>
   );
 }
 
-function Body({ index, onClose }: { index: number | null; onClose: () => void }) {
+function Body({ index, check = false, onClose }: { index: number | null; check?: boolean; onClose: () => void }) {
   const lines = useApp((s) => s.form?.lines ?? []);
   const title = useApp((s) => s.form?.title ?? "");
   const editForm = useApp((s) => s.editForm);
@@ -30,7 +31,7 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
   const [count, setCount] = useState(String(old?.quantity ?? 1));
   const [unit, setUnit] = useState(old?.unit ?? "");
   const [price, setPrice] = useState<number | null>(old?.unitPrice ?? null);
-  const [tried, setTried] = useState(false);
+  const [tried, setTried] = useState(check);
   const quantity = Number(count);
   const step = (by: number) => setCount(String(Math.round((quantity + by) * 10) / 10));
 

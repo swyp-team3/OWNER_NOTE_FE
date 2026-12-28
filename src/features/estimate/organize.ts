@@ -10,7 +10,7 @@ export function organize(text: string, pasted = false): boolean {
   if (nothingFound(parsed)) return false;
   const state = useApp.getState();
   const form = fillCustomer(fillSavedPrices(parsedToForm(parsed, vatFor(state)), state.prices, text), state.given);
-  state.patch({ heard: text, pasted, form });
+  state.patch({ heard: text, pasted, form, organized: JSON.stringify(form) });
   return true;
 }
 

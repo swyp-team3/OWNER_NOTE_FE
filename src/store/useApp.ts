@@ -18,6 +18,7 @@ type Data = {
   vatDefault: VatMode | null; // null이면 사업자등록번호가 있을 때 별도, 없을 때 미적용
   prices: Price[];
   heard: string; // 말하거나 붙여넣은 글
+  organized: string; // 글을 막 나눈 견적. 그 뒤로 고쳤는지 볼 때 쓴다
   pasted: boolean; // heard가 붙여넣은 글인지
   form: EstimateForm | null; // 쓰고 있는 견적
   leftover: EstimateForm | null; // 앱을 내렸을 때 쓰던 견적. 앱이 꺼졌으면 다음에 켤 때 작성 중으로 남긴다
@@ -59,6 +60,7 @@ export const INITIAL: Data = {
   heard: "",
   pasted: false,
   form: null,
+  organized: "",
   leftover: null,
   given: null,
   alerts: { viewed: true, due: true },
@@ -73,7 +75,7 @@ export const vatFor = ({ vatDefault, business }: Pick<Data, "vatDefault" | "busi
 
 const now = () => new Date().toISOString();
 // 쓰는 중인 칸은 나갈 때 거래로 남긴다(keepDraft). 웹은 새로 고침을 견디게 둔다.
-const PASSING = ["toast", "voiceHidden", "given", ...(Platform.OS === "web" ? [] : ["form", "heard", "pasted"])];
+const PASSING = ["toast", "voiceHidden", "given", ...(Platform.OS === "web" ? [] : ["form", "heard", "pasted", "organized"])];
 
 /** 알림이 뜨거나 글자를 칠 때마다 전체를 다시 쓰지 않도록, 남길 값이 바뀌었을 때만 쓴다. */
 let written: Record<string, unknown> = {};

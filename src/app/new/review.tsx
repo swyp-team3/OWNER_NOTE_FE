@@ -32,7 +32,7 @@ export default function Review() {
   const words = useOpen();
   const redo = useOpen();
   const half = useOpen();
-  const [first] = useState(() => JSON.stringify(form));
+  const first = useApp((s) => s.organized);
   const today = useToday();
   const navigation = useNavigation();
   // 다시 말하기와 견적서 만들기는 화면을 바꾸는 이동이라 묻지 않는다.
