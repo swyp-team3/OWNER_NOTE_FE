@@ -4,7 +4,7 @@ import { Text } from "../../components/text";
 import { shortDate } from "../../lib/deal/date";
 import { formatNumber, formatWon, fullName, koreanAmount, type Deal } from "../../lib/deal/deal";
 import type { BusinessInfo } from "../estimate/form";
-import { closing, dots, paperData, paperNo } from "./paper";
+import { closing, customerNo, dots, paperData, paperNo } from "./paper";
 
 /** 가장 긴 글이 한 줄에 들어가는 칸 너비 */
 const fit = (values: (string | number)[], min: number) => Math.max(min, ...values.map((v) => String(v).length * 7.4 + 10));
@@ -63,6 +63,7 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
       <View className="flex-row items-end justify-between gap-2">
         <View className="shrink">
           <Text className="text-base font-bold text-neutral-900">{fullName(deal) || "고객"} 귀하</Text>
+          {customerNo(deal) ? <Text className="text-xs text-neutral-900">{customerNo(deal)}</Text> : null}
           <Text className="text-xs text-neutral-500">아래와 같이 {bill ? "청구" : "견적"}합니다.</Text>
         </View>
         <View className="items-end">

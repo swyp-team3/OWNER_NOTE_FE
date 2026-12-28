@@ -46,9 +46,15 @@ function Fill({ mode, from }: { mode: "first" | "send" | "quote"; from?: string 
   const back = (move: () => void) => {
     if (onlyHere && form.dirty) return setLeaving(() => move);
     keep();
+    if (first && !review) {
+      // 빠르게 쓰거나 복사한 견적은 돌아갈 쓰기 화면이 없어 작성 중으로 남긴다.
+      const { deals, keepDraft, say } = useApp.getState();
+      keepDraft();
+      if (useApp.getState().deals !== deals) say("쓰던 견적을 견적 목록에 남겨 뒀어요");
+    }
     go(review ? () => router.replace("/new/review") : move);
   };
-  const go = useLeave(form.dirty || review, back);
+  const go = useLeave(form.dirty || first, back);
 
   const save = () => {
     const business = form.check();
@@ -132,8 +138,10 @@ function Settings() {
           <Button
             label="저장"
             onPress={() => {
-              const business = form.check();
-              if (!business) return;
+              // 부가세만 바꿨으면 내 정보의 빈칸을 묻지 않는다.
+              const onlyVat = !form.dirty && vat !== null && vat !== now;
+              const business = onlyVat ? saved : form.check();
+              if (!business && !onlyVat) return;
               patch({ business, ...(vat && { vatDefault: vat }) });
               say("내 정보를 저장했어요");
               go(() => goBack("/settings"));

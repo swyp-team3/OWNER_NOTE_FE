@@ -202,6 +202,7 @@ test('이름을 앞, 가운데, 끝 어디에 말해도 읽는다', () => {
     assert.equal(name(text), '', text);
 });
 
-test('쉼표 뒤에서 줄을 바꾼 주소도 끝까지 읽는다', () => {
-  assert.equal(parseQuoteText('주소는 강남구 ○○로 12,\n래미안 101동 1203호입니다. 내일 청소', '2026-12-28').address, '강남구 ○○로 12, 래미안 101동 1203호');
+test('줄을 바꿔 쓴 주소도 끝까지 읽는다', () => {
+  for (const cut of [',\n', '\n']) assert.equal(parseQuoteText(`주소는 강남구 ○○로 12${cut}래미안 101동 1203호입니다. 내일 청소`, '2026-12-28').address, '강남구 ○○로 12, 래미안 101동 1203호');
+  assert.equal(parseQuoteText('부천시 중동로 12\n도배 2곳 30만원', '2026-12-28').address, '부천시 중동로 12');
 });

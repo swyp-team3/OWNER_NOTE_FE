@@ -1,5 +1,5 @@
 import { shortDate, timeLabel, weekday } from '../../lib/deal/date.ts';
-import { formatNumber, formatWon, fullName, koreanAmount, remaining, type Deal } from '../../lib/deal/deal.ts';
+import { formatNumber, formatWon, fullName, koreanAmount, nextBillNo, remaining, type Deal } from '../../lib/deal/deal.ts';
 import { calculateQuote, lineAmount, splitVat, vatShares } from '../../lib/quote/calculateQuote.ts';
 import { todayInSeoul } from '../../lib/receivable/receivable.ts';
 import { depositSplit, EMPTY_BUSINESS, type BusinessInfo } from '../estimate/form.ts';
@@ -8,7 +8,10 @@ const day = (iso: string) => todayInSeoul(new Date(iso));
 export const dots = (date: string) => date.split('-').map(Number).join('. ') + '.';
 
 /** 종이에 적을 번호. 견적번호는 보낸 뒤에만 보인다(개발팀 1차 회의 12-28). */
-export const paperNo = (deal: Deal, bill: boolean) => (bill ? deal.no.replace('Q', 'B') : deal.sentAt ? deal.no : '');
+export const paperNo = (deal: Deal, bill: boolean) => (bill ? (deal.billNo ?? nextBillNo([], day(deal.billedAt ?? new Date().toISOString()))) : deal.sentAt ? deal.no : '');
+
+/** 받는 사람 이름 아래에 적을 사업자 고객의 등록번호 */
+export const customerNo = (deal: Deal) => (deal.customerType === 'business' && deal.companyNumber ? `등록번호 ${deal.companyNumber}` : '');
 
 /** 견적서·청구서 종이에 들어갈 값. 화면(QuotePaper)과 PDF(paperHtml)가 같이 쓴다. */
 export function paperData(deal: Deal, business: BusinessInfo | null, kind: 'quote' | 'bill') {
@@ -69,7 +72,7 @@ h1{margin:0 0 16px;text-align:center;font-size:28px;letter-spacing:12px;text-ind
 table{width:100%;border-collapse:collapse;border:1px solid #262626;margin-bottom:12px}th,td{border:1px solid #d4d4d4;padding:7px 8px;text-align:left;vertical-align:middle}th{background:#e5e5e5;text-align:center;font-weight:700}th.l{background:#f5f5f5;font-weight:400;text-align:left;width:92px}th.s{width:56px}tr{break-inside:avoid}
 .r{text-align:right;white-space:nowrap}.c{text-align:center;white-space:nowrap}.big td,.sum td{font-size:15px;font-weight:700;text-align:right}.sum th{width:150px}p{text-align:center;color:#525252;margin:0}</style></head><body>
 <h1>${bill ? '청구서' : '견적서'}</h1>
-<div class="top"><div><b>${esc(fullName(deal) || '고객')} 귀하</b><br>아래와 같이 ${bill ? '청구' : '견적'}합니다.</div><div>${dates.filter(Boolean).map(esc).join('<br>')}</div></div>
+<div class="top"><div><b>${esc(fullName(deal) || '고객')} 귀하</b><br>${customerNo(deal) ? `${esc(customerNo(deal))}<br>` : ''}아래와 같이 ${bill ? '청구' : '견적'}합니다.</div><div>${dates.filter(Boolean).map(esc).join('<br>')}</div></div>
 <table><tr><th colspan="4">공급자</th></tr>${from.number ? wide('등록번호', from.number) : ''}${twin('상호', from.name, '성명', from.ceo)}${wide('사업장 주소', from.address)}${twin('업태', from.bizType, '종목', from.bizItem)}${wide('전화', from.phone)}</table>
 <table>${bill ? '' : wide('작업명', deal.title)}<tr class="sum"><th>${bill ? '청구금액<br>(남은 금액)' : '합계금액<br>(공급가액+세액)'}</th><td colspan="3">일금 ${koreanAmount(due)} 원정<br>(₩${formatNumber(due)})</td></tr></table>
 <table><tr><th>No</th><th>품명 / 규격</th>${bill ? '' : '<th>단위</th>'}<th>수량</th><th>단가</th><th>공급가액</th><th>세액</th></tr>${rows

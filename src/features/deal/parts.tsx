@@ -243,7 +243,7 @@ function PaymentBody({ deal, index, onClose, onPaid, onDelete }: PaymentProps & 
 
   const save = () => {
     const value = readWon(amount) ?? 0;
-    const record = { amount: value, date, method, deposit: old ? old.deposit : beforeWork && value < left && !deal.payments.some((p) => p.deposit) };
+    const record = { amount: value, date, method, deposit: old ? old.deposit : beforeWork && deal.deposit.kind !== "none" && value < left && !deal.payments.some((p) => p.deposit) };
     if (deal.stage === "done" && value === left) {
       // 작업 뒤에 다 받았으니 청구를 건너뛴 거래다. 이 표시가 없는 '입금 완료'는 전액 선불로 읽힌다.
       updateWithUndo(

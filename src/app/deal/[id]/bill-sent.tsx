@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, NotFound } from "../../../components/ui";
 import { SentView } from "../../../features/send/SentView";
-import { monthDay, stampDay } from "../../../lib/deal/date";
+import { monthDay } from "../../../lib/deal/date";
 import { formatWon, remaining } from "../../../lib/deal/deal";
 import { useDeal } from "../../../store/useApp";
 
@@ -15,10 +15,8 @@ export default function BillSent() {
       title="청구서를 보냈어요"
       text={`${deal.dueDate ? `${monthDay(deal.dueDate)}까지 ` : ""}${formatWon(remaining(deal))}을 받을 예정이에요\n돈이 들어오면 정산에서 입금 기록을 눌러 주세요`}
       steps={[
-        { label: "작업 완료", note: deal.doneAt ? stampDay(deal.doneAt) : "", done: true },
-        { label: "청구서 발송", note: "방금 전", done: true },
+        ...["견적서 작성", "견적서 발송", "견적 확정", "작업 · 납품", "청구"].map((label) => ({ label, note: "", done: true })),
         { label: "입금 확인", note: "입금 기다리는 중" },
-        { label: "거래 완료", note: "" },
       ]}
     >
       <Button label="홈으로" kind="plain" onPress={() => router.dismissTo("/")} />

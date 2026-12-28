@@ -7,8 +7,10 @@ import { Dialog, Sheet, useOpen } from "../components/overlay";
 import { Badge, Button, Empty, Pair, Screen } from "../components/ui";
 import { openDeal, useDue } from "../features/deal/parts";
 import { shortDate, stampDay } from "../lib/deal/date";
-import { dealName, formatWon, paidTotal, quoteTotal, remaining, STATUSES, statusLabel, type Deal } from "../lib/deal/deal";
+import { dealName, formatWon, lastPaidDate, paidTotal, quoteTotal, remaining, STATUSES, statusLabel, type Deal } from "../lib/deal/deal";
 import { useApp } from "../store/useApp";
+
+const PAGE = 20;
 
 // 22 전체 견적 목록, 22-a 상태 고르기, 22-b 완전히 지우기. 쓰다 만 견적은 작성 중으로 나온다.
 export default function List() {
@@ -18,6 +20,7 @@ export default function List() {
   const [status, setStatus] = useState<ReturnType<typeof statusLabel> | null>(null);
   const [erasing, setErasing] = useState<Deal | null>(null);
   const picker = useOpen();
+  const [shown, setShown] = useState(PAGE); // 아래로 내리면 이어서 보여 준다
   const items = deals.filter((d) => !status || statusLabel(d) === status).sort((a, b) => b.changedAt.localeCompare(a.changedAt));
 
   const note = (d: Deal) => {
@@ -25,7 +28,7 @@ export default function List() {
     if (d.stage === "sent") return d.viewedAt ? `${stampDay(d.viewedAt)} 열람 (${d.viewCount}회)` : `${stampDay(d.sentAt!)} 보냄`;
     if (d.stage === "done") return `${stampDay(d.doneAt!)} 작업 완료`;
     if (d.stage === "billing") return [d.billedAt && `${stampDay(d.billedAt)} 청구`, d.dueDate ? `입금 예정 ${due(d).label}` : "예정일 미정"].filter(Boolean).join(" · ");
-    if (d.stage === "paid") return d.payments.length ? `${shortDate(d.payments.at(-1)!.date)} 받음` : `${stampDay(d.doneAt!)} 완료`;
+    if (d.stage === "paid") return d.payments.length ? `${shortDate(lastPaidDate(d)!)} 받음` : `${stampDay(d.doneAt!)} 완료`;
     return [d.acceptedAt && `${stampDay(d.acceptedAt)} ${d.acceptedBy === "owner" ? "확정" : "수락"}`, d.workDate && `작업 ${shortDate(d.workDate)}`].filter(Boolean).join(" · ");
   };
   const amount = (d: Deal) => {
@@ -43,7 +46,7 @@ export default function List() {
     );
 
   return (
-    <Screen title="견적 목록" tab="list" page="list" fab>
+    <Screen title="견적 목록" tab="list" page="list" fab onEnd={shown < items.length ? () => setShown(shown + PAGE) : undefined}>
       <Pressable
         className="min-h-[48px] flex-row items-center justify-between rounded-lg bg-white px-4 active:bg-neutral-100"
         accessibilityRole="button"
@@ -58,7 +61,7 @@ export default function List() {
         <Text className="text-xs text-neutral-700">최근 활동 순</Text>
       </View>
       {items.length === 0 ? <Text className="py-12 text-center text-sm text-neutral-500">해당하는 거래가 없어요</Text> : null}
-      {items.map((deal) => (
+      {items.slice(0, shown).map((deal) => (
         <View key={deal.id} className="gap-2 rounded-lg bg-white p-4">
           <View className="flex-row items-center justify-between gap-2">
             <Badge tone={["working", "done", "billing"].includes(deal.stage) ? "main" : "gray"} text={statusLabel(deal)} />
@@ -89,6 +92,7 @@ export default function List() {
               accessibilityState={{ checked: key === status }}
               onPress={() => {
                 setStatus(key);
+                setShown(PAGE);
                 picker.hide();
               }}
             >

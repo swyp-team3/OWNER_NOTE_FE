@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, bothTimes, monthCells, shortDate, stamp, timeLabel, weekday, weekEnd } from './date.ts';
-import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES } from './deal.ts';
+import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES } from './deal.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
 
@@ -41,6 +41,8 @@ test('견적번호는 그날 마지막 번호 다음', () => {
   const deals = [{ no: 'Q-20261221-009' }, { no: 'Q-20261221-010' }, { no: 'Q-20261220-050' }];
   assert.equal(nextQuoteNo(deals, '2026-12-21'), 'Q-20261221-011');
   assert.equal(nextQuoteNo([], '2026-12-21'), 'Q-20261221-001');
+  assert.equal(nextBillNo([{ billNo: 'B-20261221-002' }, {}, { billNo: 'B-20261220-009' }], '2026-12-21'), 'B-20261221-003');
+  assert.equal(lastPaidDate({ payments: [{ date: '2026-12-22' }, { date: '2026-12-18' }] }), '2026-12-22');
 });
 
 test('날짜 표시', () => {
@@ -91,9 +93,10 @@ test('받은 돈 표시: 계약금보다 적으면 일부 받음', () => {
 });
 
 test('작업을 마친 뒤에 받은 돈이 있으면 선불이 아니다', () => {
-  const deal = { stage: 'paid', billedAt: null, skippedAt: null, doneAt: '2026-12-20T09:00:00Z', payments: [{ date: '2026-12-18' }] };
+  const deal = { stage: 'paid', billedAt: null, skippedAt: null, doneAt: '2026-12-20T09:00:00Z', payments: [{ date: '2026-12-18' }], deducted: [] };
   assert.equal(isPrepaid(deal), true);
   assert.equal(isPrepaid({ ...deal, payments: [...deal.payments, { date: '2026-12-22' }] }), false);
   assert.equal(isPrepaid({ ...deal, skippedAt: 'x' }), false);
+  assert.equal(isPrepaid({ ...deal, payments: [], deducted: [{ amount: 1 }] }), false);
   assert.equal(isPrepaid({ ...deal, stage: 'done' }), false);
 });

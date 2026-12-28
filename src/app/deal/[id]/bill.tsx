@@ -161,7 +161,7 @@ function Group({ icon, name, children }: { icon: IconName; name: string; childre
 }
 
 function AdjustBody({ deal, kind: first, index, onClose }: { deal: Deal; kind: Kind; index: number | null; onClose: () => void }) {
-  const { adjust, update } = useApp.getState();
+  const { adjust } = useApp.getState();
   const [kind, setKind] = useState(first);
   const old = index === null ? null : deal[kind][index];
   const [name, setName] = useState(old?.name ?? "");
@@ -176,8 +176,6 @@ function AdjustBody({ deal, kind: first, index, onClose }: { deal: Deal; kind: K
     if (!name.trim() || !amount || tooMuch) return;
     const next = { name: name.trim(), note: note.trim(), amount };
     adjust(deal.id, kind, index === null ? [...deal[kind], next] : deal[kind].map((a, i) => (i === index ? next : a)));
-    // 작업 뒤에 금액을 빼서 끝난 거래가 전액 선불로 읽히지 않게 청구를 건너뛴 것으로 남긴다.
-    if (deal.stage === "done" && kind === "deducted") update(deal.id, (d) => (d.stage === "paid" ? { skippedAt: new Date().toISOString() } : {}));
     onClose();
   };
   return (

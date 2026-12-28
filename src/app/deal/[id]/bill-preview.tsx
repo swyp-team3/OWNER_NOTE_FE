@@ -5,8 +5,8 @@ import { BusinessAsk } from "../../../features/deal/BusinessForm";
 import { Twin } from "../../../features/deal/parts";
 import { QuotePaper } from "../../../features/deal/QuotePaper";
 import { missingBusiness } from "../../../features/estimate/form";
-import { BillSender } from "../../../features/send/BillSender";
-import { remaining } from "../../../lib/deal/deal";
+import { BillSender, useBillNo } from "../../../features/send/BillSender";
+import { remaining, type Deal } from "../../../lib/deal/deal";
 import { useBusinessOf, useDeal } from "../../../store/useApp";
 
 // 16-c 청구서 미리보기
@@ -28,9 +28,13 @@ export default function BillPreview() {
         </Twin>
       }
     >
-      <QuotePaper kind="bill" deal={deal} business={business} onOpenQuote={() => router.push(`/estimate/${deal.id}/preview`)} />
+      <BillPaper deal={deal} business={business} />
       <BusinessAsk open={ask.open} onClose={ask.hide} business={business} />
       <BillSender deal={deal} open={send.open} onClose={send.hide} />
     </Screen>
   );
+}
+
+function BillPaper({ deal, business }: { deal: Deal; business: ReturnType<typeof useBusinessOf> }) {
+  return <QuotePaper kind="bill" deal={useBillNo(deal)} business={business} onOpenQuote={() => router.push(`/estimate/${deal.id}/preview`)} />;
 }

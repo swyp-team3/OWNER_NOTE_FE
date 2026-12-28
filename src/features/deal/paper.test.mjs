@@ -17,8 +17,8 @@ test('견적서 PDF: 합계, 계약금, 비고가 들어가고 넣은 글이 태
 });
 test('청구서 PDF: 처음 견적 + 추가 - 받은 돈', () => {
   assert.equal(paperData(deal, me, 'bill').due, 176000 + 11000 - 52800);
-  const html = paperHtml(deal, me, 'bill');
-  for (const text of ['청구서</h1>', '134,200원', '− 52,800', '청구번호 B-20261226-001', '세금계산서를 대신하지 않습니다']) assert.ok(html.includes(text), text);
+  const html = paperHtml({ ...deal, billNo: 'B-20261228-002', customerType: 'business', companyNumber: '123-45-67890' }, me, 'bill');
+  for (const text of ['청구서</h1>', '134,200원', '− 52,800', '청구번호 B-20261228-002', '등록번호 123-45-67890', '세금계산서를 대신하지 않습니다']) assert.ok(html.includes(text), text);
 });
 test('파일 이름에 쓸 수 없는 글자를 뺀다', () => assert.match(paperName(deal, 'quote'), /^견적서_[^\\/:*?"<>|\s]+_Q-20261226-001\.pdf$/));
 test('보내기 전에는 견적번호를 넣지 않는다', () => {

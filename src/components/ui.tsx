@@ -106,10 +106,12 @@ type ScreenProps = {
   footer?: ReactNode;
   /** 로그인하지 않아도 볼 수 있는 화면(고객 화면, 로그인) */
   open?: boolean;
+  /** 끝 가까이 내렸을 때 */
+  onEnd?: () => void;
   children: ReactNode;
 };
 
-export function Screen({ title, left, onLeft, right, tab, fab = false, page = "bill", look = "base", smallTitle = false, top, footer, open = false, children }: ScreenProps) {
+export function Screen({ title, left, onLeft, right, tab, fab = false, page = "bill", look = "base", smallTitle = false, top, footer, open = false, onEnd, children }: ScreenProps) {
   const keyboardUp = useKeyboardUp();
   const insets = useSafeAreaInsets();
   const signedIn = useApp((s) => s.signedIn);
@@ -163,6 +165,8 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, page = "b
         contentContainerStyle={{ paddingBottom: tab ? insets.bottom + (fab ? 160 : 100) : 32 }}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={100}
+        onScroll={onEnd && (({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => contentOffset.y + layoutMeasurement.height > contentSize.height - 600 && onEnd())}
       >
         {children}
       </ScrollView>

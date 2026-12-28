@@ -13,7 +13,7 @@ import { depositSplit, followDue, missingBusiness, VAT_LABEL } from "../../../fe
 import { call, text } from "../../../features/send/share";
 import { SendSheet } from "../../../features/send/SendSheet";
 import { longDate, shortDate, stampDay, workLabel } from "../../../lib/deal/date";
-import { isPrepaid, currentStep, dealName, formatWon, fullName, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
+import { isPrepaid, currentStep, dealName, formatWon, fullName, lastPaidDate, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
 import { lineAmount } from "../../../lib/quote/calculateQuote";
 import { todayInSeoul } from "../../../lib/receivable/receivable";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
@@ -121,7 +121,7 @@ export default function DealDetail() {
   ];
 
   const who = fullName(deal);
-  const lastPaid = deal.payments.at(-1)?.date;
+  const lastPaid = lastPaidDate(deal);
   const paidLabelText = received && collecting ? paidLabel(deal) : null;
 
   return (

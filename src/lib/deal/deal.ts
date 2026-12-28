@@ -33,6 +33,7 @@ export type Deal = {
   dueDate: string | null; // YYYY-MM-DD
   note: string;
   billNote: string;
+  billNo?: string; // 청구번호. 청구서를 보낼 때 정해진다
   added: Adjustment[];
   deducted: Adjustment[];
   payments: Payment[];
@@ -132,13 +133,16 @@ export function paidLabel(deal: Pick<Deal, 'lines' | 'vatMode' | 'added' | 'dedu
   return paid === due || deal.payments.every((payment) => payment.deposit) ? '계약금 받음' : '일부 받음';
 }
 
+/** 돈을 받은 가장 늦은 날 */
+export const lastPaidDate = (deal: Pick<Deal, 'payments'>): string | undefined => deal.payments.map((p) => p.date).sort().at(-1);
+
 export function depositTotal(deal: Pick<Deal, 'payments'>): number {
   return sum(deal.payments.filter((payment) => payment.deposit));
 }
 
-/** 청구 없이 끝난 거래가 선불인지. 작업을 마친 다음 날부터 받은 돈이 있으면 선불이 아니라 청구를 건너뛴 것이다. */
-export function isPrepaid(deal: Pick<Deal, 'stage' | 'billedAt' | 'skippedAt' | 'doneAt' | 'payments'>): boolean {
-  if (deal.stage !== 'paid' || deal.billedAt || deal.skippedAt) return false;
+/** 청구 없이 끝난 거래가 선불인지. 금액을 빼서 끝났거나 작업을 마친 다음 날부터 받은 돈이 있으면 선불이 아니라 청구를 건너뛴 것이다. */
+export function isPrepaid(deal: Pick<Deal, 'stage' | 'billedAt' | 'skippedAt' | 'doneAt' | 'payments' | 'deducted'>): boolean {
+  if (deal.stage !== 'paid' || deal.billedAt || deal.skippedAt || deal.deducted.length) return false;
   const done = deal.doneAt ? todayInSeoul(new Date(deal.doneAt)) : null;
   return !done || deal.payments.every((payment) => payment.date <= done);
 }
@@ -174,11 +178,16 @@ export function koreanAmount(amount: number): string {
   return text;
 }
 
-export function nextQuoteNo(deals: readonly Pick<Deal, 'no'>[], today: string): string {
-  const prefix = `Q-${today.replace(/-/g, '')}-`;
-  const last = Math.max(0, ...deals.filter((d) => d.no.startsWith(prefix)).map((d) => Number(d.no.slice(prefix.length))));
+function nextNo(kind: 'Q' | 'B', used: readonly (string | undefined)[], date: string): string {
+  const prefix = `${kind}-${date.replace(/-/g, '')}-`;
+  const last = Math.max(0, ...used.map((no) => (no?.startsWith(prefix) ? Number(no.slice(prefix.length)) : 0)));
   return prefix + String(last + 1).padStart(3, '0');
 }
+
+export const nextQuoteNo = (deals: readonly Pick<Deal, 'no'>[], today: string): string => nextNo('Q', deals.map((d) => d.no), today);
+
+/** 청구번호의 날짜는 견적일이 아니라 청구일이다. */
+export const nextBillNo = (deals: readonly Pick<Deal, 'billNo'>[], today: string): string => nextNo('B', deals.map((d) => d.billNo), today);
 
 export function customerKey(deal: Pick<Deal, 'customerName' | 'phone'>): string {
   return deal.phone.replace(/\D/g, '') || deal.customerName;

@@ -16,6 +16,8 @@ type Props = {
   kind: SendKind;
   deal: Deal;
   onSent: (via: SendVia) => void;
+  /** 보내지 않고 PDF로만 저장했을 때(8-b) */
+  onPdfOnly?: () => void;
 };
 
 const COPY: Record<SendKind, { title: (who: string) => string; text?: string; verb: string; link: string }> = {
@@ -67,7 +69,7 @@ export function SendSheet(props: Props) {
   );
 }
 
-function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { message: string; onEdit: () => void }) {
+function Body({ kind, deal, message, onEdit, onClose, onSent, onPdfOnly }: Props & { message: string; onEdit: () => void }) {
   const business = useBusinessOf(deal);
   const say = useApp((s) => s.say);
   const { verb, link } = COPY[kind];
@@ -89,7 +91,10 @@ function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { messag
     const saved = await savePaper(deal, business, kind === "bill" ? "bill" : "quote");
     setSaving(false);
     if (!saved) return say("PDF를 만들지 못했어요", () => void savePdf(), "다시 시도");
-    if (pdfOnly) return say("PDF로 저장했어요\n아직 보내지 않아 견적 목록에 ‘작성 중’으로 있어요");
+    if (pdfOnly) {
+      onPdfOnly?.();
+      return say("PDF 파일만 저장돼요\n이 견적서는 앱의 거래 목록에 남지 않아요");
+    }
     onClose();
     say(`${kind === "bill" ? "청구서를" : "견적서를"} PDF로 저장했어요`);
   };
