@@ -60,10 +60,10 @@ export default function Alerts() {
                       <Pressable className="flex-row gap-2 active:opacity-50" accessibilityRole="button" onPress={() => router.push(`/deal/${a.dealId}`)}>
                         <Art name={a.art} size={24} />
                         <View className={`flex-1 ${now ? "gap-1" : "gap-2"}`}>
-                          <View className="flex-row items-start gap-1.5">
+                          <View className="flex-row items-start gap-[38px]">
                             <View className="flex-1 flex-row items-start gap-1.5">
                               <Text className={`shrink text-base ${now ? "text-black" : "text-neutral-900"}`}>{a.title}</Text>
-                              {!readAt || a.at > readAt ? <View className="mt-1 h-1.5 w-1.5 rounded-full bg-main" accessibilityLabel="안 읽음" /> : null}
+                              {!readAt || a.at > readAt ? <View className="-mr-3 mt-1 h-1.5 w-1.5 rounded-full bg-main" accessibilityLabel="안 읽음" /> : null}
                             </View>
                             {/* 입금 예정일 알림의 시각은 늘 오전 9시라 적지 않는다. */}
                             {a.notice ? null : <Text className="text-2xs text-neutral-500">{now ? stamp(a.at).split(" ")[1] : monthDay(todayInSeoul(new Date(a.at)))}</Text>}

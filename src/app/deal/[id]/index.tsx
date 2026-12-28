@@ -134,7 +134,7 @@ export default function DealDetail() {
       footer={paid && stage === "paid" ? <Button label="확인" onPress={() => router.dismissTo("/settle")} /> : undefined}
     >
       <View className="gap-4 pt-2">
-        <View className="gap-4 rounded-xl bg-white p-4">
+        <View className="gap-4 rounded-xl bg-white p-4 pb-[17px]">
           <View className="gap-2">
             <View className="flex-row items-center justify-between gap-2">
               <View className="shrink flex-row flex-wrap gap-1.5">
@@ -219,7 +219,7 @@ export default function DealDetail() {
         {askDeposit ? (
           <View className="gap-4 rounded-xl bg-main-tint p-4">
             <View>
-              <Text className="text-base font-semibold text-main-deep">계약금을 받으셨나요?</Text>
+              <Text className="text-base font-semibold text-main-ink">계약금을 받으셨나요?</Text>
               <Text className="text-xs text-neutral-600">견적서상의 계약금과 달라도 입력할 수 있어요</Text>
             </View>
             <Row label="견적서상의 계약금" value={formatWon(deposit.before)} />
@@ -254,10 +254,10 @@ export default function DealDetail() {
                   <View key={`now-${label}`} className={`gap-3 rounded-xl bg-main-soft p-4 ${i ? "mt-3" : ""}`}>
                     <View className="flex-row items-center gap-4">
                       <View className="h-7 w-7 items-center justify-center self-start rounded-full bg-main-line">
-                        <Text className="text-base font-semibold text-main-deep">{n}</Text>
+                        <Text className="text-base font-semibold text-main-ink">{n}</Text>
                       </View>
                       <View className="flex-1" accessible accessibilityLabel={`${n}단계 ${label} 진행 중. ${note ?? ""}`}>
-                        <Text className="text-base font-semibold text-main-deep">{label}</Text>
+                        <Text className="text-base font-semibold text-main-ink">{label}</Text>
                         {note ? <Text className="text-sm text-neutral-600">{note}</Text> : null}
                       </View>
                       <View className="min-w-[99px]">{action}</View>

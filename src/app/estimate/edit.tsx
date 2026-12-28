@@ -188,7 +188,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
           {errors?.lines ? <ErrorText text={errors.lines} /> : null}
           <Line />
           <View className="gap-1.5">
-            <Label text="부가세" />
+            <Label plain text="부가세" />
             <Segment items={VAT_ITEMS} value={form.vatMode} onChange={(vatMode) => editForm({ vatMode })} />
           </View>
           {amounts ? (
@@ -211,7 +211,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
         <Panel>
           <Title text="돈 받는 방법" note="선택" />
           <View className="gap-2">
-            <Label text="계약금" />
+            <Label plain text="계약금" />
             <Chips line items={DEPOSITS} value={form.deposit.kind} onChange={(kind) => editForm({ deposit: { ...form.deposit, kind } })} />
           </View>
           {form.deposit.kind === "custom" ? (

@@ -38,7 +38,7 @@ function CustomerBody({ form, onClose }: Props) {
       <Field label="고객 이름" placeholder="예) 김민수" value={info.customerName} onChangeText={(customerName) => edit({ customerName })} />
       <Field label="연락처" placeholder="010-0000-0000" keyboardType="phone-pad" value={info.phone} onChangeText={(v) => edit({ phone: formatPhone(v) })} />
       <View className="gap-1.5">
-        <Label text="고객 구분" />
+        <Label plain text="고객 구분" />
         <View className="flex-row gap-1 rounded-lg bg-neutral-100 p-1">
           {CUSTOMER_TYPES.map(({ key, label }) => {
             const on = key === info.customerType;

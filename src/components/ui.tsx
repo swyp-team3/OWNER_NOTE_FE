@@ -84,9 +84,9 @@ function TabBar({ active, fab }: { active: Tab; fab: boolean }) {
 const PAGE = { white: "#ffffff", make: "#f3f3f3", list: "#f6f6f6", deal: "#f4f6f8", bill: "#f3f4f6" };
 
 /** 피그마 묶음마다 머리글, 입력 칸, 버튼 값이 다르다. new는 2-b~2-d, check는 4, make는 5~8번 */
-type Look = "base" | "new" | "check" | "make";
+export type Look = "base" | "new" | "check" | "make";
 const useMake = () => ["check", "make"].includes(useContext(LookContext));
-const LookContext = createContext<Look>("base");
+export const LookContext = createContext<Look>("base");
 
 type ScreenProps = {
   look?: Look;
@@ -256,17 +256,25 @@ export function Field({ label, need, error, hint, suffix, white = false, multili
   const [on, setOn] = useState(false);
   const look = useContext(LookContext);
   const make = useMake();
+  // 2-c 직접 입력은 단위가 숫자 바로 뒤에 붙는다.
+  const tail = look !== "new";
   const select = suffix === "원" ? selectAll(input.value) : {};
   return (
     <View className="gap-1.5">
-      {label ? <Label text={label} need={need} on={on} /> : null}
+      {label ? <Label text={label} need={need} on={on && look !== "new"} /> : null}
       <View
         className={`flex-row items-center ${make && on ? "border-[1.5px] px-[10.5px]" : "border px-[11px]"} ${multiline && !make ? "rounded-xl" : make ? "rounded-lg" : "rounded-md"} ${error ? "border-danger bg-danger-soft" : on ? "border-main bg-white" : white ? "border-white bg-white" : "border-neutral-100 bg-neutral-100"}`}
       >
         {/* 한 줄 칸에 줄 높이가 있으면 아이폰에서 글자가 아래로 처진다 */}
+        {suffix && !tail && input.value ? (
+          <View className="absolute inset-y-0 left-[11px] flex-row items-center" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text className="text-[16px] opacity-0">{input.value}</Text>
+            <Text className="text-[16px] text-neutral-700">{suffix}</Text>
+          </View>
+        ) : null}
         <TextInput
           ref={inputRef}
-          className={`min-w-0 flex-1 px-0 ${multiline ? "text-base" : "text-[16px]"} ${error ? "text-danger" : make ? "text-neutral-950" : "text-neutral-700"} ${multiline ? "min-h-[96px] py-3" : make && on ? "h-[45px] py-0" : "h-[46px] py-0"}`}
+          className={`min-w-0 flex-1 px-0 ${multiline ? "text-base" : "text-[16px]"} ${error ? "text-danger" : make ? "text-neutral-950" : "text-neutral-700"} ${multiline ? `min-h-[96px] ${make ? "py-3" : "py-[11px]"}` : make && on ? "h-[45px] py-0" : "h-[46px] py-0"}`}
           style={fontOf()}
           accessibilityLabel={label ?? input.placeholder}
           placeholderTextColor={make ? COLOR.gray : COLOR.hint}
@@ -284,8 +292,8 @@ export function Field({ label, need, error, hint, suffix, white = false, multili
             onBlur?.(e);
           }}
         />
-        {suffix ? <Text className={`pl-2 text-base ${look === "base" ? "text-neutral-400" : "text-neutral-700"}`}>{suffix}</Text> : null}
-        {on && input.value && !multiline ? (
+        {suffix && tail ? <Text className={`pl-2 text-base ${look === "base" ? "text-neutral-400" : "text-neutral-700"}`}>{suffix}</Text> : null}
+        {(on || look === "new") && input.value && !multiline ? (
           <Pressable
             className="-mr-3 h-11 w-11 items-center justify-center active:opacity-50"
             accessibilityRole="button"
@@ -307,8 +315,10 @@ export const ErrorText = ({ text }: { text: string }) => (
   </Text>
 );
 
-export function Label({ text, need, on = false }: { text: string; need?: "필수" | "선택"; on?: boolean }) {
-  const look = useContext(LookContext);
+/** plain은 칸이 아니라 고르는 것(부가세, 계약금, 고객 구분)의 이름 */
+export function Label({ text, need, on = false, plain = false }: { text: string; need?: "필수" | "선택"; on?: boolean; plain?: boolean }) {
+  const inside = useContext(LookContext);
+  const look = plain ? "base" : inside;
   return (
     <Text className={`text-sm ${look === "check" || look === "make" ? "font-medium" : ""} ${on ? "text-main" : look === "make" ? "text-neutral-600" : "text-neutral-700"}`} accessibilityLabel={need ? `${text} ${need}` : text}>
       {text}
@@ -340,7 +350,7 @@ export function PickField({ label, need, value, placeholder, icon = "calendar", 
         onPress={onPress}
       >
         <Text className={`flex-1 text-base ${value ? (make ? "text-neutral-950" : "text-neutral-700") : make ? "text-neutral-500" : "text-neutral-400"}`}>{value || placeholder}</Text>
-        <Icon name={icon} size={look === "base" ? 16 : 20} color={make ? "#505761" : COLOR.dark} />
+        <Icon name={icon} size={look === "base" ? 16 : 20} color={make ? "#505761" : look === "new" ? COLOR.gray : COLOR.dark} />
       </Pressable>
       {error ? <ErrorText text={error} /> : null}
     </View>
@@ -411,7 +421,7 @@ export function Chips<T extends string>({ items, value, line = false, onChange }
         return (
           <Pressable
             key={key}
-            className={`justify-center rounded-full border px-[11px] active:opacity-60 ${line ? "min-h-[38px]" : "min-h-[36px]"} ${on ? (line ? "border-main bg-main-soft" : "border-main-line bg-main-tint") : line ? "border-neutral-200 bg-white" : "border-neutral-200 bg-neutral-200"}`}
+            className={`justify-center rounded-full border ${on && !line ? "px-3" : "px-[11px]"} active:opacity-60 ${line ? "min-h-[38px]" : "min-h-[36px]"} ${on ? (line ? "border-main bg-main-soft" : "border-main-line bg-main-tint") : line ? "border-neutral-200 bg-white" : "border-neutral-200 bg-neutral-200"}`}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             hitSlop={4}

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { Fragment } from "react";
-import { Pressable, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 import { Art, type ArtName } from "../components/art";
 import { COLOR, Icon, SHADOW } from "../components/icon";
 import { Text } from "../components/text";
@@ -80,7 +80,7 @@ export default function Home() {
                   <Fragment key={key}>
                     {i ? <View className="h-[76px] w-px bg-neutral-200" /> : null}
                     <Pressable
-                      className="flex-1 items-center gap-1 rounded-lg py-2 active:bg-neutral-100"
+                      className="flex-1 items-center gap-1 rounded-lg py-2 active:rounded-md active:bg-neutral-100"
                       accessibilityRole="button"
                       accessibilityLabel={`${label} ${counts[key]}건`}
                       onPress={() => router.push(`/stage/${key}`)}
@@ -181,17 +181,11 @@ export default function Home() {
   );
 }
 
-const RING = "absolute rounded-full";
-
 function VoiceBanner() {
   return (
     <View className="min-h-[80px] flex-row items-end justify-between gap-2 rounded-lg bg-neutral-950 p-4">
       <View className="absolute inset-0 overflow-hidden rounded-lg" pointerEvents="none">
-        <View className="absolute -right-[121px] -top-[107px] h-[322px] w-[322px] opacity-80">
-          <View className={`${RING} inset-0 bg-[#0044ff]/10`} style={{ boxShadow: "inset 0 5.34px 66.8px rgba(255,255,255,0.25)" }} />
-          <View className={`${RING} left-[52.11px] top-[53.44px] h-[217.78px] w-[217.78px] bg-[#0044ff]/30`} />
-          <View className={`${RING} left-[88.18px] top-[89.52px] h-[146.97px] w-[146.97px] bg-[#003adb]/[0.26]`} />
-        </View>
+        <Image source={require("../../assets/art/banner.png")} style={{ position: "absolute", right: 0, top: 0, width: 203.67, height: 218 }} />
       </View>
       <Text className="shrink text-base font-semibold text-white">음성으로{"\n"}견적서를 작성해보세요!</Text>
       <Pressable

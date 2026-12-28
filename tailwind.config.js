@@ -19,7 +19,7 @@ module.exports = {
       // 피그마 파일의 색 값 그대로(2026-12-28 API). 색은 여기와 components/icon.tsx의 COLOR에서만 고친다.
       colors: {
         // 순서대로 primary/default, pressed, 글자용 짙은 보라, subtle, 칩, disabled, 지금 단계 테두리, 지난 단계 선
-        main: { DEFAULT: "#4f42ff", pressed: "#412edf", deep: "#28228e", soft: "#f2f5ff", tint: "#e6eafe", line: "#ccd5ff", halo: "#c2cdff", mid: "#a7b5ff" },
+        main: { DEFAULT: "#4f42ff", pressed: "#412edf", deep: "#28228e", ink: "#29238f", soft: "#f2f5ff", tint: "#e6eafe", line: "#ccd5ff", halo: "#c2cdff", mid: "#a7b5ff" },
         danger: { DEFAULT: "#ff6363", soft: "#fffbfb" },
         neutral: {
           50: "#f9fafb", // surface/weak

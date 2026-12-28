@@ -47,11 +47,11 @@ export function Sheet({ open, onClose, title, text, gray = false, smallTitle = f
             <ToastHost inSheet />
             <ScrollView
               className={`rounded-t-3xl ${gray ? "bg-neutral-100" : "bg-white"}`}
-              style={gray ? SHADOW.sheet : undefined}
+              style={gray || bare === "finish" ? SHADOW.sheet : undefined}
               accessibilityLabel={bare === "date" ? title : undefined}
               onAccessibilityEscape={onClose}
               contentContainerClassName={`px-4 ${gray ? "gap-5 pt-4" : bare === "finish" ? "gap-0.5 pt-4" : bare === "date" ? "gap-3 pt-3" : bare ? "gap-4 pt-3" : "gap-4 pt-2"}`}
-              contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, gray || bare === "finish" || bare === "date" ? 34 : 16) }}
+              contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, bare === "date" ? 52 : gray || bare === "finish" ? 34 : 16) }}
               keyboardShouldPersistTaps="handled"
               accessibilityViewIsModal
             >
@@ -118,7 +118,7 @@ export function ToastHost({ inSheet = false }: { inSheet?: boolean }) {
   return (
     <View className={inSheet ? "mx-4 mb-3" : "absolute inset-x-5"} style={inSheet ? undefined : { top: insets.top + 60 }} pointerEvents="box-none">
       <View className="min-h-[48px] flex-row items-center justify-between gap-3 rounded-xl bg-neutral-950 pl-4" accessibilityLiveRegion="polite">
-        <View className="shrink py-3">
+        <View className="shrink gap-0.5 py-3">
           <Text className={`text-sm text-white ${rest.length ? "font-semibold" : ""}`}>{first}</Text>
           {rest.length ? <Text className="text-xs text-neutral-300">{rest.join("\n")}</Text> : null}
         </View>

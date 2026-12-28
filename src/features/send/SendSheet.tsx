@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
-import { Button, Pair } from "../../components/ui";
+import { Button, LookContext, Pair } from "../../components/ui";
 import type { Deal, SendVia } from "../../lib/deal/deal";
 import { useApp, useBusinessOf } from "../../store/useApp";
 import { QuotePaper } from "../deal/QuotePaper";
@@ -95,7 +95,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { messag
   };
 
   return (
-    <>
+    <LookContext.Provider value={kind === "quote" ? "check" : "base"}>
       <View className="gap-2 rounded-xl bg-neutral-100 p-4">
         <View className="flex-row items-start justify-between">
           <Text className="text-xs text-neutral-600">함께 보낼 메시지</Text>
@@ -118,6 +118,6 @@ function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { messag
           <QuotePaper deal={deal} business={business} kind={kind === "bill" ? "bill" : "quote"} />
         </View>
       ) : null}
-    </>
+    </LookContext.Provider>
   );
 }

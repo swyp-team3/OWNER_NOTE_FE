@@ -322,6 +322,8 @@ function Organizing({ art }: { art: number }) {
           style={{ position: "absolute", width: 112, height: 112, transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["45deg", "405deg"] }) }] }}
         >
           <View className="flex-1 rounded-full border-4 border-transparent border-r-main border-t-main" />
+          <View className="absolute left-[15.8px] top-[15.8px] h-1 w-1 rounded-full bg-main" />
+          <View className="absolute left-[92.2px] top-[92.2px] h-1 w-1 rounded-full bg-main" />
         </Animated.View>
         <View className="h-[92px] w-[92px] items-center justify-center rounded-full bg-main-soft">
           <Art name="quote" size={art} />

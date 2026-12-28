@@ -50,7 +50,7 @@ export function useFinishWork(inDetail = false) {
             <Rule />
             <Amounts deal={deal} />
           </Card>
-          <View className="pt-4">
+          <View className="pt-[15px]">
             <Twin>
               <Button label="건너뛰기" kind="white" accessibilityLabel="청구서 없이 건너뛰기" onPress={() => choose(false)} />
               <Button label="청구서 보내기" onPress={() => choose(true)} />

@@ -176,7 +176,7 @@ function DateBody({ date: first, time: firstTime = null, withTime = false, picks
             {[null, ...times].map((t) => (
               <Pressable
                 key={t ?? "none"}
-                className={`h-9 justify-center rounded-full border px-[11px] active:opacity-60 ${t === time ? "border-main-line bg-main-tint" : "border-neutral-200 bg-neutral-200"}`}
+                className={`h-9 justify-center rounded-full border active:opacity-60 ${t === time ? "border-main-line bg-main-tint px-3" : "border-neutral-200 bg-neutral-200 px-[11px]"}`}
                 hitSlop={4}
                 accessibilityRole="button"
                 accessibilityState={{ selected: t === time }}
