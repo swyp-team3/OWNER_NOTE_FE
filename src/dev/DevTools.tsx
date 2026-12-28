@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Text } from "../components/text";
 import { Button, Card } from "../components/ui";
+import { copyText } from "../features/send/share";
 import { INITIAL, useApp } from "../store/useApp";
 import { sampleDeals } from "./sampleDeals";
 
@@ -27,6 +28,15 @@ export default function DevTools() {
           fillSamples();
           say("예시 거래를 넣었어요");
           router.dismissTo("/");
+        }}
+      />
+      <Button
+        small
+        kind="plain"
+        label="붙여넣기 시험 글 복사"
+        onPress={() => {
+          void copyText("안녕하세요 김민수예요. 내일 오후 2시에 에어컨 두 대 청소 부탁드려요. 16만원 맞죠? 010-0000-1111 강남구 ○○로 12");
+          say("시험 글을 복사했어요");
         }}
       />
       <Button

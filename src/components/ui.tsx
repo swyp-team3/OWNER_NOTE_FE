@@ -265,7 +265,7 @@ export function Field({ label, need, error, hint, suffix, white = false, multili
       >
         <TextInput
           ref={inputRef}
-          className={`min-w-0 flex-1 text-base ${error ? "text-danger" : make ? "text-neutral-950" : "text-neutral-700"} ${multiline ? "min-h-[96px] py-3" : make && on ? "h-[45px] py-0" : "h-[46px] py-0"}`}
+          className={`min-w-0 flex-1 px-0 text-base ${error ? "text-danger" : make ? "text-neutral-950" : "text-neutral-700"} ${multiline ? "min-h-[96px] py-3" : make && on ? "h-[45px] py-0" : "h-[46px] py-0"}`}
           style={fontOf()}
           accessibilityLabel={label ?? input.placeholder}
           placeholderTextColor={make ? COLOR.gray : COLOR.hint}

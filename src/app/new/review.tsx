@@ -135,7 +135,7 @@ export default function Review() {
               <Text className="text-sm text-white">오전인지 오후인지 알 수 없어요. 눌러서 골라 주세요</Text>
             </Pressable>
           ) : null}
-          <Field label="주소" placeholder="주소를 입력해 주세요" multiline className="min-h-[70px] min-w-0 flex-1 py-[11px] text-base text-neutral-700" {...field("address")} />
+          <Field label="주소" placeholder="주소를 입력해 주세요" multiline className="min-h-[70px] min-w-0 flex-1 px-0 py-[11px] text-base text-neutral-950" {...field("address")} />
         </View>
         <View className={BOX} style={SHADOW.card}>
           <View className="flex-row items-center gap-1" accessible accessibilityRole="header" accessibilityLabel={`견적 품목 ${form.lines.length}개`}>

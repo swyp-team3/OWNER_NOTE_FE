@@ -251,7 +251,7 @@ export default function DealDetail() {
               const done = n < at;
               if (n === at)
                 return (
-                  <View key={label} className={`gap-3 rounded-xl bg-main-soft p-4 ${i ? "mt-3" : ""}`}>
+                  <View key={`now-${label}`} className={`gap-3 rounded-xl bg-main-soft p-4 ${i ? "mt-3" : ""}`}>
                     <View className="flex-row items-center gap-4">
                       <View className="h-7 w-7 items-center justify-center self-start rounded-full bg-main-line">
                         <Text className="text-base font-semibold text-main-deep">{n}</Text>
@@ -346,7 +346,7 @@ export default function DealDetail() {
           />
         </Pair>
       </Dialog>
-      <Dialog open={tellAgain.open} onClose={tellAgain.hide} title="고친 견적서를 다시 보낼까요?" text="보내지 않아도 고객이 받은 링크에서 고친 내용을 볼 수 있어요.">
+      <Dialog open={tellAgain.open} onClose={tellAgain.hide} title="고친 견적서를 다시 보낼까요?" text={"보내지 않아도 고객이 받은 링크에서\n고친 내용을 볼 수 있어요."}>
         <Pair>
           <Button label="나중에" kind="plain" onPress={tellAgain.hide} />
           <Button

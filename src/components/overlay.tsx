@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
+import { AccessibilityInfo, Animated, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon, SHADOW } from "./icon";
 import { Text } from "./text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +15,9 @@ type SheetProps = OverlayProps & {
   /** 닫기 버튼이 없는 흰 창(2-e 마이크 권한, 14-a 작업 완료, 제목도 없는 날짜 창) */
   bare?: "mic" | "finish" | "date";
 };
+
+/** 안드로이드는 창 안에서 자판이 떠 있어도 뒤로 가기를 창에 바로 넘긴다. 쓰던 것이 사라지지 않게 자판부터 닫는다. */
+const backOut = (close: () => void) => (Keyboard.isVisible() ? Keyboard.dismiss() : close());
 
 /** 아래에서 올라오는 창. 동작 줄이기를 켠 폰에서는 움직이지 않고 나타난다. */
 export function Sheet({ open, onClose, title, text, gray = false, smallTitle = false, bare, children }: SheetProps) {
@@ -35,7 +38,7 @@ export function Sheet({ open, onClose, title, text, gray = false, smallTitle = f
   }, [open, y]);
 
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={() => backOut(onClose)} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View className={`flex-1 justify-end overflow-hidden ${bare === "finish" ? "bg-neutral-700/[0.52]" : "bg-neutral-950/60"}`}>
           <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
@@ -75,7 +78,7 @@ export function Sheet({ open, onClose, title, text, gray = false, smallTitle = f
 /** 가운데 확인 창 */
 export function Dialog({ open, onClose, title, text, children }: OverlayProps) {
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={() => backOut(onClose)} statusBarTranslucent navigationBarTranslucent>
       <View className="flex-1 justify-center bg-neutral-950/60 px-6">
         <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
         <View className="w-full max-w-[400px] gap-4 self-center rounded-2xl bg-white p-4 pt-6" accessibilityViewIsModal>

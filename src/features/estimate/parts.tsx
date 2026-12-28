@@ -16,7 +16,7 @@ export function BottomBar({ children }: { children: ReactNode }) {
   return (
     <View className="-m-4 border-t border-neutral-200 bg-white p-4">
       {children}
-      <View className="absolute inset-x-0 top-full bg-white" style={{ height: insets.bottom }} />
+      <View className="absolute inset-x-0 bg-white" style={{ height: insets.bottom, bottom: -insets.bottom }} />
     </View>
   );
 }
