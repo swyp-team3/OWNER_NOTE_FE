@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { BackHandler, View } from "react-native";
 import { COLOR, Icon } from "../../components/icon";
 import { Text } from "../../components/text";
-import { Card, Pair, Screen } from "../../components/ui";
+import { Screen } from "../../components/ui";
 import { formatWon, quoteTotal, type Deal } from "../../lib/deal/deal";
+import { BottomBar, Duo, Panel } from "../estimate/parts";
 
 type Step = { label: string; note: string; done?: boolean };
 
@@ -20,37 +21,48 @@ export function SentView({ title, text, deal, steps, children }: { title: string
   });
   const now = steps.findIndex((step) => !step.done);
   return (
-    <Screen footer={<Pair wide>{children}</Pair>}>
-      <View className="grow items-center justify-center gap-4 py-8">
-        <View className="h-[76px] w-[76px] items-center justify-center rounded-full bg-main">
-          <Icon name="check" size={36} color={COLOR.white} />
+    <Screen
+      page="make"
+      smallTitle
+      look="make"
+      footer={
+        <BottomBar>
+          <Duo>{children}</Duo>
+        </BottomBar>
+      }
+    >
+      <View className="-mb-2 grow justify-center gap-4">
+        <View className="items-center gap-4">
+          <View className="h-[72px] w-[72px] items-center justify-center rounded-full bg-main">
+            <Icon name="check" size={36} color={COLOR.white} />
+          </View>
+          <View className="gap-1">
+            <Text className="text-center text-2xl font-semibold text-neutral-950" accessibilityRole="header">
+              {title}
+            </Text>
+            {text ? <Text className="text-center text-sm text-neutral-600">{text}</Text> : null}
+          </View>
         </View>
-        <Text className="text-2xl font-semibold text-neutral-900" accessibilityRole="header">
-          {title}
-        </Text>
-        {text ? <Text className="text-center text-sm leading-6 text-neutral-600">{text}</Text> : null}
         {deal ? (
-          <Card className="w-full">
-            <View className="flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <View className="shrink gap-0.5">
-                <Text className="text-base font-semibold text-neutral-900">{deal.customerName ? `${deal.customerName} 님` : "고객님"}</Text>
-                <Text className="text-sm text-neutral-600">{deal.title}</Text>
-              </View>
-              <Text className="text-2xl font-bold text-neutral-900">{formatWon(quoteTotal(deal))}</Text>
+          <Panel className="flex-row items-center gap-3 p-4">
+            <View className="flex-1 gap-0.5">
+              <Text className="text-base font-semibold text-neutral-950">{deal.customerName ? `${deal.customerName} 님` : "고객님"}</Text>
+              <Text className="text-sm text-neutral-700">{deal.title}</Text>
             </View>
-          </Card>
+            <Text className="text-2xl font-semibold text-neutral-950">{formatWon(quoteTotal(deal))}</Text>
+          </Panel>
         ) : null}
-        <Card className="w-full gap-5 py-5">
+        <Panel className="px-4 py-2">
           {steps.map(({ label, note, done }, i) => (
-            <View key={label} className="flex-row items-center gap-3">
+            <View key={label} className="flex-row items-center gap-3 py-3">
               <View className={`h-6 w-6 items-center justify-center rounded-full ${done ? "bg-main-tint" : i === now ? "bg-main" : "bg-neutral-200"}`}>
                 {done ? <Icon name="check" size={12} color={COLOR.main} /> : <Text className={`text-xs font-semibold ${i === now ? "text-white" : "text-neutral-600"}`}>{i + 1}</Text>}
               </View>
-              <Text className={`flex-1 text-base ${i === now ? "font-semibold text-neutral-900" : "text-neutral-600"}`}>{label}</Text>
-              <Text className={`text-xs ${i === now ? "font-medium text-main" : "text-neutral-600"}`}>{note}</Text>
+              <Text className={`flex-1 ${i === now ? "text-lg font-semibold text-neutral-950" : "text-base text-neutral-600"}`}>{label}</Text>
+              <Text className={`${i === now ? "text-sm font-medium text-main" : "text-xs text-neutral-600"}`}>{note}</Text>
             </View>
           ))}
-        </Card>
+        </Panel>
       </View>
     </Screen>
   );

@@ -1,7 +1,8 @@
 import { Redirect, router } from "expo-router";
-import { useEffect, useState, type ReactNode, type Ref } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from "react-native";
-import { COLOR, Icon, type IconName } from "./icon";
+import { Art } from "./art";
+import { COLOR, Icon, SHADOW, type IconName } from "./icon";
 import { fontOf, Text } from "./text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../store/useApp";
@@ -38,11 +39,11 @@ function TabBar({ active, fab }: { active: Tab; fab: boolean }) {
   const insets = useSafeAreaInsets();
   const forget = () => useApp.setState({ given: null }); // 고객 상세에서 정해 둔 고객을 잊는다
   return (
-    <View className="absolute inset-x-0 bottom-0 gap-3 px-5" style={{ paddingBottom: Math.max(insets.bottom, 12) }} pointerEvents="box-none">
+    <View className="absolute inset-x-0 bottom-0 gap-3 px-[21px]" style={{ paddingBottom: Platform.OS === "ios" ? 21 : Math.max(insets.bottom, 21) }} pointerEvents="box-none">
       {fab ? (
         <Pressable
-          className="min-h-[48px] flex-row items-center gap-1.5 self-end rounded-full bg-main pl-4 pr-5 active:scale-[0.97] active:bg-main-pressed"
-          style={{ boxShadow: "0 4px 14px rgba(33,40,50,0.22)" }}
+          className="h-12 flex-row items-center gap-2 self-end rounded-full bg-main px-4 active:scale-[0.97] active:bg-main-pressed"
+          style={SHADOW.sheet}
           accessibilityRole="button"
           accessibilityLabel="견적 만들기"
           onPress={() => {
@@ -50,17 +51,17 @@ function TabBar({ active, fab }: { active: Tab; fab: boolean }) {
             router.push("/new");
           }}
         >
-          <Icon name="plus" color={COLOR.white} />
-          <Text className="text-[15px] font-semibold text-white">견적 만들기</Text>
+          <Icon name="plus" size={16} color={COLOR.white} />
+          <Text className="text-base font-medium text-white">견적 만들기</Text>
         </Pressable>
       ) : null}
-      <View className="flex-row rounded-full border border-white bg-white/95 p-1" style={{ boxShadow: "0 2px 16px rgba(33,40,50,0.16)" }}>
+      <View className="h-[62px] flex-row rounded-full bg-[#f8f8f8]/95 p-1" style={{ boxShadow: "0 8px 15px rgba(0,0,0,0.02), 0 0 0 0.5px #e8e8e8" }}>
         {TABS.map(({ key, label, icon, href }) => {
           const on = key === active;
           return (
             <Pressable
               key={key}
-              className={`min-h-[52px] flex-1 items-center justify-center gap-0.5 rounded-full active:opacity-50 ${on ? "bg-neutral-200" : ""}`}
+              className={`flex-1 items-center justify-center rounded-full active:opacity-50 ${on ? "bg-[#ededed]" : ""}`}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={label}
@@ -69,8 +70,8 @@ function TabBar({ active, fab }: { active: Tab; fab: boolean }) {
                 router.dismissTo(href);
               }}
             >
-              <Icon name={on && icon === "home" ? "home-fill" : icon} />
-              <Text className={`text-xs text-neutral-900 ${on ? "font-semibold" : ""}`}>{label}</Text>
+              <Icon name={on && icon === "home" ? "home-fill" : icon} size={24} />
+              <Text className={`text-xs ${on ? "font-semibold text-neutral-950" : "font-medium text-neutral-800"}`}>{label}</Text>
             </Pressable>
           );
         })}
@@ -79,7 +80,16 @@ function TabBar({ active, fab }: { active: Tab; fab: boolean }) {
   );
 }
 
+/** 피그마 화면 바탕: 흰색, 견적서 쓰기, 진행 현황, 거래 상세, 청구서와 안내 */
+const PAGE = { white: "#ffffff", make: "#f3f3f3", list: "#f6f6f6", deal: "#f4f6f8", bill: "#f3f4f6" };
+
+/** 피그마 묶음마다 머리글, 입력 칸, 버튼 값이 다르다. new는 2-b~2-d, check는 4, make는 5~8번 */
+type Look = "base" | "new" | "check" | "make";
+const useMake = () => ["check", "make"].includes(useContext(LookContext));
+const LookContext = createContext<Look>("base");
+
 type ScreenProps = {
+  look?: Look;
   title?: string;
   left?: "back" | "close";
   onLeft?: () => void;
@@ -87,8 +97,10 @@ type ScreenProps = {
   /** 하단 탭이 있는 첫 화면에만 적는다 */
   tab?: Tab;
   fab?: boolean;
-  /** 바탕이 흰 화면 */
-  white?: boolean;
+  /** 바탕색. 피그마 화면마다 값이 다르다 */
+  page?: keyof typeof PAGE;
+  /** 제목이 작은 머리글(견적서 쓰기, 거래 상세) */
+  smallTitle?: boolean;
   /** 제목 아래에 붙어 함께 고정되는 것 */
   top?: ReactNode;
   footer?: ReactNode;
@@ -97,23 +109,26 @@ type ScreenProps = {
   children: ReactNode;
 };
 
-export function Screen({ title, left, onLeft, right, tab, fab = false, white = false, top, footer, open = false, children }: ScreenProps) {
+export function Screen({ title, left, onLeft, right, tab, fab = false, page = "bill", look = "base", smallTitle = false, top, footer, open = false, children }: ScreenProps) {
   const keyboardUp = useKeyboardUp();
   const insets = useSafeAreaInsets();
   const signedIn = useApp((s) => s.signedIn);
   const started = useApp((s) => s.started);
   if (!open && !signedIn) return <Redirect href={started ? "/login" : "/start"} />;
-  const back = white ? "bg-white" : "bg-neutral-100";
+  const back = PAGE[page];
+  const make = look === "check" || look === "make";
+  const ink = !make ? (smallTitle ? COLOR.dark : "#171c29") : COLOR.ink;
   return (
+    <LookContext.Provider value={look}>
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: footer ? "#fff" : white ? "#fff" : "#f3f4f6" }}
+      style={{ flex: 1, backgroundColor: back }}
       behavior="padding"
       enabled={Platform.OS !== "web"}
     >
-      <View className={back} style={{ paddingTop: insets.top }}>
+      <View style={{ paddingTop: insets.top, backgroundColor: top ? PAGE.white : back }}>
         {title !== undefined ? (
-          <View className="h-[52px] flex-row items-center justify-center px-16">
-            <Text className="text-lg font-medium text-neutral-900" numberOfLines={1} accessibilityRole="header">
+          <View className={`flex-row items-center justify-center px-16 ${smallTitle ? "h-14" : "h-[30px]"}`}>
+            <Text className={smallTitle ? `text-base font-semibold ${make ? "text-neutral-950" : "text-neutral-900"}` : "text-xl font-medium text-neutral-900"} numberOfLines={1} accessibilityRole="header">
               {title}
             </Text>
             {left ? (
@@ -123,7 +138,9 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, white = f
                 accessibilityLabel={left === "back" ? "뒤로" : "닫기"}
                 onPress={onLeft ?? (() => goBack())}
               >
-                <Icon name={left === "back" ? "chevron-left" : "x"} size={24} />
+                <View style={{ transform: [{ translateX: left === "close" ? 0 : make ? 8 : look === "new" ? 1.3 : 0 }] }}>
+                  <Icon name={left === "back" ? "chevron-left" : "x"} size={look === "new" && left === "back" ? 16 : 24} color={ink} />
+                </View>
               </Pressable>
             ) : null}
             {right ? (
@@ -133,7 +150,7 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, white = f
                 accessibilityLabel={right.accessibilityLabel ?? right.label}
                 onPress={right.onPress}
               >
-                <Text className="text-[15px] text-neutral-700">{right.label}</Text>
+                <Text className="text-xs font-semibold text-neutral-600">{right.label}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -141,17 +158,18 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, white = f
         {top}
       </View>
       <ScrollView
-        className={`flex-1 ${back}`}
-        contentContainerClassName="grow gap-3 px-4 pt-3"
+        className="flex-1"
+        contentContainerClassName={`grow gap-3 px-4 ${smallTitle ? "pt-2" : "pt-6"}`}
         contentContainerStyle={{ paddingBottom: tab ? insets.bottom + (fab ? 160 : 100) : 32 }}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
       >
         {children}
       </ScrollView>
-      {footer ? <View className="gap-2 bg-white px-4 py-3">{footer}</View> : null}
+      {footer ? <View className="gap-2 p-4">{footer}</View> : null}
       {keyboardUp ? null : tab ? <TabBar active={tab} fab={fab} /> : <View style={{ height: insets.bottom }} />}
     </KeyboardAvoidingView>
+    </LookContext.Provider>
   );
 }
 
@@ -161,32 +179,37 @@ type ButtonProps = {
   /** 보라, 검정, 회색, 옅은 보라, 흰색(회색 바탕 위) */
   kind?: "primary" | "dark" | "plain" | "soft" | "white";
   icon?: IconName;
+  /** 높이 36 */
   small?: boolean;
+  /** 높이 44. 카드 안의 버튼 */
+  mid?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
 };
 
 const BUTTON = {
   primary: ["bg-main active:bg-main-pressed", "text-white", COLOR.white],
-  dark: ["bg-neutral-900 active:bg-neutral-700", "text-white", COLOR.white],
-  plain: ["bg-neutral-100 active:bg-neutral-200", "text-neutral-900", COLOR.dark],
+  dark: ["bg-neutral-800 active:bg-neutral-900", "text-white", COLOR.white],
+  plain: ["bg-neutral-100 active:bg-neutral-200", "text-neutral-950", COLOR.ink],
   soft: ["bg-main-soft active:bg-main-tint", "text-main", COLOR.main],
-  white: ["bg-white active:bg-main-soft", "text-main", COLOR.main],
+  white: ["bg-white active:bg-neutral-100", "text-main", COLOR.main],
 } as const;
 
-export function Button({ label, onPress, kind = "primary", icon, small = false, disabled = false, accessibilityLabel }: ButtonProps) {
+export function Button({ label, onPress, kind = "primary", icon, small = false, mid = false, disabled = false, accessibilityLabel }: ButtonProps) {
   const [box, ink, color] = BUTTON[kind];
+  const plainWeight = useMake() && !small && !mid;
   return (
     <Pressable
-      className={`flex-row items-center justify-center gap-1.5 rounded-lg px-3 active:scale-[0.97] ${small ? "min-h-[44px]" : "min-h-[50px]"} ${disabled ? "bg-neutral-200" : box}`}
+      className={`flex-row items-center justify-center gap-2 px-4 active:scale-[0.97] ${small ? "min-h-[36px] rounded-md" : `rounded-lg py-2 ${mid ? "min-h-[44px]" : "min-h-[48px]"}`} ${disabled ? "bg-neutral-200" : box}`}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityLabel={accessibilityLabel ?? label}
+      hitSlop={small ? 4 : 0}
       disabled={disabled}
       onPress={onPress}
     >
-      {icon ? <Icon name={icon} size={18} color={disabled ? "#a3a8b0" : color} /> : null}
-      <Text className={`text-center font-medium ${small ? "text-sm" : "text-base"} ${disabled ? "text-neutral-400" : ink}`}>{label}</Text>
+      {icon ? <Icon name={icon} size={16} color={disabled ? COLOR.hint : color} /> : null}
+      <Text className={`text-center ${plainWeight ? "font-normal" : "font-medium"} ${small ? "text-sm" : "text-base"} ${disabled ? "text-neutral-400" : ink}`}>{label}</Text>
     </Pressable>
   );
 }
@@ -198,7 +221,7 @@ export function TextLink({ label, onPress, center = false }: { label: string; on
       accessibilityRole="button"
       onPress={onPress}
     >
-      <Text className="text-sm font-medium text-neutral-700">{label}</Text>
+      <Text className="text-sm font-medium text-neutral-600">{label}</Text>
     </Pressable>
   );
 }
@@ -231,19 +254,21 @@ type FieldProps = TextInputProps & {
 
 export function Field({ label, need, error, hint, suffix, white = false, multiline, inputRef, onFocus, onBlur, ...input }: FieldProps) {
   const [on, setOn] = useState(false);
+  const look = useContext(LookContext);
+  const make = useMake();
   const select = suffix === "원" ? selectAll(input.value) : {};
   return (
     <View className="gap-1.5">
       {label ? <Label text={label} need={need} on={on} /> : null}
       <View
-        className={`flex-row items-center rounded-lg border px-3 ${error ? "border-danger bg-danger/5" : on ? "border-main bg-white" : white ? "border-white bg-white" : "border-neutral-100 bg-neutral-100"}`}
+        className={`flex-row items-center ${make && on ? "border-[1.5px] px-[10.5px]" : "border px-[11px]"} ${multiline && !make ? "rounded-xl" : make ? "rounded-lg" : "rounded-md"} ${error ? "border-danger bg-danger-soft" : on ? "border-main bg-white" : white ? "border-white bg-white" : "border-neutral-100 bg-neutral-100"}`}
       >
         <TextInput
           ref={inputRef}
-          className={`min-w-0 flex-1 text-base text-neutral-900 ${multiline ? "min-h-[96px] py-3" : "h-12 py-0"}`}
+          className={`min-w-0 flex-1 text-base ${error ? "text-danger" : make ? "text-neutral-950" : "text-neutral-700"} ${multiline ? "min-h-[96px] py-3" : make && on ? "h-[45px] py-0" : "h-[46px] py-0"}`}
           style={fontOf()}
           accessibilityLabel={label ?? input.placeholder}
-          placeholderTextColor="#8d939d"
+          placeholderTextColor={make ? COLOR.gray : COLOR.hint}
           multiline={multiline}
           textAlignVertical={multiline ? "top" : "center"}
           {...select}
@@ -258,7 +283,7 @@ export function Field({ label, need, error, hint, suffix, white = false, multili
             onBlur?.(e);
           }}
         />
-        {suffix ? <Text className="pl-2 text-base text-neutral-600">{suffix}</Text> : null}
+        {suffix ? <Text className={`pl-2 text-base ${look === "base" ? "text-neutral-400" : "text-neutral-700"}`}>{suffix}</Text> : null}
         {on && input.value && !multiline ? (
           <Pressable
             className="-mr-3 h-11 w-11 items-center justify-center active:opacity-50"
@@ -266,28 +291,27 @@ export function Field({ label, need, error, hint, suffix, white = false, multili
             accessibilityLabel={`${label ?? "쓴 내용"} 지우기`}
             onPress={() => input.onChangeText?.("")}
           >
-            <View className="h-4 w-4 items-center justify-center rounded-full bg-neutral-300">
-              <Icon name="x" size={10} color={COLOR.white} />
-            </View>
+            <Art name="clear" size={18} />
           </Pressable>
         ) : null}
       </View>
-      {error ? <ErrorText text={error} /> : hint ? <Text className="text-[13px] text-neutral-600">{hint}</Text> : null}
+      {error ? <ErrorText text={error} /> : hint ? <Text className="text-2xs text-neutral-500">{hint}</Text> : null}
     </View>
   );
 }
 
 export const ErrorText = ({ text }: { text: string }) => (
-  <Text className="text-[13px] font-medium text-danger" accessibilityLiveRegion="polite">
+  <Text className="text-2xs text-danger" accessibilityLiveRegion="polite">
     {text}
   </Text>
 );
 
 export function Label({ text, need, on = false }: { text: string; need?: "필수" | "선택"; on?: boolean }) {
+  const look = useContext(LookContext);
   return (
-    <Text className={`text-sm font-medium ${on ? "text-main" : "text-neutral-700"}`} accessibilityLabel={need ? `${text} ${need}` : text}>
+    <Text className={`text-sm ${look === "check" || look === "make" ? "font-medium" : ""} ${on ? "text-main" : look === "make" ? "text-neutral-600" : "text-neutral-700"}`} accessibilityLabel={need ? `${text} ${need}` : text}>
       {text}
-      {need === "필수" ? <Text className="text-sm text-danger"> *</Text> : need ? <Text className="text-[13px] text-neutral-500"> 선택</Text> : null}
+      {need === "필수" ? <Text className="text-sm text-danger"> *</Text> : need ? <Text className="text-sm text-neutral-600"> 선택</Text> : null}
     </Text>
   );
 }
@@ -303,17 +327,19 @@ export function PickField({ label, need, value, placeholder, icon = "calendar", 
   white?: boolean;
   onPress: () => void;
 }) {
+  const look = useContext(LookContext);
+  const make = useMake();
   return (
     <View className="gap-1.5">
       {label ? <Label text={label} need={need} /> : null}
       <Pressable
-        className={`min-h-[50px] flex-row items-center justify-between gap-3 rounded-lg border px-3 active:opacity-60 ${error ? "border-danger bg-danger/5" : white ? "border-white bg-white" : "border-neutral-100 bg-neutral-100"}`}
+        className={`min-h-[48px] flex-row items-center justify-between gap-2.5 ${make ? "rounded-lg" : "rounded-md"} border px-[11px] active:opacity-60 ${error ? "border-danger bg-danger-soft" : white ? "border-white bg-white" : "border-neutral-100 bg-neutral-100"}`}
         accessibilityRole="button"
         accessibilityLabel={`${label ?? placeholder} ${value || "비어 있음"}`}
         onPress={onPress}
       >
-        <Text className={`flex-1 text-base ${value ? "text-neutral-900" : "text-neutral-500"}`}>{value || placeholder}</Text>
-        <Icon name={icon} />
+        <Text className={`flex-1 text-base ${value ? (make ? "text-neutral-950" : "text-neutral-700") : make ? "text-neutral-500" : "text-neutral-400"}`}>{value || placeholder}</Text>
+        <Icon name={icon} size={look === "base" ? 16 : 20} color={make ? "#505761" : COLOR.dark} />
       </Pressable>
       {error ? <ErrorText text={error} /> : null}
     </View>
@@ -334,7 +360,7 @@ export function Heading({ children, right }: { children: string; right?: ReactNo
       <Text className="shrink text-base font-semibold text-neutral-900" accessibilityRole="header">
         {children}
       </Text>
-      {typeof right === "string" ? <Text className="text-[13px] text-neutral-600">{right}</Text> : right}
+      {typeof right === "string" ? <Text className="text-xs text-neutral-500">{right}</Text> : right}
     </View>
   );
 }
@@ -342,7 +368,7 @@ export function Heading({ children, right }: { children: string; right?: ReactNo
 export function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <View className="flex-row items-start justify-between gap-4">
-      <Text className={`shrink ${strong ? "text-base text-neutral-800" : "text-sm text-neutral-600"}`}>{label}</Text>
+      <Text className={`shrink ${strong ? "text-base text-neutral-700" : "text-sm text-neutral-500"}`}>{label}</Text>
       <Text className={`shrink text-right text-neutral-900 ${strong ? "text-lg font-bold" : "text-sm font-medium"}`}>{value}</Text>
     </View>
   );
@@ -352,11 +378,20 @@ export function Line() {
   return <View className="h-px bg-neutral-200" />;
 }
 
-/** 작은 표. main은 눈에 띄어야 하는 상태 */
-export function Badge({ text, main = false }: { text: string; main?: boolean }) {
+const BADGE = {
+  main: ["bg-main-soft", "text-main"],
+  fill: ["bg-main", "text-white"],
+  gray: ["bg-neutral-100", "text-neutral-600"],
+  dark: ["bg-neutral-800", "text-white"],
+  tint: ["bg-main-tint", "text-neutral-600"],
+} as const;
+
+/** 작은 표(피그마 tag). tint는 거래 상세의 지금 단계 */
+export function Badge({ text, tone = "gray" }: { text: string; tone?: keyof typeof BADGE }) {
+  const [box, ink] = BADGE[tone];
   return (
-    <View className={`self-start rounded-md px-1.5 py-1 ${main ? "bg-main-tint" : "bg-neutral-100"}`}>
-      <Text className={`text-xs font-medium ${main ? "text-main-deep" : "text-neutral-700"}`}>{text}</Text>
+    <View className={`self-start rounded-md px-2 py-1 ${box}`}>
+      <Text className={`text-2xs font-semibold ${ink}`}>{text}</Text>
     </View>
   );
 }
@@ -375,12 +410,13 @@ export function Chips<T extends string>({ items, value, line = false, onChange }
         return (
           <Pressable
             key={key}
-            className={`min-h-[44px] justify-center rounded-full border px-4 active:opacity-60 ${on ? "border-main/40 bg-main-tint" : line ? "border-neutral-200 bg-white" : "border-neutral-200 bg-neutral-200"}`}
+            className={`justify-center rounded-full border px-[11px] active:opacity-60 ${line ? "min-h-[38px]" : "min-h-[36px]"} ${on ? (line ? "border-main bg-main-soft" : "border-main-line bg-main-tint") : line ? "border-neutral-200 bg-white" : "border-neutral-200 bg-neutral-200"}`}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
+            hitSlop={4}
             onPress={() => onChange(key)}
           >
-            <Text className={`text-sm ${on ? "font-semibold text-main-deep" : "font-medium text-neutral-600"}`}>{label}</Text>
+            <Text className={`text-sm ${line ? (on ? "font-semibold text-main" : "text-neutral-700") : on ? "font-medium text-main-deep" : "font-medium text-neutral-500"}`}>{label}</Text>
           </Pressable>
         );
       })}
@@ -394,18 +430,20 @@ export function Segment<T extends string>({ items, value, onChange }: {
   onChange: (key: T) => void;
 }) {
   return (
-    <View className="flex-row rounded-lg bg-neutral-100 p-1">
+    <View className="flex-row gap-1 rounded-lg bg-neutral-100 p-1">
       {items.map(({ key, label }) => {
         const on = key === value;
         return (
           <Pressable
             key={key}
-            className={`min-h-[44px] flex-1 items-center justify-center rounded-md ${on ? "bg-white" : ""}`}
+            className={`min-h-[40px] flex-1 items-center justify-center rounded-md ${on ? "bg-white" : ""}`}
+            style={on ? SHADOW.card : undefined}
+            hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => onChange(key)}
           >
-            <Text className={`text-sm font-medium ${on ? "text-main" : "text-neutral-600"}`}>{label}</Text>
+            <Text className={`text-sm ${on ? "font-semibold text-neutral-950" : "text-neutral-700"}`}>{label}</Text>
           </Pressable>
         );
       })}
@@ -416,18 +454,19 @@ export function Segment<T extends string>({ items, value, onChange }: {
 /** 제목 아래 글자 탭 */
 export function TextTabs<T extends string>({ items, value, onChange }: { items: readonly { key: T; label: string }[]; value: T; onChange: (key: T) => void }) {
   return (
-    <View className="flex-row border-b border-neutral-200 px-4">
+    <View className="flex-row gap-5 border-b border-neutral-200 px-4">
       {items.map(({ key, label }) => {
         const on = key === value;
         return (
           <Pressable
             key={key}
-            className={`-mb-px min-h-[44px] flex-1 items-center justify-center border-b-2 active:opacity-50 ${on ? "border-neutral-900" : "border-transparent"}`}
+            className="-mb-px h-[52px] flex-1 items-center justify-center active:opacity-50"
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(key)}
           >
-            <Text className={`text-[15px] ${on ? "font-semibold text-neutral-900" : "text-neutral-500"}`}>{label}</Text>
+            <Text className={`text-base leading-7 ${on ? "font-semibold text-neutral-800" : "font-medium text-neutral-400"}`}>{label}</Text>
+            {on ? <View className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-neutral-800" /> : null}
           </Pressable>
         );
       })}
@@ -438,21 +477,21 @@ export function TextTabs<T extends string>({ items, value, onChange }: { items: 
 /** 견적을 만드는 네 단계 표시 */
 export function MakeSteps({ now }: { now: 1 | 2 | 3 | 4 }) {
   const names = ["정리 확인", "견적서 작성", "미리보기", "보내기"];
+  const edge = (n: number) => (n === now ? 14 : 9) + 8;
   return (
-    <View className="flex-row pb-1" accessible accessibilityLabel={`4단계 중 ${now}단계 ${names[now - 1]}`}>
+    <View className="-mx-[14.5px] h-[54px] flex-row" accessible accessibilityLabel={`4단계 중 ${now}단계 ${names[now - 1]}`}>
       {names.map((name, i) => {
         const n = i + 1;
         const on = n === now;
         return (
-          <View key={name} className="flex-1 items-center gap-1">
-            <View className="h-8 w-full items-center justify-center">
-              {i ? <View className={`absolute left-0 right-1/2 h-px ${n <= now ? "bg-main/60" : "bg-neutral-300"}`} style={{ marginRight: 20 }} /> : null}
-              {i < 3 ? <View className={`absolute left-1/2 right-0 h-px ${n < now ? "bg-main/60" : "bg-neutral-300"}`} style={{ marginLeft: 20 }} /> : null}
-              <View className={`items-center justify-center rounded-full ${on ? "h-8 w-8 bg-main" : n < now ? "h-6 w-6 bg-main-tint" : "h-6 w-6 bg-neutral-200"}`}>
-                {n < now ? <Icon name="check" size={12} color={COLOR.main} /> : <Text className={`text-xs font-semibold ${on ? "text-white" : "text-neutral-600"}`}>{n}</Text>}
+          <View key={name} className="flex-1 items-center">
+            {i < 3 ? <View className={`absolute top-[13px] h-0.5 rounded-sm ${n < now ? "bg-main-mid" : "bg-neutral-200"}`} style={{ left: "50%", right: "-50%", marginLeft: edge(n), marginRight: edge(n + 1) }} /> : null}
+            <View className="h-7 items-center justify-center">
+              <View className={`items-center justify-center rounded-full ${on ? "h-7 w-7 bg-main" : `h-[18px] w-[18px] ${n < now ? "bg-main-tint" : "bg-neutral-200"}`}`}>
+                {n < now ? <Icon name="check" size={10} color={COLOR.main} /> : <Text className={on ? "text-sm font-semibold text-white" : "text-2xs font-medium text-neutral-600"}>{n}</Text>}
               </View>
             </View>
-            <Text className={`text-xs ${on ? "font-semibold text-main" : "text-neutral-600"}`}>{name}</Text>
+            <Text className={on ? "mt-1.5 text-sm font-semibold text-main" : "mt-2 text-2xs text-neutral-600"}>{name}</Text>
           </View>
         );
       })}
@@ -467,7 +506,7 @@ export function Empty({ mark, title, text, children }: { mark: string; title: st
         <Text className="text-3xl text-main">{mark}</Text>
       </View>
       <Text className="text-center text-lg font-semibold text-neutral-900">{title}</Text>
-      <Text className="text-center text-[15px] leading-6 text-neutral-600">{text}</Text>
+      <Text className="text-center text-sm text-neutral-500">{text}</Text>
       {children ? <View className="w-full gap-2 pt-3">{children}</View> : null}
     </View>
   );

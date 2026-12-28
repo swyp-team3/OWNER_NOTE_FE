@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
-import { Button, Card, Pair } from "../../components/ui";
+import { Button, Pair } from "../../components/ui";
 import type { Deal, SendVia } from "../../lib/deal/deal";
 import { useApp, useBusinessOf } from "../../store/useApp";
 import { QuotePaper } from "../deal/QuotePaper";
@@ -89,28 +89,30 @@ function Body({ kind, deal, message, onEdit, onClose, onSent }: Props & { messag
     const saved = await savePaper(deal, business, kind === "bill" ? "bill" : "quote");
     setSaving(false);
     if (!saved) return say("PDF를 만들지 못했어요", () => void savePdf(), "다시 시도");
-    if (pdfOnly) return say("PDF로 저장했어요. 아직 보내지 않아 견적 목록에 ‘작성 중’으로 있어요");
+    if (pdfOnly) return say("PDF로 저장했어요\n아직 보내지 않아 견적 목록에 ‘작성 중’으로 있어요");
     onClose();
     say(`${kind === "bill" ? "청구서를" : "견적서를"} PDF로 저장했어요`);
   };
 
   return (
     <>
-      <Card soft>
-        <View className="flex-row items-center justify-between">
+      <View className="gap-2 rounded-xl bg-neutral-100 p-4">
+        <View className="flex-row items-start justify-between">
           <Text className="text-xs text-neutral-600">함께 보낼 메시지</Text>
           <Pressable className="-my-3 -mr-3 min-h-[44px] min-w-[44px] items-center justify-center px-3 active:opacity-50" accessibilityRole="button" accessibilityLabel="메시지 수정" onPress={onEdit}>
             <Text className="text-sm font-medium text-neutral-700">수정</Text>
           </Pressable>
         </View>
-        <Text className="text-sm leading-[22px] text-neutral-900">{message}</Text>
+        <Text className="text-sm text-neutral-950">{message}</Text>
         <Text className="text-xs font-medium text-main">{link} 링크 포함</Text>
-      </Card>
-      <Button label={`카카오톡으로 ${verb}`} onPress={() => void send("kakao")} />
-      <Pair>
-        <Button label={`문자로 ${verb}`} kind="plain" onPress={() => void send("sms")} />
-        <Button label={saving ? "만드는 중" : pdfOnly ? "PDF로만 저장" : "PDF로 저장"} kind="plain" onPress={() => void savePdf()} />
-      </Pair>
+      </View>
+      <View className="gap-2">
+        <Button label={`카카오톡으로 ${verb}`} onPress={() => void send("kakao")} />
+        <Pair>
+          <Button label={`문자로 ${verb}`} kind="plain" onPress={() => void send("sms")} />
+          <Button label={saving ? "만드는 중" : pdfOnly ? "PDF로만 저장" : "PDF로 저장"} kind="plain" onPress={() => void savePdf()} />
+        </Pair>
+      </View>
       {Platform.OS === "web" ? (
         <View nativeID="print-source" style={{ display: "none" }}>
           <QuotePaper deal={deal} business={business} kind={kind === "bill" ? "bill" : "quote"} />

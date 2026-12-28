@@ -2,11 +2,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Icon, COLOR, type IconName } from "../../../components/icon";
-import { Text } from "../../../components/text";
+import { fontOf, Text } from "../../../components/text";
 import { Sheet, useOpen } from "../../../components/overlay";
-import { Button, Card, Field, Label, Line, NotFound, Pair, PickField, Screen } from "../../../components/ui";
+import { Button, Field, NotFound, Pair, PickField, Screen } from "../../../components/ui";
 import { BusinessAsk } from "../../../features/deal/BusinessForm";
-import { DealHead, DueSheet, PaymentSheet } from "../../../features/deal/parts";
+import { DealHead, DueSheet, PaymentSheet, Rule, Tile, Twin } from "../../../features/deal/parts";
 import { missingBusiness, readWon } from "../../../features/estimate/form";
 import { BillSender } from "../../../features/send/BillSender";
 import { longDate, monthDay, stampDay } from "../../../lib/deal/date";
@@ -14,9 +14,9 @@ import { formatNumber, formatWon, quoteTotal, remaining, type Deal } from "../..
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
 type Kind = "added" | "deducted";
-const KINDS: { key: Kind; label: string; icon: IconName; name: string }[] = [
-  { key: "added", label: "금액 추가", icon: "plus", name: "추가 금액" },
-  { key: "deducted", label: "금액 차감", icon: "minus", name: "차감 금액" },
+const KINDS: { key: Kind; icon: IconName; name: string }[] = [
+  { key: "added", icon: "plus", name: "추가 금액" },
+  { key: "deducted", icon: "minus", name: "차감 금액" },
 ];
 
 // 16 청구서 쓰기
@@ -39,76 +39,96 @@ export default function Bill() {
       left="back"
       footer={
         <>
-          <Text className="text-center text-xs text-neutral-600">{left > 0 ? "기존 견적서 링크로 보내져요" : deal.deducted.length ? "남은 금액이 없어 거래를 완료했어요" : "추가 금액을 넣으면 청구서를 보낼 수 있어요"}</Text>
-          <Pair>
-            <Button label="미리보기" kind="plain" onPress={() => router.push(`/deal/${deal.id}/bill-preview`)} />
+          <Text className="text-center text-xs text-neutral-500">{left > 0 ? "기존 견적서 링크로 보내져요" : deal.deducted.length ? "남은 금액이 없어 거래를 완료했어요" : "추가 금액을 넣으면 청구서를 보낼 수 있어요"}</Text>
+          <Twin>
+            <Button label="미리보기" kind="white" onPress={() => router.push(`/deal/${deal.id}/bill-preview`)} />
             <Button label="청구서 보내기" disabled={left <= 0} onPress={missingBusiness(business).length ? ask.show : send.show} />
-          </Pair>
+          </Twin>
         </>
       }
     >
-      <Card>
-        <DealHead deal={deal} label={left < 0 ? "더 받은 금액" : "청구 금액"} amount={Math.abs(left)} />
-        <Text className="text-xs text-neutral-600">
-          {[deal.acceptedAt && `견적 확정 ${stampDay(deal.acceptedAt)}`, deal.doneAt && `작업 완료 ${stampDay(deal.doneAt)}`].filter(Boolean).join(" · ")}
-        </Text>
-        <Line />
-        <Group icon="file-text" name={deal.vatMode === "none" ? "견적 금액" : "견적 금액 (부가세 포함)"}>
-          <Pressable
-            className="min-h-[44px] flex-row items-center justify-between gap-2 active:opacity-60"
-            accessibilityRole="button"
-            accessibilityLabel={`견적서 ${deal.no} 보기`}
-            onPress={() => router.push(`/estimate/${deal.id}/preview`)}
-          >
-            <View className="shrink flex-row items-center gap-1 rounded-md bg-neutral-100 px-2 py-1.5">
-              <Text className="shrink text-xs text-neutral-700">{deal.no}</Text>
-              <Icon name="chevron-right" size={14} />
-            </View>
-            <Text className="text-sm font-medium text-neutral-700">{formatWon(quoteTotal(deal))}</Text>
-          </Pressable>
-        </Group>
-        {KINDS.map(({ key, icon, name }) =>
-          deal[key].length ? (
-            <Group key={key} icon={icon} name={name}>
-              {deal[key].map((a, i) => (
-                <Pressable
-                  key={i}
-                  className="min-h-[44px] flex-row items-center justify-between gap-2 active:opacity-50"
-                  accessibilityRole="button"
-                  accessibilityLabel={`${name} ${a.name} ${formatWon(a.amount)} 수정`}
-                  onPress={() => setAdjusting({ kind: key, index: i })}
-                >
-                  <View className="shrink gap-0.5">
-                    <Text className="text-sm text-neutral-700">{a.name}</Text>
-                    {a.note ? <Text className="text-xs text-neutral-600">{a.note}</Text> : null}
-                  </View>
-                  <Text className="text-sm font-medium text-neutral-700">
-                    {key === "added" ? "+" : "−"} {formatWon(a.amount)}
-                  </Text>
-                </Pressable>
-              ))}
+      <View className="gap-6">
+        <View className="gap-5 rounded-xl bg-white p-4">
+          <View className="gap-1">
+            <DealHead deal={deal} label={left < 0 ? "더 받은 금액" : "청구 금액"} amount={Math.abs(left)} />
+            <Text className="text-xs text-neutral-500">
+              {[deal.acceptedAt && `견적 확정 ${stampDay(deal.acceptedAt)}`, deal.doneAt && `작업 완료 ${stampDay(deal.doneAt)}`].filter(Boolean).join(" · ")}
+            </Text>
+          </View>
+          <Rule />
+          <View className="gap-4">
+            <Group icon="file-text" name={deal.vatMode === "none" ? "견적 금액" : "견적 금액 (부가세 포함)"}>
+              <Pressable
+                className="flex-row items-center justify-between gap-2 active:opacity-60"
+                hitSlop={9}
+                accessibilityRole="button"
+                accessibilityLabel={`견적서 ${deal.no} 보기`}
+                onPress={() => router.push(`/estimate/${deal.id}/preview`)}
+              >
+                <View className="shrink flex-row items-center gap-0.5 rounded-md bg-neutral-100 px-2 py-1">
+                  <Text className="shrink text-xs text-neutral-600">{deal.no}</Text>
+                  <Icon name="chevron-right" size={16} />
+                </View>
+                <Text className="text-sm font-semibold text-neutral-600">{formatWon(quoteTotal(deal))}</Text>
+              </Pressable>
             </Group>
-          ) : null,
-        )}
-        {deal.payments.length ? (
-          <Group icon="credit-card" name="이미 받은 돈">
-            {deal.payments.map((p, i) => (
-              <View key={i} className="flex-row items-center justify-between gap-2 py-1">
-                <Text className="shrink text-sm text-neutral-700">
-                  {p.deposit ? "계약금" : "입금"} ({p.method}) <Text className="text-xs text-neutral-500">{monthDay(p.date)}</Text>
-                </Text>
-                <Text className="text-sm font-medium text-neutral-700">− {formatWon(p.amount)}</Text>
-              </View>
-            ))}
-          </Group>
-        ) : null}
-        <Pair>
-          <Button kind="plain" label="금액 조정" onPress={() => setAdjusting({ kind: "added", index: null })} />
-          <Button kind="plain" icon="plus" label="입금 기록" disabled={left <= 0} onPress={() => setPaying(deal)} />
-        </Pair>
-      </Card>
-      <PickField white label="입금 예정일" value={deal.dueDate ? longDate(deal.dueDate) : ""} placeholder="입금 예정일을 선택해 주세요" onPress={() => setDating(deal)} />
-      <Field white multiline label="안내 사항" placeholder="고객에게 전달할 내용을 입력해 주세요" value={deal.billNote} onChangeText={(billNote) => update(deal.id, () => ({ billNote }))} />
+            {KINDS.map(({ key, icon, name }) =>
+              deal[key].length ? (
+                <Group key={key} icon={icon} name={name}>
+                  {deal[key].map((a, i) => (
+                    <Pressable
+                      key={i}
+                      className="flex-row items-center justify-between gap-2 active:opacity-50"
+                      // 줄이 붙어 있어 첫 줄 위와 끝 줄 아래로만 넓힌다. 사이까지 넓히면 옆줄이 눌린다.
+                      hitSlop={{ top: i ? 0 : 12, bottom: i === deal[key].length - 1 ? 12 : 0 }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${name} ${a.name} ${formatWon(a.amount)} 수정`}
+                      onPress={() => setAdjusting({ kind: key, index: i })}
+                    >
+                      <View className="shrink">
+                        <Text className="text-sm font-medium text-neutral-600">{a.name}</Text>
+                        {a.note ? <Text className="text-xs text-neutral-500">{a.note}</Text> : null}
+                      </View>
+                      <Text className="text-sm font-semibold text-neutral-600">
+                        {key === "added" ? "+" : "-"} {formatWon(a.amount)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </Group>
+              ) : null,
+            )}
+            {deal.payments.length ? (
+              <Group icon="credit-card" name="이미 받은 돈">
+                {deal.payments.map((p, i) => (
+                  <View key={i} className="flex-row items-center justify-between gap-2">
+                    <View className="shrink flex-row flex-wrap items-center gap-x-1.5">
+                      <Text className="text-sm font-medium text-neutral-600">
+                        {p.deposit ? "계약금" : "입금"} ({p.method})
+                      </Text>
+                      <Text className="text-2xs font-medium text-neutral-400">{monthDay(p.date)}</Text>
+                    </View>
+                    <Text className="text-sm font-semibold text-neutral-600">- {formatWon(p.amount)}</Text>
+                  </View>
+                ))}
+              </Group>
+            ) : null}
+          </View>
+          <Pair>
+            <Tile label="금액 조정" onPress={() => setAdjusting({ kind: "added", index: null })} />
+            <Tile icon="plus" label="입금 기록" disabled={left <= 0} onPress={() => setPaying(deal)} />
+          </Pair>
+        </View>
+        <PickField white label="입금 예정일" value={deal.dueDate ? longDate(deal.dueDate) : ""} placeholder="입금 예정일을 선택해 주세요" onPress={() => setDating(deal)} />
+        <Field
+          white
+          multiline
+          style={[fontOf(), { minHeight: 126 }]}
+          label="안내 사항"
+          placeholder="고객에게 전달할 내용을 입력해 주세요"
+          value={deal.billNote}
+          onChangeText={(billNote) => update(deal.id, () => ({ billNote }))}
+        />
+      </View>
 
       <Sheet
         gray
@@ -130,18 +150,18 @@ function Group({ icon, name, children }: { icon: IconName; name: string; childre
   return (
     <View className="flex-row gap-3">
       <View className="h-10 w-10 items-center justify-center rounded-full bg-main-tint">
-        <Icon name={icon} size={18} color={COLOR.main} />
+        <Icon name={icon} size={16} color={COLOR.main} />
       </View>
-      <View className="flex-1">
-        <Text className="text-xs text-neutral-600">{name}</Text>
-        {children}
+      <View className="flex-1 gap-0.5">
+        <Text className="text-xs font-medium text-neutral-500">{name}</Text>
+        <View>{children}</View>
       </View>
     </View>
   );
 }
 
 function AdjustBody({ deal, kind: first, index, onClose }: { deal: Deal; kind: Kind; index: number | null; onClose: () => void }) {
-  const { adjust } = useApp.getState();
+  const { adjust, update } = useApp.getState();
   const [kind, setKind] = useState(first);
   const old = index === null ? null : deal[kind][index];
   const [name, setName] = useState(old?.name ?? "");
@@ -156,28 +176,19 @@ function AdjustBody({ deal, kind: first, index, onClose }: { deal: Deal; kind: K
     if (!name.trim() || !amount || tooMuch) return;
     const next = { name: name.trim(), note: note.trim(), amount };
     adjust(deal.id, kind, index === null ? [...deal[kind], next] : deal[kind].map((a, i) => (i === index ? next : a)));
+    // 작업 뒤에 금액을 빼서 끝난 거래가 전액 선불로 읽히지 않게 청구를 건너뛴 것으로 남긴다.
+    if (deal.stage === "done" && kind === "deducted") update(deal.id, (d) => (d.stage === "paid" ? { skippedAt: new Date().toISOString() } : {}));
     onClose();
   };
   return (
     <>
       {old ? null : (
         <View className="gap-1.5">
-          <Label text="조정 유형" />
-          <View className="flex-row gap-2">
-            {KINDS.map(({ key, label, icon }) => (
-              <Pressable
-                key={key}
-                className={`min-h-[50px] flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border active:opacity-60 ${key === kind ? "border-main/40 bg-main-tint" : "border-white bg-white"}`}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: key === kind }}
-                accessibilityLabel={label}
-                onPress={() => setKind(key)}
-              >
-                <Icon name={icon} size={18} color={key === kind ? COLOR.main : COLOR.dark} />
-                <Text className={`text-base font-medium ${key === kind ? "text-main-deep" : "text-neutral-800"}`}>{label}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <Text className="text-sm font-medium text-neutral-700">조정 유형</Text>
+          <Pair>
+            <Tile icon="plus" label="금액 추가" tone={kind === "added" ? "tint" : "white"} checked={kind === "added"} onPress={() => setKind("added")} />
+            <Tile icon="minus" label="금액 차감" tone={kind === "deducted" ? "tint" : "white"} checked={kind === "deducted"} onPress={() => setKind("deducted")} />
+          </Pair>
         </View>
       )}
       <Field
@@ -202,21 +213,23 @@ function AdjustBody({ deal, kind: first, index, onClose }: { deal: Deal; kind: K
         error={tooMuch ? `${formatWon(room)}까지 뺄 수 있어요` : tried && !amount ? "금액을 입력해 주세요" : undefined}
         onChangeText={(v) => setAmount(readWon(v))}
       />
-      {index === null ? (
-        <Button label="완료" onPress={save} />
-      ) : (
-        <Pair wide>
-          <Button
-            label="삭제"
-            kind="white"
-            onPress={() => {
-              adjust(deal.id, kind, deal[kind].filter((_, i) => i !== index));
-              onClose();
-            }}
-          />
+      <View className="pt-4">
+        {index === null ? (
           <Button label="완료" onPress={save} />
-        </Pair>
-      )}
+        ) : (
+          <Twin>
+            <Button
+              label="삭제"
+              kind="white"
+              onPress={() => {
+                adjust(deal.id, kind, deal[kind].filter((_, i) => i !== index));
+                onClose();
+              }}
+            />
+            <Button label="완료" onPress={save} />
+          </Twin>
+        )}
+      </View>
     </>
   );
 }

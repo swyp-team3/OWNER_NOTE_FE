@@ -3,19 +3,22 @@ import { usePreventRemove } from "expo-router/react-navigation";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Art } from "../../components/art";
-import { COLOR, Icon } from "../../components/icon";
+import { COLOR, Icon, SHADOW } from "../../components/icon";
 import { Text } from "../../components/text";
 import { DateSheet } from "../../components/calendar";
 import { Dialog, LeaveDialog, Sheet, useOpen } from "../../components/overlay";
 import { useToday } from "../../components/useToday";
-import { Button, Card, Field, Heading, Line, MakeSteps, Pair, PickField, Row, Screen } from "../../components/ui";
+import { Button, Card, Field, Line, MakeSteps, Pair, PickField, Screen } from "../../components/ui";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
 import { followDue, formatPhone } from "../../features/estimate/form";
 import { nextToWrite } from "../../features/estimate/organize";
-import { bothTimes, workLabel } from "../../lib/deal/date";
+import { bothTimes, timeLabel, workLabel } from "../../lib/deal/date";
 import { formatWon } from "../../lib/deal/deal";
 import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
+import { CtaBack } from "./voice";
+
+const BOX = "gap-4 rounded-xl bg-white p-4";
 
 // 4 말한 내용 확인, 4-a 붙여넣은 글 확인
 export default function Review() {
@@ -28,6 +31,7 @@ export default function Review() {
   const date = useOpen();
   const words = useOpen();
   const redo = useOpen();
+  const half = useOpen();
   const [first] = useState(() => JSON.stringify(form));
   const today = useToday();
   const navigation = useNavigation();
@@ -42,6 +46,23 @@ export default function Review() {
   const sum = form.lines.reduce((n, l) => n + lineAmount({ ...l, unitPrice: l.unitPrice ?? 0 }), 0);
   const again = () => router.replace(pasted ? "/new/paste" : "/new/voice");
   const againLabel = pasted ? "다시 붙여넣기" : "다시 말하기";
+  const make = () => {
+    const next = nextToWrite();
+    router.replace(next === "/estimate/edit" ? next : "/business?mode=first&from=review");
+  };
+  const pickHalf = (i: 0 | 1) => {
+    const workTime = bothTimes(form.vagueTime ?? "0:00")[i];
+    return (
+      <Button
+        label={timeLabel(workTime)}
+        onPress={() => {
+          half.hide();
+          editForm({ workTime, vagueTime: null });
+          make();
+        }}
+      />
+    );
+  };
   const missing = [
     !form.customerName.trim() && "이름",
     !form.phone.trim() && "연락처",
@@ -64,93 +85,101 @@ export default function Review() {
   return (
     <Screen
       title="정리 결과 확인"
+      page="make"
+      smallTitle
+      look="check"
       left="close"
       onLeft={() => setLeaving(() => () => router.dismissTo("/"))}
       footer={
-        <View className="flex-row gap-2">
-          <View className="w-[128px]">
+        <View className="-mt-4 flex-row gap-2 pt-4">
+          <CtaBack line />
+          <View className={pasted ? "w-[136px]" : "w-[120px]"}>
             <Button label={againLabel} kind="plain" onPress={() => (JSON.stringify(form) === first ? again() : redo.show())} />
           </View>
           <View className="flex-1">
-            <Button
-              label="견적서 만들기"
-              onPress={() => {
-                const next = nextToWrite();
-                router.replace(next === "/estimate/edit" ? next : "/business?mode=first&from=review");
-              }}
-            />
+            <Button label="견적서 만들기" onPress={form.vagueTime ? half.show : make} />
           </View>
         </View>
       }
     >
-      <MakeSteps now={1} />
-      <Card>
-        <View className="flex-row items-start gap-3">
-          <View className="h-14 w-14 items-center justify-center rounded-xl bg-main-soft">
-            <Art name="quote" size={32} />
+      <View className="-mb-2 gap-4">
+        <MakeSteps now={1} />
+        <View className="flex-row items-center gap-3 rounded-xl bg-white p-4" style={SHADOW.card}>
+          <View className="h-[52px] w-[52px] items-center justify-center rounded-xl bg-main-soft">
+            <Art name="quote" size={36} />
           </View>
-          <View className="flex-1 gap-1">
-            <Text className="text-base font-semibold text-neutral-900">{title}</Text>
-            <Text className="text-sm leading-5 text-neutral-600">{text}</Text>
-            <Pressable className="-mb-3 min-h-[44px] flex-row items-center gap-1 self-start active:opacity-50" accessibilityRole="button" onPress={words.show}>
-              <Text className="text-sm font-medium text-neutral-900">{pasted ? "붙여넣은 글 보기" : "말한 내용 보기"}</Text>
-              <Icon name="chevron-right" size={16} />
+          <View className="flex-1 gap-0.5">
+            <Text className="text-base font-semibold text-neutral-950">{title}</Text>
+            <Text className="text-sm text-neutral-700">{text}</Text>
+            <Pressable className="flex-row items-center gap-0.5 self-start pt-1 active:opacity-50" accessibilityRole="button" hitSlop={{ top: 4, bottom: 16, right: 16 }} onPress={words.show}>
+              <Text className="text-sm font-medium text-neutral-950">{pasted ? "붙여넣은 글 보기" : "말한 내용 보기"}</Text>
+              <Icon name="chevron-right" size={16} color={COLOR.ink} />
             </Pressable>
           </View>
         </View>
-      </Card>
-      <Card>
-        <Heading>고객 정보</Heading>
-        <Field label="이름" placeholder="이름을 입력해 주세요" {...field("customerName")} />
-        <Field label="연락처" placeholder="연락처를 입력해 주세요" keyboardType="phone-pad" {...field("phone")} />
-        <PickField
-          label="작업 일시"
-          value={[workLabel(form.workDate, form.workTime, true), form.vagueTime].filter(Boolean).join(" ")}
-          placeholder="날짜를 선택해 주세요"
-          onPress={date.show}
-        />
-        {form.vagueTime ? (
-          <Pressable className="min-h-[44px] justify-center self-start rounded-lg bg-neutral-900 px-4 py-2 active:opacity-70" accessibilityRole="button" onPress={date.show}>
-            <View className="absolute left-7 top-[-5px] h-3 w-3 rotate-45 bg-neutral-900" />
-            <Text className="text-sm text-white">오전인지 오후인지 알 수 없어요. 눌러서 골라 주세요</Text>
-          </Pressable>
-        ) : null}
-        <Field label="주소" placeholder="주소를 입력해 주세요" multiline {...field("address")} />
-      </Card>
-      <Card>
-        <View className="flex-row items-center gap-1.5" accessible accessibilityRole="header" accessibilityLabel={`견적 품목 ${form.lines.length}개`}>
-          <Text className="text-base font-semibold text-neutral-900">견적 품목</Text>
-          <Text className="text-sm text-neutral-600">{form.lines.length}개</Text>
+        <View className={BOX} style={SHADOW.card}>
+          <Text className="text-base font-semibold text-neutral-950" accessibilityRole="header">
+            고객 정보
+          </Text>
+          <Field label="이름" placeholder="이름을 입력해 주세요" {...field("customerName")} />
+          <Field label="연락처" placeholder="연락처를 입력해 주세요" keyboardType="phone-pad" {...field("phone")} />
+          <PickField
+            label="작업 일시"
+            value={[workLabel(form.workDate, form.workTime, true), form.vagueTime].filter(Boolean).join(" ")}
+            placeholder="날짜를 선택해 주세요"
+            onPress={date.show}
+          />
+          {form.vagueTime ? (
+            <Pressable className="min-h-[44px] justify-center self-start rounded-lg bg-neutral-800 px-4 py-2 active:opacity-70" accessibilityRole="button" onPress={date.show}>
+              <View className="absolute left-7 top-[-5px] h-3 w-3 rotate-45 bg-neutral-800" />
+              <Text className="text-sm text-white">오전인지 오후인지 알 수 없어요. 눌러서 골라 주세요</Text>
+            </Pressable>
+          ) : null}
+          <Field label="주소" placeholder="주소를 입력해 주세요" multiline className="min-h-[70px] min-w-0 flex-1 py-[11px] text-base text-neutral-700" {...field("address")} />
         </View>
-        {form.lines.map((line, i) => (
-          <Pressable
-            key={i}
-            className="min-h-[64px] flex-row items-center gap-2 rounded-lg bg-neutral-50 px-3 py-3 active:bg-neutral-100"
-            accessibilityRole="button"
-            onPress={() => setItem({ index: i })}
-          >
-            <View className="flex-1 gap-1">
-              <Text className="text-base font-medium text-neutral-900">{line.name || "작업 이름 없음"}</Text>
-              <Text className="text-sm text-neutral-600">
-                {line.quantity}
-                {line.unit}
-                {line.unitPrice === null ? "" : ` × ${formatWon(line.unitPrice)}`}
-              </Text>
+        <View className={BOX} style={SHADOW.card}>
+          <View className="flex-row items-center gap-1" accessible accessibilityRole="header" accessibilityLabel={`견적 품목 ${form.lines.length}개`}>
+            <Text className="text-base font-semibold text-neutral-950">견적 품목</Text>
+            <Text className="text-sm text-neutral-600">{form.lines.length}개</Text>
+          </View>
+          {form.lines.length ? (
+            <View className="gap-2">
+              {form.lines.map((line, i) => (
+                <Pressable
+                  key={i}
+                  className="min-h-[70px] flex-row items-center gap-1 rounded-lg bg-neutral-50 p-3 active:bg-neutral-100"
+                  accessibilityRole="button"
+                  onPress={() => setItem({ index: i })}
+                >
+                  <View className="flex-1 gap-0.5">
+                    <Text className="text-base font-medium text-neutral-950">{line.name || "작업 이름 없음"}</Text>
+                    <Text className="text-sm text-neutral-600">
+                      {line.quantity}
+                      {line.unit}
+                      {line.unitPrice === null ? "" : ` × ${formatWon(line.unitPrice)}`}
+                    </Text>
+                  </View>
+                  <Text className={line.unitPrice === null ? "text-sm font-medium text-main" : "text-base font-semibold text-neutral-950"}>
+                    {line.unitPrice === null ? "금액 입력" : formatWon(lineAmount({ ...line, unitPrice: line.unitPrice }))}
+                  </Text>
+                  <Icon name="chevron-right" size={16} color={line.unitPrice === null ? COLOR.main : COLOR.gray} />
+                </Pressable>
+              ))}
             </View>
-            <Text className={line.unitPrice === null ? "text-sm font-medium text-main" : "text-base font-semibold text-neutral-900"}>
-              {line.unitPrice === null ? "금액 입력" : formatWon(lineAmount({ ...line, unitPrice: line.unitPrice }))}
-            </Text>
-            <Icon name="chevron-right" size={16} color={line.unitPrice === null ? COLOR.main : COLOR.gray} />
-          </Pressable>
-        ))}
-        {form.lines.length === 0 ? <Button small kind="plain" icon="plus" label="품목 추가" onPress={() => setItem({ index: null })} /> : null}
-        <Line />
-        <Row strong label="금액 합계" value={formatWon(sum)} />
-      </Card>
+          ) : (
+            <Button small kind="plain" icon="plus" label="품목 추가" onPress={() => setItem({ index: null })} />
+          )}
+          <Line />
+          <View className="flex-row items-center justify-between gap-4">
+            <Text className="text-base font-medium text-neutral-950">금액 합계</Text>
+            <Text className="shrink text-right text-xl font-semibold text-neutral-950">{formatWon(sum)}</Text>
+          </View>
+        </View>
+      </View>
 
       <Sheet open={words.open} onClose={words.hide} title={pasted ? "붙여넣은 글" : "말한 내용"}>
         <Card soft>
-          <Text className="text-base leading-7 text-neutral-900">{heard}</Text>
+          <Text className="text-base text-neutral-900">{heard}</Text>
         </Card>
         <Button label="닫기" kind="plain" onPress={words.hide} />
       </Sheet>
@@ -163,9 +192,24 @@ export default function Review() {
         time={form.workTime}
         picks={form.vagueTime ? bothTimes(form.vagueTime) : undefined}
         clearLabel="날짜 지우기"
-        onSave={(workDate, workTime) => editForm({ workDate, workTime, vagueTime: null, dueDate: followDue(form.dueDate, form.workDate, workDate, today) })}
+        onSave={(workDate, workTime) => editForm({ workDate, workTime, vagueTime: workDate && !workTime ? form.vagueTime : null, dueDate: followDue(form.dueDate, form.workDate, workDate, today) })}
       />
       <ItemSheet target={item} onClose={() => setItem(null)} />
+      <Dialog open={half.open} onClose={half.hide} title="오전인지 오후인지 골라 주세요" text={`${form.vagueTime ?? ""}이 오전인지 오후인지 알 수 없어요.`}>
+        <Pair>
+          {pickHalf(0)}
+          {pickHalf(1)}
+        </Pair>
+        <Button
+          label="시간은 나중에 정하기"
+          kind="plain"
+          onPress={() => {
+            half.hide();
+            editForm({ vagueTime: null });
+            make();
+          }}
+        />
+      </Dialog>
       <Dialog open={redo.open} onClose={redo.hide} title="고친 내용이 사라져요" text={`${againLabel}를 누르면 지금 고친 내용이 지워지고 처음부터 다시 정리해요.`}>
         <Pair>
           <Button label="취소" kind="plain" onPress={redo.hide} />

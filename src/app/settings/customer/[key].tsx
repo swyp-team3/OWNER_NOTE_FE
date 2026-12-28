@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "../../../components/text";
 import { Sheet, useOpen } from "../../../components/overlay";
-import { Button, Card, Empty, Field, Line, Row, Screen, Segment } from "../../../components/ui";
+import { Button, Empty, Field, Line, Row, Screen, Segment } from "../../../components/ui";
 import { ContactButtons, openDeal } from "../../../features/deal/parts";
 import { useCustomers, type Customer } from "../../../features/deal/useCustomers";
 import { formatPhone } from "../../../features/estimate/form";
@@ -20,7 +20,7 @@ export default function CustomerDetail() {
   const edit = useOpen();
   if (!customer)
     return (
-      <Screen title="고객 상세" left="back">
+      <Screen title="고객 상세" left="back" page="list">
         <Empty mark="!" title="고객을 찾을 수 없어요" text="연락처를 바꿨거나 거래를 지운 고객이에요." />
       </Screen>
     );
@@ -30,6 +30,7 @@ export default function CustomerDetail() {
     <Screen
       title="고객 상세"
       left="back"
+      page="list"
       right={{ label: "편집", onPress: edit.show }}
       footer={
         <Button
@@ -41,26 +42,26 @@ export default function CustomerDetail() {
         />
       }
     >
-      <Card>
-        <Text className="text-xl font-semibold text-neutral-900">{name || "이름 없음"}</Text>
-        <Text className="text-base leading-6 text-neutral-700">
+      <View className="gap-3 rounded-lg bg-white p-4">
+        <Text className="text-lg font-semibold text-neutral-900">{name || "이름 없음"}</Text>
+        <Text className="text-sm text-neutral-700">
           {[`${TYPE[customerType]} 고객`, phone].filter(Boolean).join(" · ")}
           {address ? `\n${address}` : ""}
         </Text>
         <ContactButtons phone={phone} />
-      </Card>
-      <Card>
+      </View>
+      <View className="gap-3 rounded-lg bg-white p-4">
         <Row label="총 거래" value={`${real.length}건 · ${formatWon(real.reduce((n, d) => n + chargedTotal(d), 0))}`} />
         <Row label="받을 돈" value={formatWon(deals.filter(isReceivable).reduce((n, d) => n + remaining(d), 0))} />
-      </Card>
-      <Card>
+      </View>
+      <View className="gap-3 rounded-lg bg-white p-4">
         {deals.map((d, i) => (
           <View key={d.id} className="gap-3">
             {i ? <Line /> : null}
             <Pressable className="min-h-[44px] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={() => openDeal(d)}>
               <View className="flex-1 gap-0.5">
                 <Text className="text-base font-semibold text-neutral-900">{d.title || "제목 없는 견적"}</Text>
-                <Text className="text-xs text-neutral-600">
+                <Text className="text-xs text-neutral-500">
                   {stamp(d.createdAt).split(" ")[0]} · {statusLabel(d)}
                 </Text>
               </View>
@@ -68,7 +69,7 @@ export default function CustomerDetail() {
             </Pressable>
           </View>
         ))}
-      </Card>
+      </View>
       <Sheet open={edit.open} onClose={edit.hide} title="고객 정보 편집">
         {edit.open ? <Body customer={customer} onClose={edit.hide} /> : null}
       </Sheet>

@@ -4,7 +4,7 @@ import { Linking, Pressable, View } from "react-native";
 import { COLOR, Icon } from "../../components/icon";
 import { Text } from "../../components/text";
 import { Dialog, useOpen } from "../../components/overlay";
-import { Button, Card, Line, Pair, Screen } from "../../components/ui";
+import { Button, Line, Pair, Screen } from "../../components/ui";
 import { VAT_LABEL } from "../../features/estimate/form";
 import { GUEST, useApp, vatFor } from "../../store/useApp";
 
@@ -23,9 +23,9 @@ export default function Settings() {
   const soon = () => say("아직 준비하고 있어요");
 
   return (
-    <Screen title="마이" tab="settings" fab>
+    <Screen title="마이" tab="settings" page="list" fab>
       <Pressable
-        className="min-h-[84px] flex-row items-center gap-3 rounded-xl bg-white p-4 active:bg-neutral-100"
+        className="min-h-[80px] flex-row items-center gap-3 rounded-lg bg-white p-4 active:bg-neutral-100"
         accessibilityRole="button"
         onPress={() => router.push("/business")}
       >
@@ -34,9 +34,9 @@ export default function Settings() {
         </View>
         <View className="flex-1 gap-0.5">
           <Text className="text-base font-semibold text-neutral-900">{business?.name || "상호를 넣어 주세요"}</Text>
-          <Text className="text-xs text-neutral-600">{[business?.phone, signedIn === GUEST ? "로그인 없이 둘러보는 중" : `${signedIn} 로그인`].filter(Boolean).join(" · ")}</Text>
+          <Text className="text-xs text-neutral-500">{[business?.phone, signedIn === GUEST ? "로그인 없이 둘러보는 중" : `${signedIn} 로그인`].filter(Boolean).join(" · ")}</Text>
         </View>
-        <Icon name="chevron-right" size={18} color={COLOR.gray} />
+        <Icon name="chevron-right" size={16} color={COLOR.gray} />
       </Pressable>
 
       <Group title="견적서">
@@ -44,7 +44,7 @@ export default function Settings() {
         <Line />
         <Item title="부가세 기본값" value={VAT_LABEL[vat]} onPress={() => router.push("/business")} />
       </Group>
-      <Card>
+      <View className="gap-3 rounded-lg bg-white p-4">
         {HELP_URL ? (
           <>
             <Item title="고객센터 · 문의" onPress={() => void Linking.openURL(HELP_URL).catch(() => say("카카오톡 채널을 열지 못했어요"))} />
@@ -56,7 +56,7 @@ export default function Settings() {
         <Item title="로그아웃" onPress={logout.show} />
         <Line />
         <Item title="회원탈퇴" onPress={() => router.push("/settings/leave")} />
-      </Card>
+      </View>
       {DevTools ? <DevTools /> : null}
 
       <Dialog open={logout.open} onClose={logout.hide} title="로그아웃할까요?" text="다시 로그인하면 내 거래를 이어서 볼 수 있어요.">
@@ -77,10 +77,10 @@ export default function Settings() {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card>
-      <Text className="text-xs text-neutral-600">{title}</Text>
+    <View className="gap-3 rounded-lg bg-white p-4">
+      <Text className="text-sm text-neutral-700">{title}</Text>
       {children}
-    </Card>
+    </View>
   );
 }
 
@@ -89,10 +89,10 @@ function Item({ title, text, value, onPress }: { title: string; text?: string; v
     <Pressable className="min-h-[44px] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={onPress}>
       <View className="flex-1 gap-0.5">
         <Text className="text-base text-neutral-900">{title}</Text>
-        {text ? <Text className="text-xs text-neutral-600">{text}</Text> : null}
+        {text ? <Text className="text-xs text-neutral-500">{text}</Text> : null}
       </View>
-      {value ? <Text className="text-sm text-neutral-600">{value}</Text> : null}
-      <Icon name="chevron-right" size={18} color={COLOR.gray} />
+      {value ? <Text className="text-sm text-neutral-500">{value}</Text> : null}
+      <Icon name="chevron-right" size={16} color={COLOR.gray} />
     </Pressable>
   );
 }

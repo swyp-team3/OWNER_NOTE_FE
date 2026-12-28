@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useOpen } from "../../../components/overlay";
-import { Button, goBack, NotFound, Pair, Screen } from "../../../components/ui";
+import { Button, goBack, NotFound, Screen } from "../../../components/ui";
 import { BusinessAsk } from "../../../features/deal/BusinessForm";
+import { Twin } from "../../../features/deal/parts";
 import { QuotePaper } from "../../../features/deal/QuotePaper";
 import { missingBusiness } from "../../../features/estimate/form";
 import { BillSender } from "../../../features/send/BillSender";
@@ -21,10 +22,10 @@ export default function BillPreview() {
       title="청구서 미리보기"
       left="back"
       footer={
-        <Pair>
-          <Button label="수정하기" kind="plain" onPress={() => goBack()} />
+        <Twin>
+          <Button label="수정하기" kind="white" onPress={() => goBack()} />
           <Button label="고객에게 보내기" disabled={remaining(deal) <= 0} onPress={missingBusiness(business).length ? ask.show : send.show} />
-        </Pair>
+        </Twin>
       }
     >
       <QuotePaper kind="bill" deal={deal} business={business} onOpenQuote={() => router.push(`/estimate/${deal.id}/preview`)} />

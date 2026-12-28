@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { DateSheet } from "../../components/calendar";
+import { SHADOW } from "../../components/icon";
 import { Sheet, useOpen } from "../../components/overlay";
-import { Button, Field, Label, PickField, Segment } from "../../components/ui";
+import { Text } from "../../components/text";
+import { Button, Field, Label, PickField } from "../../components/ui";
 import { useToday } from "../../components/useToday";
-import { workLabel } from "../../lib/deal/date";
+import { bothTimes, workLabel } from "../../lib/deal/date";
 import { useApp } from "../../store/useApp";
 import { followDue, formatBizNumber, formatPhone, type EstimateForm } from "./form";
 
@@ -37,7 +39,24 @@ function CustomerBody({ form, onClose }: Props) {
       <Field label="연락처" placeholder="010-0000-0000" keyboardType="phone-pad" value={info.phone} onChangeText={(v) => edit({ phone: formatPhone(v) })} />
       <View className="gap-1.5">
         <Label text="고객 구분" />
-        <Segment items={CUSTOMER_TYPES} value={info.customerType} onChange={(customerType) => edit({ customerType })} />
+        <View className="flex-row gap-1 rounded-lg bg-neutral-100 p-1">
+          {CUSTOMER_TYPES.map(({ key, label }) => {
+            const on = key === info.customerType;
+            return (
+              <Pressable
+                key={key}
+                className={`h-10 flex-1 items-center justify-center rounded-md ${on ? "bg-white" : ""}`}
+                style={on ? SHADOW.card : undefined}
+                hitSlop={{ top: 4, bottom: 4 }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                onPress={() => edit({ customerType: key })}
+              >
+                <Text className={`text-sm ${on ? "font-semibold text-main" : "text-neutral-700"}`}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
       {info.customerType === "business" ? (
         <>
@@ -95,7 +114,7 @@ function WorkBody({ form, error, onClose }: Props & { error?: string }) {
         label="저장"
         onPress={() => {
           const moved = work.workDate !== form.workDate;
-          editForm({ title, ...work, ...(moved && { dueDate: followDue(form.dueDate, form.workDate, work.workDate, today) }) });
+          editForm({ title, ...work, vagueTime: null, ...(moved && { dueDate: followDue(form.dueDate, form.workDate, work.workDate, today) }) });
           onClose();
         }}
       />
@@ -106,6 +125,7 @@ function WorkBody({ form, error, onClose }: Props & { error?: string }) {
         withTime
         date={work.workDate}
         time={work.workTime}
+        picks={form.vagueTime && !work.workTime ? bothTimes(form.vagueTime) : undefined}
         clearLabel="날짜 지우기"
         onSave={(workDate, workTime) => setWork({ workDate, workTime })}
       />

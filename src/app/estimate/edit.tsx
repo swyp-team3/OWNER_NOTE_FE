@@ -5,12 +5,13 @@ import { Pressable, View, type TextInput } from "react-native";
 import { Text } from "../../components/text";
 import { DateSheet } from "../../components/calendar";
 import { COLOR, Icon } from "../../components/icon";
-import { LeaveDialog, useOpen } from "../../components/overlay";
-import { Button, Card, Chips, ErrorText, Field, goBack, Label, Line, MakeSteps, Row, Screen, Segment } from "../../components/ui";
+import { useOpen, LeaveDialog } from "../../components/overlay";
+import { Button, Chips, ErrorText, Field, goBack, Label, Line, MakeSteps, Screen, Segment } from "../../components/ui";
 import { useToday } from "../../components/useToday";
 import { dealToForm, depositSplit, formAmounts, formErrors, readWon, type EstimateForm } from "../../features/estimate/form";
 import { CUSTOMER_TYPES, CustomerSheet, NoteSheet, WorkSheet } from "../../features/estimate/InfoSheets";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
+import { BottomBar, Panel } from "../../features/estimate/parts";
 import { longDate, workLabel } from "../../lib/deal/date";
 import { formatNumber, formatWon, type Deposit } from "../../lib/deal/deal";
 import { lineAmount } from "../../lib/quote/calculateQuote";
@@ -92,6 +93,12 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
       else depositInput.current?.focus();
       return;
     }
+    // 정리 결과 확인에서 나갔다가 이어 쓰면 오전·오후를 아직 고르지 않은 채로 온다.
+    if (form.vagueTime) {
+      say(`작업 시간 ${form.vagueTime}이 오전인지 오후인지 골라 주세요`);
+      workInfo.show();
+      return;
+    }
     go(() => {
       const id = saveForm();
       if (sent) router.dismissTo(`/deal/${id}?tell=1`);
@@ -112,138 +119,147 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
   const known = form.customerName || form.company || form.phone || form.address;
   const work = workLabel(form.workDate, form.workTime, true);
 
+  const contact = [form.customerType === "business" && form.customerName && form.company, form.phone, form.address].filter(Boolean).join("\n");
+
   return (
     <Screen
       title="견적서 작성"
+      page="make"
+      smallTitle
+      look="make"
       left="back"
       onLeft={() => (dirty ? setLeaving(() => () => (sent ? router.dismissTo(`/deal/${form.dealId}`) : goBack("/new"))) : go(() => (patch({ form: null }), router.back())))}
       footer={
-        <View className="flex-row items-center gap-3">
-          <Text className="flex-1 text-xl font-bold text-neutral-900" accessibilityLabel={`합계 ${amounts ? formatWon(amounts.total) : "계산할 수 없음"}`}>
-            {amounts ? formatWon(amounts.total) : "계산할 수 없음"}
-          </Text>
-          <View className="w-1/2">
-            <Button label={sent ? "수정 내용 저장" : "미리보기"} onPress={save} />
+        <BottomBar>
+          <View className="flex-row items-center gap-4">
+            <Text className="flex-1 text-xl font-semibold text-neutral-950" accessibilityLabel={`합계 ${amounts ? formatWon(amounts.total) : "계산할 수 없음"}`}>
+              {amounts ? formatWon(amounts.total) : "계산할 수 없음"}
+            </Text>
+            <View className="w-[176px]">
+              <Button label={sent ? "수정 내용 저장" : "미리보기"} onPress={save} />
+            </View>
           </View>
-        </View>
+        </BottomBar>
       }
     >
-      {sent ? null : <MakeSteps now={2} />}
-      <Card>
-        <Summary label="고객" title={known ? customer : ""} empty="고객 정보 입력" onPress={customerInfo.show}>
-          {form.customerType === "business" && form.customerName && form.company ? <Text className="text-sm text-neutral-600">{form.company}</Text> : null}
-          {form.phone ? <Text className="text-sm text-neutral-600">{form.phone}</Text> : null}
-          {form.address ? <Text className="text-sm text-neutral-600">{form.address}</Text> : null}
-        </Summary>
-        <Line />
-        <Summary label="작업" title={form.title} empty="견적 제목 입력" onPress={workInfo.show}>
-          <Text className="text-sm text-neutral-600">{work || "작업 일시 미정"}</Text>
-          {errors?.title ? <ErrorText text={errors.title} /> : null}
-        </Summary>
-      </Card>
+      <View className="-mb-2 gap-3">
+        {sent ? null : <MakeSteps now={2} />}
+        <Panel className="px-4 py-1">
+          <Summary label="고객" title={known ? customer : ""} empty="고객 정보 입력" onPress={customerInfo.show}>
+            {contact ? <Text className="text-sm text-neutral-600">{contact}</Text> : null}
+          </Summary>
+          <Line />
+          <Summary label="작업" title={form.title} empty="견적 제목 입력" onPress={workInfo.show}>
+            <Text className="text-sm text-neutral-600">{work || "작업 일시 미정"}</Text>
+            {errors?.title ? <ErrorText text={errors.title} /> : null}
+          </Summary>
+        </Panel>
 
-      <Card>
-        <View className="flex-row items-center justify-between">
-          <Title text="견적 품목" note={`${form.lines.length}개`} />
-          <Pressable className="-my-3 -mr-2 min-h-[44px] flex-row items-center gap-1 px-2 active:opacity-50" accessibilityRole="button" accessibilityLabel="품목 추가" onPress={() => setItem({ index: null })}>
-            <Icon name="plus" size={16} color={COLOR.main} />
-            <Text className="text-sm font-medium text-main">품목 추가</Text>
-          </Pressable>
-        </View>
-        {form.lines.map((line, i) => (
-          <Fragment key={i}>
-            {i ? <Line /> : null}
-            <Pressable className="min-h-[44px] flex-row items-center gap-2 active:opacity-50" accessibilityRole="button" accessibilityHint="품목 고치기" onPress={() => setItem({ index: i })}>
-              <View className="flex-1 gap-0.5">
-                <Text className={`text-base ${tried && !line.name.trim() ? "text-danger" : "text-neutral-900"}`}>{line.name || "품목 이름 없음"}</Text>
-                <Text className="text-xs text-neutral-600">
-                  {line.quantity}
-                  {line.unit} × {line.unitPrice === null ? "금액 없음" : formatWon(line.unitPrice)}
-                </Text>
-              </View>
-              <Text className={`text-base font-semibold ${tried && line.unitPrice === null ? "text-danger" : "text-neutral-900"}`}>
-                {line.unitPrice === null ? "금액 입력" : formatWon(lineAmount({ ...line, unitPrice: line.unitPrice }))}
-              </Text>
-              <Icon name="chevron-right" size={18} color={COLOR.gray} />
+        <Panel>
+          <View className="flex-row items-center justify-between">
+            <Title text="견적 품목" note={`${form.lines.length}개`} />
+            <Pressable className="-my-3 -mr-2 min-h-[44px] flex-row items-center gap-1 px-2 active:opacity-50" accessibilityRole="button" accessibilityLabel="품목 추가" onPress={() => setItem({ index: null })}>
+              <Icon name="plus" size={16} color={COLOR.main} />
+              <Text className="text-sm font-medium text-main">품목 추가</Text>
             </Pressable>
-          </Fragment>
-        ))}
-        {errors?.lines ? <ErrorText text={errors.lines} /> : null}
-        <Line />
-        <View className="gap-1.5">
-          <Label text="부가세" />
-          <Segment items={VAT_ITEMS} value={form.vatMode} onChange={(vatMode) => editForm({ vatMode })} />
-        </View>
-        {amounts ? (
-          <>
-            <View className="gap-1.5">
-              <Row label="공급가액" value={formatWon(amounts.supply)} />
-              {form.vatMode === "none" ? null : <Row label="부가세 (10%)" value={formatWon(amounts.vat)} />}
-            </View>
-            <View className="h-px bg-neutral-700" />
-            <View className="flex-row flex-wrap items-center justify-between gap-x-4">
-              <Text className="text-base font-semibold text-neutral-900">최종 견적 금액</Text>
-              <Text className="text-2xl font-bold text-main">{formatWon(amounts.total)}</Text>
-            </View>
-          </>
-        ) : (
-          <Text className="text-base text-neutral-900">금액이 너무 커서 계산할 수 없어요</Text>
-        )}
-      </Card>
-
-      <Card>
-        <Title text="돈 받는 방법" note="선택" />
-        <View className="gap-1.5">
-          <Label text="계약금" />
-          <Chips line items={DEPOSITS} value={form.deposit.kind} onChange={(kind) => editForm({ deposit: { ...form.deposit, kind } })} />
-        </View>
-        {form.deposit.kind === "custom" ? (
-          <Field
-            inputRef={depositInput}
-            placeholder="먼저 받을 금액"
-            accessibilityLabel="계약금"
-            suffix="원"
-            keyboardType="number-pad"
-            value={form.deposit.amount ? formatNumber(form.deposit.amount) : ""}
-            error={errors?.deposit ?? (tooMuch ? "최종 견적 금액보다 클 수 없어요" : undefined)}
-            onChangeText={(v) => editForm({ deposit: { kind: "custom", amount: readWon(v) ?? 0 } })}
-          />
-        ) : null}
-        {split ? (
-          <>
-            <Money label="작업 전 계약금" amount={split.before} />
-            <Money label="작업 후 잔금" amount={split.after} />
-          </>
-        ) : form.deposit.kind === "none" && amounts ? (
-          <Money label="작업 후 받을 금액" amount={amounts.total} />
-        ) : null}
-        <Line />
-        <Pressable
-          className="min-h-[44px] flex-row items-center justify-between gap-3 active:opacity-50"
-          accessibilityRole="button"
-          accessibilityLabel={`입금 예정일 ${form.dueDate ? `${longDate(form.dueDate)} 변경` : "미정 입력"}`}
-          onPress={dueDate.show}
-        >
-          <View className="flex-1 gap-0.5">
-            <Text className="text-sm text-neutral-600">입금 예정일</Text>
-            <Text className={`text-base font-medium ${form.dueDate ? "text-neutral-900" : "text-neutral-500"}`}>
-              {form.dueDate ? `${longDate(form.dueDate)}${form.dueDate === form.workDate ? " · 작업 당일" : ""}` : "미정"}
-            </Text>
           </View>
-          <Text className="text-sm font-medium text-neutral-700">{form.dueDate ? "변경" : "입력"}</Text>
-        </Pressable>
-      </Card>
+          <View>
+            {form.lines.map((line, i) => (
+              <Fragment key={i}>
+                {i ? <Line /> : null}
+                <Pressable className="flex-row items-center gap-2 py-2 active:opacity-50" accessibilityRole="button" accessibilityHint="품목 고치기" onPress={() => setItem({ index: i })}>
+                  <View className="flex-1 gap-0.5">
+                    <Text className={`text-base ${tried && !line.name.trim() ? "text-danger" : "text-neutral-950"}`}>{line.name || "품목 이름 없음"}</Text>
+                    <Text className="text-xs text-neutral-600">
+                      {line.quantity}
+                      {line.unit} × {line.unitPrice === null ? "금액 없음" : formatWon(line.unitPrice)}
+                    </Text>
+                  </View>
+                  <Text className={`text-base font-semibold ${tried && line.unitPrice === null ? "text-danger" : "text-neutral-950"}`}>
+                    {line.unitPrice === null ? "금액 입력" : formatWon(lineAmount({ ...line, unitPrice: line.unitPrice }))}
+                  </Text>
+                  <Icon name="chevron-right" size={16} color={COLOR.gray} />
+                </Pressable>
+              </Fragment>
+            ))}
+          </View>
+          {errors?.lines ? <ErrorText text={errors.lines} /> : null}
+          <Line />
+          <View className="gap-1.5">
+            <Label text="부가세" />
+            <Segment items={VAT_ITEMS} value={form.vatMode} onChange={(vatMode) => editForm({ vatMode })} />
+          </View>
+          {amounts ? (
+            <>
+              <View className="gap-1">
+                <Sum label="공급가액" amount={amounts.supply} />
+                {form.vatMode === "none" ? null : <Sum label="부가세 (10%)" amount={amounts.vat} />}
+              </View>
+              <View className="h-px bg-neutral-950" />
+              <View className="flex-row flex-wrap items-center justify-between gap-x-4">
+                <Text className="text-base font-semibold text-neutral-950">최종 견적 금액</Text>
+                <Text className="text-2xl font-semibold text-main">{formatWon(amounts.total)}</Text>
+              </View>
+            </>
+          ) : (
+            <Text className="text-base text-neutral-950">금액이 너무 커서 계산할 수 없어요</Text>
+          )}
+        </Panel>
 
-      <Card>
-        <Brief label="고객에게 전달할 내용" text={form.note.trim()} empty="선택 · 비고에 넣을 말이 있으면 써 주세요" onPress={note.show} />
-        <Line />
-        <Brief
-          label="내 정보"
-          text={business ? `${business.name} · ${business.bank} ${business.account}` : ""}
-          empty="견적서를 보내기 전에 입력해 주세요"
-          onPress={() => router.push("/business?mode=quote")}
-        />
-      </Card>
+        <Panel>
+          <Title text="돈 받는 방법" note="선택" />
+          <View className="gap-2">
+            <Label text="계약금" />
+            <Chips line items={DEPOSITS} value={form.deposit.kind} onChange={(kind) => editForm({ deposit: { ...form.deposit, kind } })} />
+          </View>
+          {form.deposit.kind === "custom" ? (
+            <Field
+              inputRef={depositInput}
+              placeholder="먼저 받을 금액"
+              accessibilityLabel="계약금"
+              suffix="원"
+              keyboardType="number-pad"
+              value={form.deposit.amount ? formatNumber(form.deposit.amount) : ""}
+              error={errors?.deposit ?? (tooMuch ? "최종 견적 금액보다 클 수 없어요" : undefined)}
+              onChangeText={(v) => editForm({ deposit: { kind: "custom", amount: readWon(v) ?? 0 } })}
+            />
+          ) : null}
+          {split ? (
+            <View className="gap-2">
+              <Money label="작업 전 계약금" amount={split.before} />
+              <Money label="작업 후 잔금" amount={split.after} />
+            </View>
+          ) : form.deposit.kind === "none" && amounts ? (
+            <Money label="작업 후 받을 금액" amount={amounts.total} />
+          ) : null}
+          <Line />
+          <Pressable
+            className="min-h-[44px] flex-row items-center justify-between gap-3 active:opacity-50"
+            accessibilityRole="button"
+            accessibilityLabel={`입금 예정일 ${form.dueDate ? `${longDate(form.dueDate)} 변경` : "미정 입력"}`}
+            onPress={dueDate.show}
+          >
+            <View className="flex-1 gap-0.5">
+              <Text className="text-sm text-neutral-700">입금 예정일</Text>
+              <Text className={`text-base font-medium ${form.dueDate ? "text-neutral-950" : "text-neutral-500"}`}>
+                {form.dueDate ? `${longDate(form.dueDate)}${form.dueDate === form.workDate ? " · 작업 당일" : ""}` : "미정"}
+              </Text>
+            </View>
+            <Text className="text-sm font-medium text-neutral-700">{form.dueDate ? "변경" : "입력"}</Text>
+          </Pressable>
+        </Panel>
+
+        <Panel className="px-4 py-1">
+          <Brief label="고객에게 전달할 내용" text={form.note.trim()} empty="선택 · 비고에 넣을 말이 있으면 써 주세요" onPress={note.show} />
+          <Line />
+          <Brief
+            label="내 정보"
+            text={business ? `${business.name} · ${business.bank} ${business.account}` : ""}
+            empty="견적서를 보내기 전에 입력해 주세요"
+            onPress={() => router.push("/business?mode=quote")}
+          />
+        </Panel>
+      </View>
 
       <CustomerSheet open={customerInfo.open} onClose={customerInfo.hide} form={form} />
       <WorkSheet open={workInfo.open} onClose={workInfo.hide} form={form} error={errors?.title} />
@@ -254,7 +270,6 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
         onClose={dueDate.hide}
         min={today}
         title="입금 예정일"
-        text="고객이 언제 입금하기로 했나요?"
         date={form.dueDate}
         clearLabel="예정일 지우기"
         onSave={(date) => editForm({ dueDate: date })}
@@ -271,42 +286,49 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
 }
 
 const Title = ({ text, note }: { text: string; note: string }) => (
-  <Text className="text-base font-semibold text-neutral-900" accessibilityRole="header">
-    {text}
-    <Text className="text-sm text-neutral-600"> {note}</Text>
-  </Text>
+  <View className="flex-row items-center gap-1" accessible accessibilityRole="header" accessibilityLabel={`${text} ${note}`}>
+    <Text className="text-base font-semibold text-neutral-950">{text}</Text>
+    <Text className="text-sm text-neutral-600">{note}</Text>
+  </View>
+);
+
+const Sum = ({ label, amount }: { label: string; amount: number }) => (
+  <View className="flex-row items-center justify-between gap-4">
+    <Text className="text-sm text-neutral-600">{label}</Text>
+    <Text className="shrink text-right text-sm text-neutral-600">{formatWon(amount)}</Text>
+  </View>
 );
 
 const Money = ({ label, amount }: { label: string; amount: number }) => (
   <View className="flex-row items-center justify-between gap-4">
     <Text className="text-sm text-neutral-700">{label}</Text>
-    <Text className="text-base font-semibold text-neutral-900">{formatWon(amount)}</Text>
+    <Text className="shrink text-right text-base font-semibold text-neutral-950">{formatWon(amount)}</Text>
   </View>
 );
 
 function Summary({ label, title, empty, onPress, children }: { label: string; title: string; empty: string; onPress: () => void; children: ReactNode }) {
   return (
-    <Pressable className="min-h-[44px] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" accessibilityHint={`${label} 정보 고치기`} onPress={onPress}>
+    <Pressable className="flex-row items-center gap-2 py-3 active:opacity-50" accessibilityRole="button" accessibilityHint={`${label} 정보 고치기`} onPress={onPress}>
       <View className="flex-1 gap-0.5">
         <Text className="text-xs text-neutral-600">{label}</Text>
-        <Text className={`text-lg font-semibold ${title ? "text-neutral-900" : "text-neutral-500"}`}>{title || empty}</Text>
+        <Text className={`text-lg font-semibold ${title ? "text-neutral-950" : "text-neutral-500"}`}>{title || empty}</Text>
         {children}
       </View>
-      <Icon name="chevron-right" size={18} color={COLOR.gray} />
+      <Icon name="chevron-right" size={16} color={COLOR.gray} />
     </Pressable>
   );
 }
 
 function Brief({ label, text, empty, onPress }: { label: string; text: string; empty: string; onPress: () => void }) {
   return (
-    <Pressable className="min-h-[44px] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={onPress}>
+    <Pressable className="flex-row items-center gap-2 py-3 active:opacity-50" accessibilityRole="button" onPress={onPress}>
       <View className="flex-1 gap-0.5">
         <Text className="text-xs text-neutral-600">{label}</Text>
-        <Text className={`text-sm ${text ? "text-neutral-800" : "text-neutral-500"}`} numberOfLines={1}>
+        <Text className={`text-sm ${text ? "text-neutral-700" : "text-neutral-500"}`} numberOfLines={1}>
           {text || empty}
         </Text>
       </View>
-      <Icon name="chevron-right" size={18} color={COLOR.gray} />
+      <Icon name="chevron-right" size={16} color={COLOR.gray} />
     </Pressable>
   );
 }

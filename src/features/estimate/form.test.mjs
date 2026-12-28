@@ -1,16 +1,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseQuoteText } from '../../lib/parse/parseQuoteText.ts';
-import { businessErrors, dealToForm, depositSplit, emptyForm, followDue, formAmounts, formErrors, fillCustomer, fillSavedPrices, formatPhone, missingBusiness, parsedToForm, readWon, retitle } from './form.ts';
+import { businessErrors, dealToForm, depositSplit, emptyForm, followDue, formAmounts, formErrors, fillCustomer, fillSavedPrices, formatPhone, missingBusiness, nothingFound, parsedToForm, readWon, retitle } from './form.ts';
 
 test('말한 글이 견적 칸에 들어가고, 부가세 별도면 최종 금액이 달라진다', () => {
   const parsed = parseQuoteText('내일 오후 두 시에 김민수 고객님 댁 에어컨 두 대 청소 십육만 원', '2026-12-21');
   const form = parsedToForm(parsed, 'separate');
   assert.equal(form.customerName, '김민수');
-  assert.equal(form.dueDate, '2026-12-22');
+  assert.equal(form.dueDate, null); // 말하지 않은 입금 예정일은 비워 둔다
   assert.equal(form.spokenAmount, 160_000);
   assert.equal(formAmounts(form).total, 176_000);
   assert.equal(formErrors(form), null);
+});
+
+test('말한 계약금과 부가세만 넣고, 말하지 않았으면 기본값을 둔다', () => {
+  const make = (text) => parsedToForm(parseQuoteText(text, '2026-12-21'), 'none');
+  const said = make('도배 100만원 부가세 별도, 계약금 30만원');
+  assert.deepEqual([said.deposit, said.vatMode, formErrors(said)], [{ kind: 'custom', amount: 300_000 }, 'separate', null]);
+  assert.deepEqual([make('도배 100만원').deposit.kind, make('도배 100만원').vatMode], ['none', 'none']);
+});
+
+test('고객·작업·금액이 모두 빈칸이면 정리 실패다', () => {
+  const failed = (text) => nothingFound(parseQuoteText(text, '2026-12-21'));
+  for (const text of ['', '2대 부탁드려요', '안녕하세요 두 개요', '내일 2시에 봬요']) assert.equal(failed(text), true, text);
+  for (const text of ['김민수 고객님 2대 부탁드려요', '에어컨 2대 부탁드려요', '십만 원이요']) assert.equal(failed(text), false, text);
 });
 
 test('금액을 말하지 않은 품목에만 저장된 단가를 넣는다', () => {

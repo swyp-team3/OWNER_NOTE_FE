@@ -41,9 +41,10 @@ export default function StageList() {
         <StageCard
           deal={deal}
           arrow
-          badge={<Badge main={deal.workDate !== null} text={deal.workDate ? `${shortDate(deal.workDate, true)} 작업` : "일정 미정"} />}
+          badge={<Badge tone={deal.workDate !== null ? "main" : "gray"} text={deal.workDate ? `${shortDate(deal.workDate, true)} 작업` : "일정 미정"} />}
           below={
             <Button
+              mid
               kind="plain"
               label="작업 확정"
               onPress={() => {
@@ -63,8 +64,8 @@ export default function StageList() {
           badge={<Badge text={deal.workDate ? deal.workDate.replace(/-/g, ".") : "일정 미정"} />}
           below={
             <Pair>
-              <Button kind="plain" label="거래 상세" accessibilityLabel={`${deal.title} 거래 상세`} onPress={() => openDeal(deal)} />
-              <Button kind="dark" label="작업 완료하기" onPress={() => work.finish(deal)} />
+              <Button mid kind="plain" label="거래 상세" accessibilityLabel={`${deal.title} 거래 상세`} onPress={() => openDeal(deal)} />
+              <Button mid kind="dark" label="작업 완료하기" onPress={() => work.finish(deal)} />
             </Pair>
           }
         />
@@ -76,7 +77,7 @@ export default function StageList() {
       <StageCard
         deal={deal}
         amount
-        badge={<Badge main={late || today} text={deal.dueDate ? `입금 ${label}` : label} />}
+        badge={<Badge tone={late || today ? "main" : "gray"} text={deal.dueDate ? `입금 ${label}` : label} />}
         action={
           deal.dueDate ? (
             <Button small kind={late || today ? "soft" : "plain"} label="입금안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />
@@ -89,20 +90,31 @@ export default function StageList() {
   };
 
   return (
-    <Screen title="진행 현황" left="back" white={!items.length} top={<TextTabs items={TABS} value={stage as Stage} onChange={(key) => router.setParams({ stage: key })} />}>
+    <Screen
+      title="진행 현황"
+      left="back"
+      page={!items.length ? "white" : "list"}
+      top={
+        <View className="pt-1">
+          <TextTabs items={TABS} value={stage as Stage} onChange={(key) => router.setParams({ stage: key })} />
+        </View>
+      }
+    >
       {items.length ? (
-        <View className="flex-row items-center justify-between pt-1">
-          <Text className="text-sm font-medium text-neutral-900">
-            {view.count} {items.length}건
-          </Text>
-          <Text className="text-xs text-neutral-600">{view.sort}</Text>
+        <View className={stage === "confirmed" ? "-mt-1 gap-2" : "mt-2 gap-3"}>
+          <View className="flex-row items-start justify-between gap-1.5">
+            <Text className="text-sm font-medium text-neutral-700">
+              {view.count} {items.length}건
+            </Text>
+            <Text className="text-xs text-neutral-700">{view.sort}</Text>
+          </View>
+          {items.map((deal) => (
+            <View key={deal.id}>{card(deal)}</View>
+          ))}
         </View>
-      ) : <Empty mark="✓" title={view.empty} text={view.hint} />}
-      {items.map((deal, i) => (
-        <View key={deal.id} className={stage === "billing" && i > 0 && i === dated.length ? "mt-4" : ""}>
-          {card(deal)}
-        </View>
-      ))}
+      ) : (
+        <Empty mark="✓" title={view.empty} text={view.hint} />
+      )}
       {work.sheet}
     </Screen>
   );

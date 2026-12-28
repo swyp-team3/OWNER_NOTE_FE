@@ -1,10 +1,11 @@
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Text } from "../../components/text";
 import { Dialog, Sheet, useOpen } from "../../components/overlay";
-import { Button, Card, Chips, Field, Heading, Line, Pair, PickField } from "../../components/ui";
+import { Button, Chips, Field, Line, Pair, PickField } from "../../components/ui";
 import { businessErrors, EMPTY_BUSINESS, formatBizNumber, formatPhone, missingBusiness, type BusinessErrors, type BusinessInfo } from "../estimate/form";
+import { Duo, Panel } from "../estimate/parts";
 
 const BANKS = ["국민", "신한", "우리", "하나", "농협", "기업", "카카오뱅크", "토스뱅크", "케이뱅크", "새마을금고", "우체국", "SC제일", "수협", "신협", "부산", "대구(iM)", "광주", "전북", "경남", "제주"].map(
   (bank) => ({ key: bank, label: bank }),
@@ -39,6 +40,12 @@ export function useBusinessForm(start: BusinessInfo | null) {
   return { info, errors, set, tidy, check, inputs, bank, dirty: JSON.stringify(info) !== JSON.stringify(first) };
 }
 
+export const PanelTitle = ({ text }: { text: string }) => (
+  <Text className="text-lg font-semibold text-neutral-950" accessibilityRole="header">
+    {text}
+  </Text>
+);
+
 export function BusinessFields({ form }: { form: ReturnType<typeof useBusinessForm> }) {
   const { info, errors, set, inputs, bank } = form;
   const field = (key: Exclude<keyof BusinessInfo, "bank">) => ({
@@ -51,8 +58,8 @@ export function BusinessFields({ form }: { form: ReturnType<typeof useBusinessFo
   });
   return (
     <>
-      <Card>
-        <Heading>가게 정보</Heading>
+      <Panel className="gap-4 p-4">
+        <PanelTitle text="가게 정보" />
         <Field label="상호명" need="필수" placeholder="예) 김사장 에어컨" {...field("name")} />
         <Field label="대표자" need="필수" placeholder="예) 김사장" {...field("ceo")} />
         <Field label="연락처" need="필수" placeholder="010-0000-0000" keyboardType="phone-pad" {...field("phone")} onChangeText={(v) => set("phone")(formatPhone(v))} />
@@ -63,14 +70,14 @@ export function BusinessFields({ form }: { form: ReturnType<typeof useBusinessFo
           <Field label="업태" need="필수" placeholder="예) 서비스" {...field("bizType")} />
           <Field label="종목" need="필수" placeholder="예) 에어컨 청소" {...field("bizItem")} />
         </Pair>
-        <Text className="text-xs leading-5 text-neutral-600">사업자등록증에 적혀 있어요. 사업자가 아니면 하는 일을 그대로 써 주세요.</Text>
-      </Card>
-      <Card>
-        <Heading>입금 계좌</Heading>
+        <Text className="text-xs text-neutral-600">사업자등록증에 적혀 있어요. 사업자가 아니면 하는 일을 그대로 써 주세요.</Text>
+      </Panel>
+      <Panel className="gap-4 p-4">
+        <PanelTitle text="입금 계좌" />
         <PickField label="은행" need="필수" value={info.bank} placeholder="은행을 선택해 주세요" icon="chevron-down" error={errors.bank} onPress={bank.show} />
         <Field label="계좌번호" need="필수" placeholder="숫자만 입력해 주세요" keyboardType="number-pad" {...field("account")} onChangeText={(v) => set("account")(v.replace(/[^\d-]/g, ""))} />
         <Field label="예금주" need="필수" placeholder="예금주 이름을 입력해 주세요" {...field("holder")} />
-      </Card>
+      </Panel>
       <Sheet open={bank.open} onClose={bank.hide} title="은행 선택">
         <Chips
           line
@@ -96,24 +103,29 @@ export function BusinessAsk({ open, onClose, business }: { open: boolean; onClos
   ];
   return (
     <Dialog open={open} onClose={onClose} title="내 정보를 입력해 주세요">
-      <View className="gap-3 rounded-lg bg-neutral-100 p-4">
-        {rows.map(({ label, note }) => (
-          <View key={label} className="flex-row items-start justify-between gap-4">
-            <Text className="text-base font-medium text-neutral-900">{label}</Text>
-            <Text className="shrink text-right text-sm leading-6 text-neutral-600">{note}</Text>
-          </View>
-        ))}
+      <View className="mt-1 gap-5">
+        <View className="rounded-lg bg-neutral-100 px-4 py-1">
+          {rows.map(({ label, note }, i) => (
+            <Fragment key={label}>
+              {i ? <Line /> : null}
+              <View className="flex-row items-center justify-between gap-4 py-3">
+                <Text className="text-base font-medium text-neutral-950">{label}</Text>
+                <Text className="shrink text-right text-sm text-neutral-600">{note}</Text>
+              </View>
+            </Fragment>
+          ))}
+        </View>
+        <Duo left={100}>
+          <Button label="취소" kind="plain" onPress={onClose} />
+          <Button
+            label="입력하기"
+            onPress={() => {
+              onClose();
+              router.push("/business?mode=send");
+            }}
+          />
+        </Duo>
       </View>
-      <Pair wide>
-        <Button label="취소" kind="plain" onPress={onClose} />
-        <Button
-          label="입력하기"
-          onPress={() => {
-            onClose();
-            router.push("/business?mode=send");
-          }}
-        />
-      </Pair>
     </Dialog>
   );
 }

@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useState } from "react";
+import { View } from "react-native";
 import { LeaveDialog, useOpen } from "../../../components/overlay";
-import { Button, goBack, MakeSteps, NotFound, Pair, Screen } from "../../../components/ui";
+import { Button, goBack, MakeSteps, NotFound, Screen } from "../../../components/ui";
 import { BusinessAsk } from "../../../features/deal/BusinessForm";
 import { QuotePaper } from "../../../features/deal/QuotePaper";
 import { missingBusiness } from "../../../features/estimate/form";
+import { BottomBar, Duo } from "../../../features/estimate/parts";
 import { SendSheet } from "../../../features/send/SendSheet";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
@@ -31,19 +33,26 @@ export default function Preview() {
   return (
     <Screen
       title="미리보기"
+      page="make"
+      smallTitle
+      look="check"
       left="back"
       onLeft={() => (draft ? router.replace(`/estimate/edit?id=${deal.id}`) : goBack("/list"))}
       footer={
         draft ? (
-          <Pair wide>
-            <Button label="수정하기" kind="plain" onPress={() => router.replace(`/estimate/edit?id=${deal.id}`)} />
-            <Button label="고객에게 보내기" onPress={missingBusiness(business).length ? ask.show : send.show} />
-          </Pair>
+          <BottomBar>
+            <Duo>
+              <Button label="수정하기" kind="plain" onPress={() => router.replace(`/estimate/edit?id=${deal.id}`)} />
+              <Button label="고객에게 보내기" onPress={missingBusiness(business).length ? ask.show : send.show} />
+            </Duo>
+          </BottomBar>
         ) : undefined
       }
     >
-      {draft ? <MakeSteps now={send.open ? 4 : 3} /> : null}
-      <QuotePaper deal={deal} business={business} />
+      <View className="-mb-2 gap-4">
+        {draft ? <MakeSteps now={send.open ? 4 : 3} /> : null}
+        <QuotePaper deal={deal} business={business} />
+      </View>
 
       <BusinessAsk open={ask.open} onClose={ask.hide} business={business} />
       <SendSheet

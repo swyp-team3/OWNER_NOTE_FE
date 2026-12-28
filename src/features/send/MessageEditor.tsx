@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { TextInput, View } from "react-native";
 import { fontOf, Text } from "../../components/text";
-import { Button, Pair } from "../../components/ui";
+import { Button } from "../../components/ui";
+import { Duo } from "../estimate/parts";
 
 export const linkNote = (what: string) => `${what} 링크는 자동으로 붙어요`;
 
@@ -10,9 +11,9 @@ export function MessageEditor({ value, note, max, onSave, onCancel }: { value: s
   const [text, setText] = useState(value);
   return (
     <>
-      <View className="gap-1 rounded-xl border border-main bg-white p-4">
+      <View className="gap-2 rounded-xl border-[1.5px] border-main bg-white p-[14.5px]">
         <TextInput
-          className="min-h-[132px] text-base leading-6 text-neutral-900"
+          className="min-h-[102px] p-0 text-base text-neutral-950"
           accessibilityLabel="보낼 메시지"
           autoFocus
           multiline
@@ -22,17 +23,21 @@ export function MessageEditor({ value, note, max, onSave, onCancel }: { value: s
           value={text}
           onChangeText={setText}
         />
-        {note ? <Text className="text-xs text-neutral-600">{note}</Text> : null}
+        {note || max ? (
+          <View className="flex-row justify-between gap-2">
+            <Text className="shrink text-xs text-neutral-600">{note}</Text>
+            {max ? (
+              <Text className="text-xs text-neutral-600">
+                {text.length} / {max}자
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
       </View>
-      {max ? (
-        <Text className="text-right text-xs text-neutral-600">
-          {text.length} / {max}자
-        </Text>
-      ) : null}
-      <Pair wide>
+      <Duo>
         <Button label="취소" kind="plain" onPress={onCancel} />
         <Button label="저장" disabled={!text.trim()} onPress={() => onSave(text.trim())} />
-      </Pair>
+      </Duo>
     </>
   );
 }

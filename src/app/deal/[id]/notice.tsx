@@ -4,8 +4,8 @@ import { Pressable, View } from "react-native";
 import { COLOR, Icon } from "../../../components/icon";
 import { Text } from "../../../components/text";
 import { Sheet, useOpen } from "../../../components/overlay";
-import { Badge, Button, Card, Chips, Line, NotFound, Screen } from "../../../components/ui";
-import { DealHead, useDue } from "../../../features/deal/parts";
+import { Badge, Button, NotFound, Screen } from "../../../components/ui";
+import { DealHead, Rule, Tags, Tile, useDue } from "../../../features/deal/parts";
 import { accountText } from "../../../features/estimate/form";
 import { linkNote, MessageEditor } from "../../../features/send/MessageEditor";
 import { copyText, openSend, quoteLink } from "../../../features/send/share";
@@ -52,56 +52,64 @@ function Body({ deal }: { deal: Deal }) {
 
   return (
     <Screen title="입금 안내 보내기" left="back" footer={<Button label="보내기" onPress={how.show} />}>
-      <Card>
-        <View className="flex-row items-center justify-between gap-2">
-          <Badge text={due.badge} />
-          <Text className="text-xs text-neutral-600">입금 예정일 {deal.dueDate ? shortDate(deal.dueDate) : "미정"}</Text>
-        </View>
-        <DealHead deal={deal} label="청구 금액" amount={remaining(deal)} />
-      </Card>
-      <Card>
-        <Text className="text-sm leading-5 text-neutral-600">{"거래 정보를 바탕으로 메시지를 작성했어요.\n고객에게 전할 말투를 선택해 보세요."}</Text>
-        <Chips
-          items={[...TONES, { key: "edit", label: "직접 수정" }]}
-          value={edited === null ? tone : "edit"}
-          onChange={(next) => {
-            if (next === "edit") return editor.show();
-            setTone(next);
-            setEdited(null);
-          }}
-        />
-        <View className="gap-1">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-medium text-neutral-700">안내 메시지</Text>
-            <Pressable
-              className="-mr-2 min-h-[44px] min-w-[44px] flex-row items-center justify-center gap-1 px-2 active:opacity-50"
-              accessibilityRole="button"
-              accessibilityLabel="안내 메시지 복사"
-              onPress={() =>
-                void copyText(full).then((result) => {
-                  if (result === "copied") say("문구를 복사했어요");
-                  if (result === "failed") say("복사하지 못했어요. 글을 길게 눌러 복사해 주세요");
-                })
-              }
-            >
-              <Icon name="copy" size={16} color={COLOR.gray} />
-              <Text className="text-xs text-neutral-600">복사</Text>
-            </Pressable>
+      <View className="-mt-1 gap-5">
+        <View className="gap-4 rounded-xl bg-white p-4">
+          <View className="flex-row items-center justify-between gap-2">
+            <Badge text={due.badge} />
+            <Text className="text-xs text-neutral-600">입금 예정일 {deal.dueDate ? shortDate(deal.dueDate) : "미정"}</Text>
           </View>
-          <View className="rounded-xl border border-neutral-200 p-3">
-            <Text className="text-base leading-6 text-neutral-800" selectable>
-              {full}
-            </Text>
+          <DealHead deal={deal} label="청구 금액" amount={remaining(deal)} />
+        </View>
+        <View className="gap-6 rounded-xl bg-white p-4">
+          <View className="gap-2">
+            <Text className="text-sm text-neutral-500">{"거래 정보를 바탕으로 메시지를 작성했어요.\n고객에게 전할 말투를 선택해 보세요."}</Text>
+            <Tags
+              weak
+              items={[...TONES, { key: "edit", label: "직접 수정" }]}
+              value={edited === null ? tone : "edit"}
+              onChange={(next) => {
+                if (next === "edit") return editor.show();
+                setTone(next);
+                setEdited(null);
+              }}
+            />
+          </View>
+          <View className="gap-1.5">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-sm text-neutral-700">안내 메시지</Text>
+              <Pressable
+                className="flex-row items-center gap-1 active:opacity-50"
+                hitSlop={{ top: 13, bottom: 13, left: 12, right: 12 }}
+                accessibilityRole="button"
+                accessibilityLabel="안내 메시지 복사"
+                onPress={() =>
+                  void copyText(full).then((result) => {
+                    if (result === "copied") say("문구를 복사했어요");
+                    if (result === "failed") say("복사하지 못했어요. 글을 길게 눌러 복사해 주세요");
+                  })
+                }
+              >
+                <Icon name="copy" size={16} color={COLOR.gray} />
+                <Text className="text-xs text-neutral-500">복사</Text>
+              </Pressable>
+            </View>
+            <View className={`rounded-xl border border-neutral-200 p-3 ${edited === null ? "bg-neutral-100" : "bg-white"}`}>
+              <Text className={`text-base ${edited === null ? "text-neutral-400" : "text-neutral-700"}`} selectable>
+                {full}
+              </Text>
+            </View>
           </View>
         </View>
-      </Card>
-      <Sheet gray open={how.open} onClose={how.hide} title="어떤 방법으로 보낼까요?">
-        <View className="rounded-xl bg-white px-4">
+      </View>
+      <Sheet gray smallTitle open={how.open} onClose={how.hide} title="어떤 방법으로 보낼까요?">
+        <View className="rounded-xl bg-white">
           <Way label="문자로 보내기" onPress={() => void send("sms")} />
-          <Line />
+          <Rule />
           <Way label="카카오톡으로 보내기" onPress={() => void send("kakao")} />
         </View>
-        <Button label="닫기" kind="white" onPress={how.hide} />
+        <View className="pt-4">
+          <Tile label="닫기" tone="white" onPress={how.hide} />
+        </View>
       </Sheet>
       <Sheet open={editor.open} onClose={editor.hide} title="입금 안내 메시지 수정" text={linkNote("견적·청구 내역")}>
         {editor.open ? (
@@ -120,7 +128,7 @@ function Body({ deal }: { deal: Deal }) {
 }
 
 const Way = ({ label, onPress }: { label: string; onPress: () => void }) => (
-  <Pressable className="min-h-[52px] justify-center active:opacity-50" accessibilityRole="button" onPress={onPress}>
-    <Text className="text-base text-neutral-700">{label}</Text>
+  <Pressable className="min-h-[54px] justify-center px-4 py-2.5 active:opacity-50" accessibilityRole="button" onPress={onPress}>
+    <Text className="text-base text-neutral-600">{label}</Text>
   </Pressable>
 );

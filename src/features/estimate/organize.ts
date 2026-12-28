@@ -2,15 +2,15 @@ import type { Href } from "expo-router";
 import { parseQuoteText } from "../../lib/parse/parseQuoteText";
 import { todayInSeoul } from "../../lib/receivable/receivable";
 import { useApp, vatFor } from "../../store/useApp";
-import { fillCustomer, fillSavedPrices, followDue, missingBusiness, parsedToForm } from "./form";
+import { fillCustomer, fillSavedPrices, missingBusiness, nothingFound, parsedToForm } from "./form";
 
 /** 글을 견적 칸으로 나눈다. 고객·작업·금액이 모두 빈칸이면 실패(false)다. AI 정리 API가 나오면 여기서 부른다. */
 export function organize(text: string, pasted = false): boolean {
   const parsed = parseQuoteText(text, todayInSeoul());
-  if (!parsed.customerName && !parsed.lines.length && parsed.amount === null) return false;
+  if (nothingFound(parsed)) return false;
   const state = useApp.getState();
   const form = fillCustomer(fillSavedPrices(parsedToForm(parsed, vatFor(state)), state.prices, text), state.given);
-  state.patch({ heard: text, pasted, form: { ...form, dueDate: followDue(form.dueDate, form.workDate, form.workDate, todayInSeoul()) } });
+  state.patch({ heard: text, pasted, form });
   return true;
 }
 

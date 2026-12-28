@@ -8,6 +8,7 @@ import { nextToWrite } from "../../features/estimate/organize";
 import { stampDay } from "../../lib/deal/date";
 import { formatWon, quoteTotal, statusLabel } from "../../lib/deal/deal";
 import { useApp } from "../../store/useApp";
+import { CtaBack } from "./voice";
 
 // 2-d 지난 거래 복사
 export default function CopyDeal() {
@@ -21,51 +22,61 @@ export default function CopyDeal() {
   return (
     <Screen
       title="지난 거래 복사"
+      page="make"
+      smallTitle
+      look="new"
       left="back"
       footer={
-        <Button
-          label="이 내용으로 쓰기"
-          disabled={!deal}
-          onPress={() => {
-            const form = dealToForm(deal!, true);
-            // 고객 상세에서 정해 둔 고객이 있으면 작업만 가져온다.
-            patch({ form: given && given.customerName !== form.customerName ? { ...form, ...given, company: "", companyNumber: "" } : form });
-            router.replace(nextToWrite());
-          }}
-        />
+        <View className="-mt-4 px-4 pb-0.5 pt-4">
+          <CtaBack />
+          <Button
+            label="이 내용으로 쓰기"
+            disabled={!deal}
+            onPress={() => {
+              const form = dealToForm(deal!, true);
+              // 고객 상세에서 정해 둔 고객이 있으면 작업만 가져온다.
+              patch({ form: given && given.customerName !== form.customerName ? { ...form, ...given, company: "", companyNumber: "" } : form });
+              router.replace(nextToWrite());
+            }}
+          />
+        </View>
       }
     >
-      <Field white placeholder="고객 이름이나 작업으로 검색" value={query} onChangeText={setQuery} />
-      {past.length === 0 ? (
-        <Empty
-          mark="✓"
-          title={query ? "찾는 거래가 없어요" : "지난 거래가 없어요"}
-          text={query ? "다른 이름으로 찾아 보세요." : "견적을 보내면 여기에서 다시 쓸 수 있어요."}
-        />
-      ) : null}
-      {past.map((d) => {
-        const on = d.id === picked;
-        return (
-          <Pressable
-            key={d.id}
-            className={`min-h-[68px] flex-row items-center gap-3 rounded-xl border px-4 py-3 active:opacity-70 ${on ? "border-main-line bg-main-soft" : "border-white bg-white"}`}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
-            onPress={() => setPicked(d.id)}
-          >
-            <View className={`h-5 w-5 items-center justify-center rounded-full border ${on ? "border-main bg-main" : "border-neutral-300"}`}>
-              {on ? <View className="h-2 w-2 rounded-full bg-white" /> : null}
-            </View>
-            <View className="flex-1 gap-1">
-              <Text className="text-base font-medium text-neutral-900">{d.title}</Text>
-              <Text className="text-xs text-neutral-600">
-                {[d.customerName, stampDay(d.createdAt), statusLabel(d)].filter(Boolean).join(" · ")}
-              </Text>
-            </View>
-            <Text className="text-base font-semibold text-neutral-900">{formatWon(quoteTotal(d))}</Text>
-          </Pressable>
-        );
-      })}
+      <View className="-mb-4 grow gap-5 pt-2">
+        <Field placeholder="고객 이름이나 작업으로 검색" value={query} onChangeText={setQuery} />
+        {past.length === 0 ? (
+          <Empty
+            mark="✓"
+            title={query ? "찾는 거래가 없어요" : "지난 거래가 없어요"}
+            text={query ? "다른 이름으로 찾아 보세요." : "견적을 보내면 여기에서 다시 쓸 수 있어요."}
+          />
+        ) : null}
+        <View className="gap-2">
+          {past.map((d) => {
+            const on = d.id === picked;
+            return (
+              <Pressable
+                key={d.id}
+                className={`min-h-[66px] flex-row items-center gap-3 rounded-xl px-4 py-3 active:opacity-70 ${on ? "border-[0.5px] border-main-mid bg-main-soft" : "bg-white"}`}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                onPress={() => setPicked(d.id)}
+              >
+                <View className={`h-5 w-5 items-center justify-center rounded-full ${on ? "bg-main" : "border border-neutral-200 bg-white"}`}>
+                  {on ? <View className="h-2 w-2 rounded-full bg-white" /> : null}
+                </View>
+                <View className="flex-1">
+                  <Text className={`text-base text-neutral-900 ${on ? "font-semibold" : "font-medium"}`}>{d.title}</Text>
+                  <Text className="text-xs text-neutral-500">
+                    {[d.customerName, stampDay(d.createdAt), statusLabel(d)].filter(Boolean).join(" · ")}
+                  </Text>
+                </View>
+                <Text className={`text-sm text-neutral-900 ${on ? "font-semibold" : "font-medium"}`}>{formatWon(quoteTotal(d))}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
     </Screen>
   );
 }

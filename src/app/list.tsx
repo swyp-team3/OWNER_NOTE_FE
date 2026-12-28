@@ -35,7 +35,7 @@ export default function List() {
 
   if (deals.length === 0)
     return (
-      <Screen title="견적 목록" tab="list" white>
+      <Screen title="견적 목록" tab="list" page="white">
         <Empty mark="+" title="아직 견적이 없어요" text="음성으로 견적서를 작성해 보세요.">
           <Button label="음성 견적서 작성하기" onPress={() => router.push("/new/voice")} />
         </Empty>
@@ -43,38 +43,38 @@ export default function List() {
     );
 
   return (
-    <Screen title="견적 목록" tab="list" fab>
+    <Screen title="견적 목록" tab="list" page="list" fab>
       <Pressable
-        className="min-h-[50px] flex-row items-center justify-between rounded-lg bg-white px-4 active:bg-neutral-100"
+        className="min-h-[48px] flex-row items-center justify-between rounded-lg bg-white px-4 active:bg-neutral-100"
         accessibilityRole="button"
         accessibilityLabel={`상태 ${status ?? "전체"}, 바꾸기`}
         onPress={picker.show}
       >
         <Text className="text-base font-semibold text-neutral-900">{status ?? "상태 전체"}</Text>
-        <Icon name="chevron-down" />
+        <Icon name="chevron-down" size={16} />
       </Pressable>
-      <View className="flex-row items-center justify-between">
-        <Text className="text-sm text-neutral-700">{items.length}건</Text>
-        <Text className="text-sm text-neutral-600">최근 활동 순</Text>
+      <View className="flex-row items-start justify-between gap-1.5">
+        <Text className="text-sm font-medium text-neutral-700">{items.length}건</Text>
+        <Text className="text-xs text-neutral-700">최근 활동 순</Text>
       </View>
-      {items.length === 0 ? <Text className="py-12 text-center text-sm text-neutral-600">해당하는 거래가 없어요</Text> : null}
+      {items.length === 0 ? <Text className="py-12 text-center text-sm text-neutral-500">해당하는 거래가 없어요</Text> : null}
       {items.map((deal) => (
-        <View key={deal.id} className="gap-1.5 rounded-xl bg-white p-4">
-          <View className="flex-row items-center justify-between gap-2 pb-1">
-            <Badge main={["working", "done", "billing"].includes(deal.stage)} text={statusLabel(deal)} />
-            <Text className="shrink text-right text-xs text-neutral-600">{note(deal)}</Text>
+        <View key={deal.id} className="gap-2 rounded-lg bg-white p-4">
+          <View className="flex-row items-center justify-between gap-2">
+            <Badge tone={["working", "done", "billing"].includes(deal.stage) ? "main" : "gray"} text={statusLabel(deal)} />
+            <Text className="shrink text-right text-xs text-neutral-500">{note(deal)}</Text>
           </View>
           <Text className="text-base font-semibold text-neutral-900">{dealName(deal) || "제목 없는 견적"}</Text>
-          <Text className="pb-1 text-base font-semibold text-neutral-900">{amount(deal)}</Text>
+          <Text className="text-base font-semibold text-neutral-900">{amount(deal)}</Text>
           <Pair>
             <Button
-              small
+              mid
               kind={deal.stage === "draft" ? "soft" : "plain"}
               label={deal.stage === "draft" ? "이어서 쓰기" : "상세보기"}
               accessibilityLabel={`${dealName(deal)} ${deal.stage === "draft" ? "이어서 쓰기" : "상세보기"}`}
               onPress={() => openDeal(deal)}
             />
-            <Button small kind="plain" label="삭제" accessibilityLabel={`${dealName(deal)} 삭제`} onPress={() => setErasing(deal)} />
+            <Button mid kind="plain" label="삭제" accessibilityLabel={`${dealName(deal)} 삭제`} onPress={() => setErasing(deal)} />
           </Pair>
         </View>
       ))}
@@ -99,8 +99,8 @@ export default function List() {
         </View>
       </Sheet>
       <Dialog open={erasing !== null} onClose={() => setErasing(null)} title="견적을 완전히 삭제할까요?" text={erasing ? dealName(erasing) : ""}>
-        <View className="gap-1 rounded-xl bg-neutral-100 p-3">
-          <Text className="text-xs text-neutral-600">함께 삭제되는 기록</Text>
+        <View className="gap-1 rounded-md bg-neutral-100 p-3">
+          <Text className="text-xs text-neutral-500">함께 삭제되는 기록</Text>
           <Text className="text-sm font-semibold text-neutral-900">견적서 · 작업 · 청구서 · 입금 기록 전체</Text>
         </View>
         <Text className="text-sm text-neutral-700">영구 삭제되어 되돌릴 수 없어요.</Text>

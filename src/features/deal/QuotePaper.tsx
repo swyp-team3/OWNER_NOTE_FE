@@ -63,17 +63,17 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
       <View className="flex-row items-end justify-between gap-2">
         <View className="shrink">
           <Text className="text-base font-bold text-neutral-900">{fullName(deal) || "고객"} 귀하</Text>
-          <Text className="text-xs text-neutral-600">아래와 같이 {bill ? "청구" : "견적"}합니다.</Text>
+          <Text className="text-xs text-neutral-500">아래와 같이 {bill ? "청구" : "견적"}합니다.</Text>
         </View>
         <View className="items-end">
-          {no ? <Text className="text-xs text-neutral-600">{`${bill ? "청구번호" : "견적번호"} ${no}`}</Text> : null}
-          <Text className="text-xs text-neutral-600">
+          {no ? <Text className="text-xs text-neutral-500">{`${bill ? "청구번호" : "견적번호"} ${no}`}</Text> : null}
+          <Text className="text-xs text-neutral-500">
             {bill ? "청구일자" : "견적일자"} {dots(issued)}
           </Text>
           {bill ? (
-            deal.dueDate ? <Text className="text-xs text-neutral-600">입금 예정일 {dots(deal.dueDate)}</Text> : null
+            deal.dueDate ? <Text className="text-xs text-neutral-500">입금 예정일 {dots(deal.dueDate)}</Text> : null
           ) : (
-            <Text className="text-xs text-neutral-600">유효기간 견적일로부터 14일</Text>
+            <Text className="text-xs text-neutral-500">유효기간 견적일로부터 14일</Text>
           )}
         </View>
       </View>

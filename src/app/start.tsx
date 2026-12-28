@@ -19,7 +19,7 @@ export default function Start() {
   return (
     <Screen
       open
-      white
+      page="white"
       footer={
         <>
           <Button label="시작하기" onPress={go} />
@@ -37,11 +37,11 @@ export default function Start() {
         </>
       }
     >
-      <View className="gap-1.5 pt-10">
-        <Text className="text-2xl font-semibold leading-9 text-neutral-900" accessibilityRole="header">
+      <View className="-mt-6 gap-2">
+        <Text className="text-2xl font-medium text-black" accessibilityRole="header">
           음성으로{"\n"}견적서를 작성해 보세요
         </Text>
-        <Text className="text-sm text-neutral-600">견적서 작성부터 입금 확인까지 관리</Text>
+        <Text className="text-sm text-neutral-700">견적서 작성부터 입금 확인까지 관리</Text>
       </View>
       <View className="grow items-center justify-center py-10">
         <Art name="mic" size={176} />

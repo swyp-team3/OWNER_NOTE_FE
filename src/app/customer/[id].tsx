@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "../../components/text";
 import { Dialog, useOpen } from "../../components/overlay";
-import { Badge, Button, Card, Empty, Heading, Pair, Row, Screen, TextLink } from "../../components/ui";
+import { Badge, Button, Empty, Heading, Pair, Row, Screen, TextLink } from "../../components/ui";
 import { ContactButtons } from "../../features/deal/parts";
 import { QuotePaper } from "../../features/deal/QuotePaper";
 import { depositSplit } from "../../features/estimate/form";
@@ -25,7 +25,7 @@ export default function CustomerView() {
   const [quoteOpen, setQuoteOpen] = useState(false); // 다시 보기로 연 견적서
 
   const frame = (children: ReactNode, footer?: ReactNode) => (
-    <Screen open footer={footer}>
+    <Screen open page="list" footer={footer}>
       {children}
     </Screen>
   );
@@ -38,14 +38,14 @@ export default function CustomerView() {
   const revised = deal.revisedAt !== null && (!deal.acceptedAt || deal.revisedAt > deal.acceptedAt);
 
   const account = business?.account ? (
-    <Card>
+    <View className="gap-3 rounded-lg bg-white p-4">
       <Heading>입금 계좌</Heading>
       <View className="flex-row items-center gap-3">
         <View className="flex-1 gap-0.5">
-          <Text className="text-[15px] font-semibold text-neutral-900">
+          <Text className="text-sm font-semibold text-neutral-900">
             {business.bank} {business.account}
           </Text>
-          <Text className="text-[13px] text-neutral-600">예금주 {business.holder}</Text>
+          <Text className="text-xs text-neutral-500">예금주 {business.holder}</Text>
         </View>
         <Button
           small
@@ -55,7 +55,7 @@ export default function CustomerView() {
           onPress={() => void copyText(`${business.bank} ${business.account}`).then((r) => r === "copied" && say("계좌번호를 복사했어요"))}
         />
       </View>
-    </Card>
+    </View>
   ) : null;
 
   if (quoteOpen)
@@ -70,8 +70,8 @@ export default function CustomerView() {
     const left = remaining(deal);
     return frame(
       <>
-        <Text className="text-[15px] text-neutral-800">{from}에서 보낸 청구서</Text>
-        {left <= 0 ? <Badge main text="입금 완료" /> : deal.dueDate ? <Badge text={`입금 예정 ${shortDate(deal.dueDate)}`} /> : null}
+        <Text className="text-sm text-neutral-700">{from}에서 보낸 청구서</Text>
+        {left <= 0 ? <Badge tone="main" text="입금 완료" /> : deal.dueDate ? <Badge text={`입금 예정 ${shortDate(deal.dueDate)}`} /> : null}
         <QuotePaper kind="bill" deal={deal} business={business} onOpenQuote={() => setQuoteOpen(true)} />
         {account}
         <Button label="처음 견적서 보기" kind="plain" onPress={() => setQuoteOpen(true)} />
@@ -84,20 +84,20 @@ export default function CustomerView() {
     return frame(
       <>
         <View className="items-center gap-3 py-5">
-          <View className="h-20 w-20 items-center justify-center rounded-full bg-neutral-900">
+          <View className="h-20 w-20 items-center justify-center rounded-full bg-neutral-800">
             <Text className="text-3xl text-white">✓</Text>
           </View>
-          <Text className="text-xl font-bold text-neutral-900">{deal.acceptedBy === "owner" ? "견적이 확정됐어요" : "견적을 수락했어요"}</Text>
-          <Text className="text-sm text-neutral-600">
+          <Text className="text-lg font-semibold text-neutral-900">{deal.acceptedBy === "owner" ? "견적이 확정됐어요" : "견적을 수락했어요"}</Text>
+          <Text className="text-sm text-neutral-500">
             {stampDay(deal.acceptedAt)} {deal.acceptedBy === "owner" ? "확정" : "수락"}
           </Text>
         </View>
-        <Card>
+        <View className="gap-3 rounded-lg bg-white p-4">
           <Heading>결제 안내</Heading>
           <Row label="결제 금액" value={formatWon(total)} />
           {split ? <Row label="계약금 (작업 전)" value={formatWon(split.before)} /> : null}
           {split?.after ? <Row label="잔금 (작업 완료 후)" value={formatWon(split.after)} /> : null}
-        </Card>
+        </View>
         {account}
         <Button label="견적서 다시 보기" kind="plain" onPress={() => setQuoteOpen(true)} />
       </>,
@@ -109,36 +109,36 @@ export default function CustomerView() {
       {frame(
         <>
           {revised ? (
-            <View className="gap-1 rounded-2xl bg-neutral-900 p-4">
-              <Text className="text-base font-bold text-white">견적이 수정됐어요</Text>
-              <Text className="text-sm leading-5 text-neutral-200">{stampDay(deal.revisedAt!)} · 수정된 견적서를 확인해 주세요</Text>
+            <View className="gap-1 rounded-lg bg-neutral-800 p-4">
+              <Text className="text-base font-semibold text-white">견적이 수정됐어요</Text>
+              <Text className="text-sm text-neutral-200">{stampDay(deal.revisedAt!)} · 수정된 견적서를 확인해 주세요</Text>
             </View>
           ) : (
             <>
-              <Text className="text-[15px] text-neutral-800">{from}에서 보낸 견적서</Text>
+              <Text className="text-sm text-neutral-700">{from}에서 보낸 견적서</Text>
               <Badge text="수락 대기" />
             </>
           )}
           <QuotePaper deal={deal} business={business} />
           {account}
-          <Card>
+          <View className="gap-3 rounded-lg bg-white p-4">
             <Heading>문의하기</Heading>
-            <Text className="text-[15px] text-neutral-900">{[from, business?.phone].filter(Boolean).join(" · ")}</Text>
+            <Text className="text-sm text-neutral-900">{[from, business?.phone].filter(Boolean).join(" · ")}</Text>
             <ContactButtons phone={business?.phone ?? ""} />
-            {business?.number ? <Text className="text-[13px] text-neutral-600">사업자등록번호 {business.number}</Text> : null}
-          </Card>
-          <Text className="pt-2 text-center text-[13px] text-neutral-600">워크앤페이로 만든 견적서</Text>
+            {business?.number ? <Text className="text-xs text-neutral-500">사업자등록번호 {business.number}</Text> : null}
+          </View>
+          <Text className="pt-2 text-center text-xs text-neutral-500">워크앤페이로 만든 견적서</Text>
           <TextLink label="나도 말로 견적서 만들기 ›" center onPress={() => say("앱 소개 화면은 준비하고 있어요")} />
         </>,
         waiting ? (
           <>
-            <Text className="text-center text-[13px] text-neutral-600">수락하면 견적이 확정돼요</Text>
+            <Text className="text-center text-xs text-neutral-500">수락하면 견적이 확정돼요</Text>
             <Button label="견적 수락하기" onPress={ask.show} />
           </>
         ) : undefined,
       )}
       <Dialog open={ask.open} onClose={ask.hide} title="이 견적을 수락할까요?" text="수락하면 견적이 확정되고, 이 내용으로 작업이 진행돼요.">
-        <View className="gap-2 rounded-xl bg-neutral-100 p-3">
+        <View className="gap-2 rounded-md bg-neutral-100 p-3">
           <Row label={deal.title} value={formatWon(total)} />
           <Row label="작업 일시" value={workLabel(deal.workDate, deal.workTime) || "일정 협의"} />
         </View>

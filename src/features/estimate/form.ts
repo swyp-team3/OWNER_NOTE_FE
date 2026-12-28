@@ -49,9 +49,24 @@ export const emptyForm = (vatMode: VatMode): EstimateForm => ({
 });
 
 export function parsedToForm(parsed: ParsedQuote, vatMode: VatMode): EstimateForm {
-  const { customerName, phone, address, title, workDate, workTime, vagueTime, lines } = parsed;
-  return { ...emptyForm(vatMode), customerName, phone, address, title, workDate, workTime, vagueTime, lines: lines.map((line) => ({ ...line, unit: '' })), dueDate: workDate, spokenAmount: parsed.amount };
+  const { customerName, phone, address, title, workDate, workTime, vagueTime, lines, deposit } = parsed;
+  return {
+    ...emptyForm(parsed.vatMode ?? vatMode),
+    customerName,
+    phone,
+    address,
+    title,
+    workDate,
+    workTime,
+    vagueTime,
+    lines: lines.map((line) => ({ ...line, unit: '' })),
+    deposit: deposit === null ? { kind: 'none', amount: 0 } : { kind: 'custom', amount: deposit },
+    spokenAmount: parsed.amount,
+  };
 }
+
+/** 고객·작업·금액이 모두 빈칸이면 정리하지 못한 글이다. '2대 부탁드려요'처럼 수량만 있어도 작업은 빈칸이다. */
+export const nothingFound = (parsed: ParsedQuote) => !parsed.customerName && parsed.amount === null && !parsed.lines.some((line) => line.name);
 
 export type GivenCustomer = Pick<EstimateForm, 'customerName' | 'phone' | 'address' | 'customerType'>;
 /** 고객을 정해 두고 쓰는 견적이면 글에 없는 고객 칸을 채운다. 글에 다른 이름이 있으면 글을 따른다. */

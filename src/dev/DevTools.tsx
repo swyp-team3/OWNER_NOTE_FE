@@ -18,7 +18,7 @@ export default function DevTools() {
   return (
     <Card className="border-dashed border-neutral-500">
       <Text className="text-base font-bold text-neutral-900">시험용 (출시 앱에는 없음)</Text>
-      <Text className="text-[13px] leading-5 text-neutral-600">넣은 내용은 이 기기에만 있고 다른 사람에게 보이지 않아요. 실제 고객 정보는 넣지 마세요.</Text>
+      <Text className="text-xs leading-5 text-neutral-500">넣은 내용은 이 기기에만 있고 다른 사람에게 보이지 않아요. 실제 고객 정보는 넣지 마세요.</Text>
       <Button
         small
         kind="plain"

@@ -60,7 +60,7 @@ test('한 대당 금액과 날짜 표현', () => {
 
 test('말하지 않은 칸은 비운다', () => {
   assert.deepEqual(parse(''), {
-    customerName: '', phone: '', workDate: null, workTime: null, vagueTime: null, address: '', title: '', lines: [], hasQuantity: false, amount: null,
+    customerName: '', phone: '', workDate: null, workTime: null, vagueTime: null, address: '', title: '', lines: [], hasQuantity: false, amount: null, deposit: null, vatMode: null,
   });
   const r = parse('로고 디자인 30만원');
   assert.equal(r.customerName, '');
@@ -149,4 +149,47 @@ test('소수 수량, 동·호수 없는 건물, 할인', () => {
   assert.deepEqual([home.address, home.title, home.amount], ['강남 ○○아파트', '에어컨 청소 2대', 160_000]);
   assert.equal(parse('에어컨 청소 2대 16만원인데 만원 할인해서 15만원').amount, null);
   assert.equal(parse('에어컨 청소 8만원. 주소는 서울시 강남구 ○○로 12입니다').address, '서울시 강남구 ○○로 12');
+});
+
+test('카톡 점검 예문 10개', () => {
+  const row = (r) => r.lines.map((l) => [l.name, l.quantity, l.unitPrice]);
+  const cases = [
+    ['내일 오후 2시 강남구 역삼동 래미안 101동 1203호 김민수 고객님 에어컨 두 대 청소 16만원이요', { customerName: '김민수', workDate: '2026-12-29', workTime: '14:00', address: '강남구 역삼동 래미안 101동 1203호', amount: 160_000 }, [['에어컨 청소', 2, 80_000]]],
+    ['안녕하세요 숨고 보고 연락드려요. 32평 입주청소 얼마인가요? 1월 9일 이사라 8일 오전에 가능하실까요? 주소는 수원시 영통구 매탄로 12입니다', { workDate: '2027-01-08', workTime: null, address: '수원시 영통구 매탄로 12', title: '입주청소 32평', amount: null }, [['입주청소', 32, null]]],
+    ['사장님 화장실 수전 교체랑 세면대 배수관 교체 같이 하면 얼마예요? 수전은 저희가 사놨어요. 다음주 화요일 오후 3시쯤이요', { customerName: '', workDate: '2027-01-05', workTime: '15:00', amount: null }, [['화장실 수전 교체', 1, null], ['세면대 배수관 교체', 1, null]]],
+    ['벽걸이 2대 스탠드 1대 청소 부탁드립니다. 벽걸이 8만원 스탠드 13만원 맞죠? 010-1234-5678 박지영입니다', { customerName: '박지영', phone: '010-1234-5678', amount: 290_000 }, [['벽걸이', 2, 80_000], ['스탠드', 1, 130_000]]],
+    ['도배 거실이랑 방 두 개, 실크벽지로 해서 백팔십만 원에 하기로 했고 계약금 오십만 원 먼저 받기로 했어요. 이정우 씨', { customerName: '이정우', deposit: 500_000, amount: 1_800_000 }, [['도배 (거실이랑 방 두 개)', 1, 1_800_000]]],
+    ['로고 디자인 시안 3개 해서 80만원, 명함 디자인 15만원 추가요. 1월 15일까지 부탁드려요. 한결카페', { customerName: '한결카페', workDate: '2027-01-15', amount: 950_000 }, [['로고 디자인', 1, 800_000], ['명함 디자인', 1, 150_000]]],
+    ['누수 탐지 25만원에 배관 수리 별도 35만원 총 60만원 부가세 별도입니다 부천시 상동로 45', { address: '부천시 상동로 45', vatMode: 'separate', amount: 600_000 }, [['누수 탐지', 1, 250_000], ['배관 수리', 1, 350_000]]],
+    ['보일러 점검하고 부품 교체했는데 출장비 3만원 부품비 7만5천원 공임 5만원이에요 최영호 사장님 댁', { customerName: '최영호', amount: 155_000 }, [['출장비', 1, 30_000], ['부품비', 1, 75_000], ['공임', 1, 50_000]]],
+    ['토요일에 소파 3인용이랑 매트리스 퀸 두 개 청소요 소파 9만원 매트리스는 개당 6만원', { workDate: '2027-01-02', amount: 210_000 }, [['소파', 1, 90_000], ['매트리스', 2, 60_000]]],
+    ['영상 편집 10분짜리 네 편, 편당 12만 원이고 자막 포함이에요. 정다은 대표님', { customerName: '정다은', title: '영상 편집 4편', amount: 480_000 }, [['영상 편집', 4, 120_000]]],
+  ];
+  for (const [text, want, lines] of cases) {
+    const r = parseQuoteText(text, '2026-12-28');
+    for (const [key, value] of Object.entries(want)) assert.equal(r[key], value, `${key}: ${text}`);
+    assert.deepEqual(row(r), lines, text);
+  }
+});
+
+test('어느 금액인지 모르면 비우고, 합계를 말하면 합계와 맞는 쪽으로 읽는다', () => {
+  for (const text of ['도배 100만원? 90만원에 해드릴게요', '예산은 200만원이고 욕실 타일 시공', '에어컨 청소 2대요. 에어컨 청소 16만원 맞을까요', '벽걸이 8만원 2대, 스탠드 13만원 1대', '행사 사회 40만원에 음향 대여 25만원, 총 70만원', '입주청소 32평 시간당 3만원', '청소 1, 2만원', '작년에는 5만원에 했는데 보일러 점검 얼마예요', '하수구 청소 12만원 고압 세척까지 하면 20만원이래요', '욕실 줄눈 시공 2곳 곳당 15만원, 현관 줄눈 7만원 서비스로 5만원에 해드릴게요', '통역 하루 45만원 이틀이요'])
+    assert.equal(parse(text).amount, null, text);
+  assert.equal(parse('벽걸이 8만원 2대, 스탠드 13만원 1대 총 29만원').amount, 290_000);
+  assert.equal(parse('벽걸이 2대 스탠드 1대요. 벽걸이 16만원 스탠드 13만원 총 29만원').amount, 290_000);
+  assert.equal(parse('화분 5만원짜리 2개').amount, 100_000);
+  assert.equal(parse('욕실 줄눈 시공 2곳 곳당 15만원, 현관 줄눈 7만원').amount, 370_000);
+  assert.equal(parse('방문 도색 비용이 십만원').amount, 100_000);
+  assert.deepEqual([parse('도배 80만원 장판 30만원 계약금 20만원').amount, parse('도배 80만원 장판 30만원 계약금 20만원').deposit], [1_100_000, 200_000]);
+  assert.equal(parse('수학 과외 주 2회 8회 회당 4만원').amount, 320_000);
+});
+
+test('하나로 정할 수 없는 날과 주소가 아닌 숫자는 읽지 않는다', () => {
+  assert.equal(parse('토요일이나 일요일에 커튼 설치').workDate, null);
+  assert.equal(parse('매주 화요일 과외').workDate, null);
+  assert.equal(parse('3일 걸려요 도배').workDate, null);
+  assert.equal(parse('내일모레 청소').workDate, '2026-12-23');
+  assert.equal(parse('다다음주 화요일 청소').workDate, '2027-01-05');
+  assert.equal(parse('도배 50만원 추가로 3만원').address, '');
+  assert.equal(parse('도배 100만원 부가세 별도인가요?').vatMode, null);
 });

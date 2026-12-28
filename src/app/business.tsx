@@ -3,10 +3,11 @@ import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Text } from "../components/text";
-import { LeaveDialog } from "../components/overlay";
-import { Button, Card, goBack, Heading, Pair, Screen, Segment } from "../components/ui";
-import { BusinessFields, useBusinessForm } from "../features/deal/BusinessForm";
+import { Button, goBack, Screen, Segment } from "../components/ui";
+import { BusinessFields, PanelTitle, useBusinessForm } from "../features/deal/BusinessForm";
 import { missingBusiness, VAT_LABEL } from "../features/estimate/form";
+import { LeaveDialog } from "../components/overlay";
+import { BottomBar, Duo, Panel } from "../features/estimate/parts";
 import type { VatMode } from "../lib/quote/calculateQuote";
 import { useApp, vatFor } from "../store/useApp";
 
@@ -67,24 +68,31 @@ function Fill({ mode, from }: { mode: "first" | "send" | "quote"; from?: string 
   return (
     <Screen
       title="내 정보 입력"
+      page="make"
+      smallTitle
+      look="make"
       left="back"
       onLeft={() => back(() => goBack("/new"))}
       footer={
-        first ? (
-          <Pair wide>
-            <Button label="나중에 입력" kind="plain" onPress={later} />
-            <Button label="저장하고 계속" onPress={save} />
-          </Pair>
-        ) : (
-          <Button label={mode === "send" ? "저장하고 계속" : "저장"} onPress={save} />
-        )
+        <BottomBar>
+          {first ? (
+            <Duo>
+              <Button label="나중에 입력" kind="plain" onPress={later} />
+              <Button label="저장하고 계속" onPress={save} />
+            </Duo>
+          ) : (
+            <Button label={mode === "send" ? "저장하고 계속" : "저장"} onPress={save} />
+          )}
+        </BottomBar>
       }
     >
-      <View className="gap-1 pb-1">
-        <Text className="text-xl font-bold text-neutral-900">{onlyHere ? "이 견적서에만 적용돼요" : "내 정보를 알려 주세요"}</Text>
-        <Text className="text-sm leading-5 text-neutral-600">{onlyHere ? "다음 견적서에도 바꾸려면 설정의 내 정보에서 고쳐 주세요" : "한 번만 입력하면 돼요"}</Text>
+      <View className="-mb-2 gap-4">
+        <View className="gap-1">
+          <Text className="text-2xl font-semibold text-neutral-950">{onlyHere ? "이 견적서에만 적용돼요" : "내 정보를 알려 주세요"}</Text>
+          <Text className="text-sm text-neutral-600">{onlyHere ? "다음 견적서에도 바꾸려면 설정의 내 정보에서 고쳐 주세요" : "한 번만 입력하면 돼요"}</Text>
+        </View>
+        <BusinessFields form={form} />
       </View>
-      <BusinessFields form={form} />
       <LeaveDialog
         open={leaving !== null}
         onClose={() => setLeaving(null)}
@@ -112,26 +120,33 @@ function Settings() {
   return (
     <Screen
       title="내 정보"
+      page="make"
+      smallTitle
+      look="make"
       left="back"
       onLeft={() => goBack("/settings")}
       footer={
-        <Button
-          label="저장"
-          onPress={() => {
-            const business = form.check();
-            if (!business) return;
-            patch({ business, ...(vat && { vatDefault: vat }) });
-            say("내 정보를 저장했어요");
-            go(() => goBack("/settings"));
-          }}
-        />
+        <BottomBar>
+          <Button
+            label="저장"
+            onPress={() => {
+              const business = form.check();
+              if (!business) return;
+              patch({ business, ...(vat && { vatDefault: vat }) });
+              say("내 정보를 저장했어요");
+              go(() => goBack("/settings"));
+            }}
+          />
+        </BottomBar>
       }
     >
-      <BusinessFields form={form} />
-      <Card>
-        <Heading>부가세 기본값</Heading>
-        <Segment items={VAT_ITEMS} value={vat ?? now} onChange={setVat} />
-      </Card>
+      <View className="-mb-2 gap-4">
+        <BusinessFields form={form} />
+        <Panel className="gap-4 p-4">
+          <PanelTitle text="부가세 기본값" />
+          <Segment items={VAT_ITEMS} value={vat ?? now} onChange={setVat} />
+        </Panel>
+      </View>
       <LeaveDialog
         open={leaving !== null}
         onClose={() => setLeaving(null)}

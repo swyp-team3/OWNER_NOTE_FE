@@ -1,41 +1,37 @@
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { Icon } from "../../components/icon";
 import { Text } from "../../components/text";
 import { currentStep, formatWon, fullName, remaining, STEP_LABELS, type Deal } from "../../lib/deal/deal";
 import { openDeal } from "./parts";
 
-/** 점으로 잇는 진행 단계. 지난 단계는 채운 점, 지금 단계는 테두리가 있는 점 */
+/** 점으로 잇는 진행 단계(피그마 stepItem, stepConnector). 점선은 4 칠하고 4 비운다. */
 export function ProgressBar({ deal }: { deal: Deal }) {
   const now = currentStep(deal.stage);
+  // 점선이 화면 폭만큼 길어지므로 칸 수를 넉넉히 두고 넘치는 것은 자른다.
+  const dashes = Math.ceil((useWindowDimensions().width - 104) / 40);
   return (
-    <View className="flex-row" accessible accessibilityLabel={`진행 단계 ${STEP_LABELS[now] ?? "입금 완료"}`}>
-      {STEP_LABELS.map((label, i) => (
-        <View key={label} className="flex-1 items-center gap-1">
-          <View className="h-5 w-full items-center justify-center">
-            {i ? <Dashes on={i <= now} side="left" /> : null}
-            {i < STEP_LABELS.length - 1 ? <Dashes on={i < now} side="right" /> : null}
-            {i === now ? (
-              <View className="h-[18px] w-[18px] items-center justify-center rounded-full bg-main-line">
-                <View className="h-2 w-2 rounded-full bg-main" />
+    <View className="flex-row py-[9px]" accessible accessibilityLabel={`진행 단계 ${STEP_LABELS[now] ?? "입금 완료"}`}>
+      {STEP_LABELS.map((label, i) => {
+        const last = i === STEP_LABELS.length - 1;
+        return (
+          <View key={label} className={last ? "w-10" : "flex-1"}>
+            {last ? null : (
+              <View className={`absolute -right-[6.8px] top-[9.5px] h-px flex-row gap-1 overflow-hidden ${i === now ? "left-[33px]" : "left-[27px]"}`}>
+                {Array.from({ length: dashes }, (_, n) => (
+                  <View key={n} className={`h-px w-1 shrink-0 ${i < now ? "bg-main" : "bg-neutral-200"}`} />
+                ))}
               </View>
-            ) : (
-              <View className={`h-2 w-2 rounded-full ${i < now ? "bg-main" : "border border-neutral-300 bg-white"}`} />
             )}
+            <View className="w-10 items-center gap-1">
+              <View className={`h-[18px] w-[18px] items-center justify-center rounded-full ${i === now ? "bg-main-halo" : ""}`}>
+                <View className={`h-2 w-2 rounded-full ${i <= now ? "bg-main" : "border-2 border-neutral-200 bg-white"}`} />
+              </View>
+              <Text className={`text-2xs ${i === now ? "font-semibold text-main" : i < now ? "text-neutral-600" : "text-neutral-500"}`}>{label}</Text>
+            </View>
           </View>
-          <Text className={`text-xs ${i === now ? "font-semibold text-main" : i < now ? "text-neutral-700" : "text-neutral-500"}`}>{label}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function Dashes({ on, side }: { on: boolean; side: "left" | "right" }) {
-  return (
-    <View className={`absolute flex-row justify-evenly ${side === "left" ? "left-0 right-1/2 pr-2" : "left-1/2 right-0 pl-2"}`}>
-      {[0, 1, 2, 3].map((n) => (
-        <View key={n} className={`h-px w-1 ${on ? "bg-main" : "bg-neutral-300"}`} />
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -46,21 +42,38 @@ type Props = { deal: Deal; badge: ReactNode; amount?: boolean; arrow?: boolean; 
 export function StageCard({ deal, badge, amount, arrow, action, below }: Props) {
   const who = fullName(deal);
   return (
-    <View className="gap-3 rounded-xl bg-white p-4">
-      <Pressable className="gap-1.5 active:opacity-60" accessibilityRole="button" accessibilityHint="거래 상세로 이동" onPress={() => openDeal(deal)}>
-        <View className="flex-row items-center justify-between">
+    <View className="gap-2 rounded-lg bg-white p-4">
+      <Pressable className="gap-2 active:opacity-60" accessibilityRole="button" accessibilityHint="거래 상세로 이동" onPress={() => openDeal(deal)}>
+        <View className="flex-row items-center justify-between gap-2">
           {badge}
-          {arrow ? <Icon name="chevron-right" size={18} /> : null}
+          {arrow ? <Icon name="chevron-right" size={16} /> : null}
         </View>
-        <View className={action ? "gap-1 pr-24" : "gap-1"}>
-          <View className="flex-row flex-wrap items-center gap-x-2">
+        {amount ? (
+          <View className={`gap-1.5 ${action ? "pr-[94px]" : ""}`}>
             <Text className="text-base font-semibold text-neutral-900">{deal.title}</Text>
-            {!amount && who ? <Text className="text-[15px] font-medium text-neutral-700">{who}</Text> : null}
+            <View className="flex-row items-center gap-2">
+              {who ? (
+                <>
+                  <Text className="shrink text-xs text-neutral-500">{who}</Text>
+                  <View className="h-3 w-px bg-neutral-200" />
+                </>
+              ) : null}
+              <Text className="text-xs text-neutral-500">{formatWon(remaining(deal))}</Text>
+            </View>
           </View>
-          {amount ? <Text className="text-[13px] text-neutral-600">{[who, formatWon(remaining(deal))].filter(Boolean).join("  |  ")}</Text> : null}
-        </View>
+        ) : (
+          <View className="flex-row items-center gap-2">
+            <Text className="shrink text-base font-semibold text-neutral-900">{deal.title}</Text>
+            {who ? (
+              <>
+                <View className="h-3 w-px bg-neutral-300" />
+                <Text className="max-w-[50%] shrink-0 text-base font-semibold text-neutral-900">{who}</Text>
+              </>
+            ) : null}
+          </View>
+        )}
       </Pressable>
-      {action ? <View className="absolute right-4 top-10">{action}</View> : null}
+      {action ? <View className="absolute right-4 top-12">{action}</View> : null}
       <ProgressBar deal={deal} />
       {below}
     </View>

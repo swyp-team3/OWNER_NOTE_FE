@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
-import { Button, Card, Empty, Field, Pair, Screen } from "../../components/ui";
+import { Button, Empty, Field, Pair, Screen } from "../../components/ui";
 import { readWon } from "../../features/estimate/form";
 import { shortDate } from "../../lib/deal/date";
 import { formatNumber, formatWon } from "../../lib/deal/deal";
@@ -15,12 +15,12 @@ export default function Prices() {
   const [editing, setEditing] = useState<Price | "new" | null>(null);
   const items = prices.filter((p) => p.name.includes(query.trim()));
   return (
-    <Screen title="단가 관리" left="back" right={{ label: "+ 추가", onPress: () => setEditing("new") }}>
-      <Field placeholder="품목 검색" value={query} onChangeText={setQuery} />
+    <Screen title="단가 관리" left="back" page="list" right={{ label: "+ 추가", onPress: () => setEditing("new") }}>
+      <Field white placeholder="품목 검색" value={query} onChangeText={setQuery} />
       {items.length === 0 ? (
         <Empty mark="₩" title={query ? "찾는 품목이 없어요" : "저장한 단가가 없어요"} text={query ? "다른 이름으로 찾아 보세요." : "자주 쓰는 품목과 단가를 저장해 두면\n견적을 쓸 때 바로 넣을 수 있어요."} />
       ) : (
-        <Card className="gap-0 py-1">
+        <View className="rounded-lg bg-white px-4 py-1">
           {items.map((p, i) => (
             <Pressable
               key={p.name}
@@ -30,12 +30,12 @@ export default function Prices() {
             >
               <View className="flex-1 gap-0.5">
                 <Text className="text-base font-semibold text-neutral-900">{p.name}</Text>
-                <Text className="text-xs text-neutral-600">최근 사용 {shortDate(p.usedAt)}</Text>
+                <Text className="text-xs text-neutral-500">최근 사용 {shortDate(p.usedAt)}</Text>
               </View>
               <Text className="text-base font-semibold text-neutral-900">{formatWon(p.unitPrice)}</Text>
             </Pressable>
           ))}
-        </Card>
+        </View>
       )}
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "단가 추가" : "단가 수정"}>
         {editing ? <Body old={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}

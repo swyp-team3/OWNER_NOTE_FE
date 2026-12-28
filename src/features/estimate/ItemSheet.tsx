@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
-import { Icon } from "../../components/icon";
+import { COLOR, Icon } from "../../components/icon";
 import { fontOf, Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
-import { Button, ErrorText, Field, Label, Pair, selectAll } from "../../components/ui";
+import { Button, ErrorText, Field, Label, selectAll } from "../../components/ui";
 import { formatNumber, formatWon } from "../../lib/deal/deal";
 import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
 import { readWon, retitle } from "./form";
+import { Duo } from "./parts";
 
 export type ItemTarget = { index: number | null } | null; // index가 null이면 새 품목
 
@@ -54,13 +55,13 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
         error={tried && !name.trim() ? "품목명을 입력해 주세요" : undefined}
         onChangeText={setName}
       />
-      <View className="flex-row gap-3">
-        <View className="w-[152px] gap-1.5">
+      <View className="flex-row gap-2">
+        <View className="w-[148px] gap-1.5">
           <Label text="수량" />
-          <View className="h-[50px] flex-row items-center rounded-lg bg-neutral-100 px-1">
+          <View className="h-12 flex-row items-center rounded-lg bg-neutral-100 px-1">
             <Step label="수량 줄이기" icon="minus" disabled={quantity <= 1} onPress={() => step(-1)} />
             <TextInput
-              className="h-12 min-w-0 flex-1 p-0 text-center text-base text-neutral-900"
+              className="h-12 min-w-0 flex-1 p-0 text-center text-base text-neutral-950"
               style={fontOf("font-semibold")}
               accessibilityLabel="수량"
               keyboardType="decimal-pad"
@@ -87,13 +88,13 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
       </View>
       <Field label="단위" need="선택" placeholder="예) 대, 개, m²" maxLength={6} value={unit} onChangeText={setUnit} />
       <View className="flex-row flex-wrap items-center justify-between gap-x-4 rounded-lg bg-neutral-100 px-4 py-3">
-        <Text className="text-sm text-neutral-700">금액</Text>
-        <Text className="text-xl font-bold text-neutral-900">{formatWon(lineAmount({ quantity: quantity || 0, unitPrice: price ?? 0 }))}</Text>
+        <Text className="text-sm font-medium text-neutral-700">금액</Text>
+        <Text className="text-xl font-semibold text-neutral-950">{formatWon(lineAmount({ quantity: quantity || 0, unitPrice: price ?? 0 }))}</Text>
       </View>
       {index === null ? (
         <Button label="저장" onPress={save} />
       ) : (
-        <Pair wide>
+        <Duo left={88}>
           <Button
             label="삭제"
             kind="plain"
@@ -103,7 +104,7 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
             }}
           />
           <Button label="저장" onPress={save} />
-        </Pair>
+        </Duo>
       )}
     </>
   );
@@ -112,7 +113,7 @@ function Body({ index, onClose }: { index: number | null; onClose: () => void })
 function Step({ label, icon, disabled, onPress }: { label: string; icon: "minus" | "plus"; disabled: boolean; onPress: () => void }) {
   return (
     <Pressable
-      className={`h-[42px] w-10 items-center justify-center rounded-md bg-white active:opacity-50 ${disabled ? "opacity-50" : ""}`}
+      className="h-10 w-10 items-center justify-center rounded-md bg-white active:opacity-50"
       hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -120,7 +121,7 @@ function Step({ label, icon, disabled, onPress }: { label: string; icon: "minus"
       disabled={disabled}
       onPress={onPress}
     >
-      <Icon name={icon} size={16} />
+      <Icon name={icon} size={16} color={disabled ? COLOR.hint : COLOR.ink} />
     </Pressable>
   );
 }

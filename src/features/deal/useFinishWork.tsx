@@ -1,10 +1,12 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 import { Sheet } from "../../components/overlay";
-import { Button, Card, Line, Pair } from "../../components/ui";
+import { Text } from "../../components/text";
+import { Button, Card } from "../../components/ui";
 import { remaining, type Deal } from "../../lib/deal/deal";
 import { useApp } from "../../store/useApp";
-import { Amounts, DealHead } from "./parts";
+import { Amounts, DealHead, Rule, Twin } from "./parts";
 
 /**
  * 작업 완료(와이어프레임 14-a, 15-d). 남은 돈을 받을 방법을 골라야 '작업 완료'로 바뀐다.
@@ -39,24 +41,21 @@ export function useFinishWork(inDetail = false) {
   };
 
   const sheet = (
-    <Sheet
-      gray
-      open={deal !== null}
-      onClose={() => setDeal(null)}
-      title={"작업을 완료했어요!\n남은 금액을 청구할까요?"}
-      text="청구서에서 금액을 조정할 수 있어요"
-    >
+    <Sheet gray open={deal !== null} onClose={() => setDeal(null)} title={"작업을 완료했어요!\n남은 금액을 청구할까요?"}>
       {deal ? (
         <>
+          <Text className="-mt-4 text-sm text-neutral-500">청구서에서 금액을 조정할 수 있어요</Text>
           <Card>
             <DealHead deal={deal} label="청구 금액" amount={remaining(deal)} />
-            <Line />
+            <Rule />
             <Amounts deal={deal} />
           </Card>
-          <Pair>
-            <Button label="건너뛰기" kind="white" accessibilityLabel="청구서 없이 건너뛰기" onPress={() => choose(false)} />
-            <Button label="청구서 보내기" onPress={() => choose(true)} />
-          </Pair>
+          <View className="pt-4">
+            <Twin>
+              <Button label="건너뛰기" kind="white" accessibilityLabel="청구서 없이 건너뛰기" onPress={() => choose(false)} />
+              <Button label="청구서 보내기" onPress={() => choose(true)} />
+            </Twin>
+          </View>
         </>
       ) : null}
     </Sheet>

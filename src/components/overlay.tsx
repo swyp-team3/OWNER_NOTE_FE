@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
-import { Icon } from "./icon";
+import { Icon, SHADOW } from "./icon";
 import { Text } from "./text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../store/useApp";
 import { Button } from "./ui";
 
 type OverlayProps = { open: boolean; onClose: () => void; title: string; text?: string; children?: ReactNode };
-type SheetProps = OverlayProps & { /** 흰 카드를 담는 회색 창 */ gray?: boolean };
+type SheetProps = OverlayProps & {
+  /** 흰 카드를 담는 회색 창 */
+  gray?: boolean;
+  /** 제목이 18인 회색 창(18 입금 안내 발송 방법) */
+  smallTitle?: boolean;
+  /** 닫기 버튼이 없는 흰 창(2-e 마이크 권한, 14-a 작업 완료, 제목도 없는 날짜 창) */
+  bare?: "mic" | "finish" | "date";
+};
 
 /** 아래에서 올라오는 창. 동작 줄이기를 켠 폰에서는 움직이지 않고 나타난다. */
-export function Sheet({ open, onClose, title, text, gray = false, children }: SheetProps) {
+export function Sheet({ open, onClose, title, text, gray = false, smallTitle = false, bare, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -30,32 +37,35 @@ export function Sheet({ open, onClose, title, text, gray = false, children }: Sh
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View className="flex-1 justify-end overflow-hidden bg-black/45">
+        <View className={`flex-1 justify-end overflow-hidden ${bare === "finish" ? "bg-neutral-700/[0.52]" : "bg-neutral-950/60"}`}>
           <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
           <Animated.View style={{ width: "100%", maxWidth: 768, alignSelf: "center", transform: [{ translateY: y }], maxHeight: "92%" }}>
+            <ToastHost inSheet />
             <ScrollView
               className={`rounded-t-3xl ${gray ? "bg-neutral-100" : "bg-white"}`}
-              contentContainerClassName="gap-3 px-4 pt-3"
-              contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+              style={gray ? SHADOW.sheet : undefined}
+              accessibilityLabel={bare === "date" ? title : undefined}
+              onAccessibilityEscape={onClose}
+              contentContainerClassName={`px-4 ${gray ? "gap-5 pt-4" : bare === "finish" ? "gap-0.5 pt-4" : bare === "date" ? "gap-3 pt-3" : bare ? "gap-4 pt-3" : "gap-4 pt-2"}`}
+              contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, gray || bare === "finish" || bare === "date" ? 34 : 16) }}
               keyboardShouldPersistTaps="handled"
               accessibilityViewIsModal
             >
-              <View className="h-1 w-10 self-center rounded-full bg-neutral-300" />
-              <View className="flex-row items-start gap-3 pt-2">
-                <View className="flex-1 gap-1">
-                  <Text className="text-lg font-semibold leading-7 text-neutral-900" accessibilityRole="header">
+              <View className={`h-1 w-10 self-center rounded-sm ${bare === "finish" ? "mb-[22px] bg-[#d0d0d0]" : gray ? "mb-5 bg-[#d0d0d0]" : "bg-neutral-300"}`} />
+              {bare === "date" ? null : <View className="flex-row items-start gap-2">
+                <View className={`flex-1 ${bare ? "gap-1" : "gap-0.5"}`}>
+                  <Text className={bare ? "text-lg font-semibold text-neutral-900" : `${smallTitle ? "text-lg" : "text-xl"} font-semibold ${gray ? "text-neutral-600" : "text-neutral-950"}`} accessibilityRole="header">
                     {title}
                   </Text>
-                  {text ? <Text className="text-sm leading-5 text-neutral-600">{text}</Text> : null}
+                  {text ? <Text className="text-sm text-neutral-600">{text}</Text> : null}
                 </View>
-                <Pressable className="-mr-2.5 -mt-2 h-11 w-11 items-center justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose}>
-                  <Icon name="x" size={22} />
-                </Pressable>
-              </View>
+                {bare || gray ? null : <Pressable className="-mr-2.5 -mt-[7px] h-11 w-11 items-center justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose}>
+                  <Icon name="x" size={24} color="#3e444e" />
+                </Pressable>}
+              </View>}
               {children}
             </ScrollView>
           </Animated.View>
-          <ToastHost />
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -66,13 +76,13 @@ export function Sheet({ open, onClose, title, text, gray = false, children }: Sh
 export function Dialog({ open, onClose, title, text, children }: OverlayProps) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View className="flex-1 justify-center bg-black/45 px-8">
+      <View className="flex-1 justify-center bg-neutral-950/60 px-6">
         <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
-        <View className="w-full max-w-[400px] gap-3 self-center rounded-2xl bg-white p-4 pt-6" accessibilityViewIsModal>
-          <Text className="text-center text-lg font-semibold text-neutral-900" accessibilityRole="header">
+        <View className="w-full max-w-[400px] gap-4 self-center rounded-2xl bg-white p-4 pt-6" accessibilityViewIsModal>
+          <Text className="text-center text-xl font-semibold text-neutral-950" accessibilityRole="header">
             {title}
           </Text>
-          {text ? <Text className="text-center text-sm leading-5 text-neutral-600">{text}</Text> : null}
+          {text ? <Text className="-mt-3 text-center text-sm text-neutral-700">{text}</Text> : null}
           {children}
         </View>
       </View>
@@ -80,8 +90,8 @@ export function Dialog({ open, onClose, title, text, children }: OverlayProps) {
   );
 }
 
-/** 화면 쪽 알림은 열린 창 아래에 깔리므로 창 안에도 하나 둔다. */
-export function ToastHost() {
+/** 화면 쪽 알림은 열린 창 아래에 깔리므로 창 바로 위에도 하나 둔다. 둘째 줄은 작은 글자로 나온다. */
+export function ToastHost({ inSheet = false }: { inSheet?: boolean }) {
   const insets = useSafeAreaInsets();
   const toast = useApp((s) => s.toast);
   const hide = useApp((s) => s.hideToast);
@@ -91,10 +101,14 @@ export function ToastHost() {
     return () => clearTimeout(timer);
   }, [toast, hide]);
   if (!toast) return null;
+  const [first, ...rest] = toast.text.split("\n");
   return (
-    <View className="absolute inset-x-5" style={{ top: insets.top + 60 }} pointerEvents="box-none">
-      <View className="min-h-[48px] flex-row items-center justify-between gap-3 rounded-xl bg-neutral-900 pl-4" accessibilityLiveRegion="polite">
-        <Text className="shrink py-3 text-sm text-white">{toast.text}</Text>
+    <View className={inSheet ? "mx-4 mb-3" : "absolute inset-x-5"} style={inSheet ? undefined : { top: insets.top + 60 }} pointerEvents="box-none">
+      <View className="min-h-[48px] flex-row items-center justify-between gap-3 rounded-xl bg-neutral-950 pl-4" accessibilityLiveRegion="polite">
+        <View className="shrink py-3">
+          <Text className={`text-sm text-white ${rest.length ? "font-semibold" : ""}`}>{first}</Text>
+          {rest.length ? <Text className="text-xs text-neutral-300">{rest.join("\n")}</Text> : null}
+        </View>
         {toast.undo ? (
           <Pressable
             className="min-h-[48px] justify-center px-4 active:opacity-60"
@@ -122,8 +136,10 @@ export function useOpen() {
 export function LeaveDialog({ open, onClose, onLeave, title, text }: { open: boolean; onClose: () => void; onLeave: () => void; title: string; text: string }) {
   return (
     <Dialog open={open} onClose={onClose} title={title} text={text}>
-      <Button label="계속 쓰기" onPress={onClose} />
-      <Button label="나가기" kind="plain" onPress={onLeave} />
+      <View className="gap-2">
+        <Button label="계속 쓰기" onPress={onClose} />
+        <Button label="나가기" kind="plain" onPress={onLeave} />
+      </View>
     </Dialog>
   );
 }

@@ -1,6 +1,7 @@
+import { View } from "react-native";
 import { Text } from "../../components/text";
 import { Dialog, useOpen } from "../../components/overlay";
-import { Button, Card, goBack, Pair, Screen } from "../../components/ui";
+import { Button, goBack, Pair, Screen } from "../../components/ui";
 import { formatWon, isReceivable, remaining } from "../../lib/deal/deal";
 import { INITIAL, useApp } from "../../store/useApp";
 
@@ -11,23 +12,23 @@ export default function Leave() {
   const ask = useOpen();
 
   return (
-    <Screen title="회원탈퇴" left="back" onLeft={() => goBack("/settings")} footer={<Button label="탈퇴하기" onPress={ask.show} />}>
-      <Text className="text-xl font-semibold text-neutral-900">탈퇴하면 모든 기록이 사라져요</Text>
-      <Card soft>
+    <Screen title="회원탈퇴" left="back" page="white" onLeft={() => goBack("/settings")} footer={<Button label="탈퇴하기" onPress={ask.show} />}>
+      <Text className="text-lg font-semibold text-neutral-900">탈퇴하면 모든 기록이 사라져요</Text>
+      <View className="gap-3 rounded-lg bg-neutral-100 p-4">
         <Text className="text-base font-semibold text-neutral-900">함께 삭제되는 것</Text>
-        <Text className="text-sm leading-6 text-neutral-700">
+        <Text className="text-sm text-neutral-700">
           내 정보 · 입금 계좌{"\n"}견적서 · 작업 · 청구서 · 입금 기록 전체{"\n"}고객에게 보낸 견적서 · 청구서 링크
         </Text>
-      </Card>
+      </View>
       {owed.length ? (
-        <Card soft>
+        <View className="gap-3 rounded-lg bg-neutral-100 p-4">
           <Text className="text-base font-semibold text-neutral-900">아직 받지 못한 돈이 있어요</Text>
           <Text className="text-sm text-neutral-700">
             {formatWon(owed.reduce((n, d) => n + remaining(d), 0))} · {owed.length}건
           </Text>
-        </Card>
+        </View>
       ) : null}
-      <Text className="text-base leading-6 text-neutral-700">다시 가입해도 삭제된 기록은 되돌릴 수 없어요.</Text>
+      <Text className="text-sm text-neutral-700">다시 가입해도 삭제된 기록은 되돌릴 수 없어요.</Text>
       <Dialog open={ask.open} onClose={ask.hide} title="정말 탈퇴할까요?" text={"모든 기록이 바로 삭제되고\n되돌릴 수 없어요."}>
         <Pair>
           <Button label="취소" kind="plain" onPress={ask.hide} />

@@ -5,31 +5,34 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
-      // 디자인 시스템 Typography 표에 적힌 크기와 줄 높이
+      // 피그마 DesignSystem Typography: 크기, 줄 높이, 자간. 2xs는 Caption(11)
       fontSize: {
-        xs: ["12px", "18px"],
-        sm: ["14px", "20px"],
-        base: ["16px", "24px"],
-        lg: ["18px", "28px"],
-        xl: ["20px", "30px"],
-        "2xl": ["24px", "36px"],
-        "3xl": ["28px", "42px"],
+        "2xs": ["11px", { lineHeight: "16px", letterSpacing: "-0.22px" }],
+        xs: ["12px", { lineHeight: "18px", letterSpacing: "-0.24px" }],
+        sm: ["14px", { lineHeight: "20px", letterSpacing: "-0.28px" }],
+        base: ["16px", { lineHeight: "24px", letterSpacing: "0px" }],
+        lg: ["18px", { lineHeight: "28px", letterSpacing: "0px" }],
+        xl: ["20px", { lineHeight: "30px", letterSpacing: "0px" }],
+        "2xl": ["24px", { lineHeight: "36px", letterSpacing: "0px" }],
+        "3xl": ["28px", { lineHeight: "42px", letterSpacing: "0px" }],
       },
-      // 피그마 DesignSystem과 Mobile Design_시안 캡처(12-28 밤)에서 읽은 값. 색은 모두 여기서만 고친다.
+      // 피그마 파일의 색 값 그대로(2026-12-28 API). 색은 여기와 components/icon.tsx의 COLOR에서만 고친다.
       colors: {
-        main: { DEFAULT: "#4e41ff", pressed: "#412edf", deep: "#2f2594", soft: "#f2f4ff", tint: "#e5eafe", line: "#cbd3f7" },
-        danger: "#ff5a52",
+        // 순서대로 primary/default, pressed, 글자용 짙은 보라, subtle, 칩, disabled, 지금 단계 테두리, 지난 단계 선
+        main: { DEFAULT: "#4f42ff", pressed: "#412edf", deep: "#28228e", soft: "#f2f5ff", tint: "#e6eafe", line: "#ccd5ff", halo: "#c2cdff", mid: "#a7b5ff" },
+        danger: { DEFAULT: "#ff6363", soft: "#fffbfb" },
         neutral: {
-          50: "#f9fafb",
-          100: "#f3f4f6",
-          200: "#e6e7eb",
-          300: "#d3d6dc",
-          400: "#a3a8b0",
-          500: "#7b828d",
-          600: "#626a76",
-          700: "#4a525e",
-          800: "#333b47",
-          900: "#212832",
+          50: "#f9fafb", // surface/weak
+          100: "#f3f4f6", // surface/subtle
+          200: "#e5e7eb", // border/default
+          300: "#d1d5db", // border/strong
+          400: "#a4a8af", // text/disable
+          500: "#6f737c", // text/assistive
+          600: "#505761", // text/alternative
+          700: "#3e444e", // text/neutral
+          800: "#222832", // surface/strong
+          900: "#171c29", // text/normal
+          950: "#040811", // 견적서 쓰기 화면의 글자
         },
       },
     },
