@@ -94,7 +94,7 @@ function Body({ deal }: { deal: Deal }) {
               </Pressable>
             </View>
             <View className={`rounded-xl border border-neutral-200 p-3 ${edited === null ? "bg-neutral-100" : "bg-white"}`}>
-              <Text className={`text-base ${edited === null ? "text-neutral-400" : "text-neutral-700"}`} selectable>
+              <Text className={`text-base ${edited === null ? "text-neutral-500" : "text-neutral-700"}`} selectable>
                 {full}
               </Text>
             </View>

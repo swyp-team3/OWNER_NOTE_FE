@@ -46,7 +46,7 @@ export function Sheet({ open, onClose, title, text, gray = false, smallTitle = f
           <Animated.View style={{ width: "100%", maxWidth: 768, alignSelf: "center", transform: [{ translateY: y }], flexShrink: 1, marginTop: Math.max(insets.top, 24) }}>
             <ToastHost inSheet />
             <ScrollView
-              className={`rounded-t-3xl ${gray ? "bg-neutral-100" : "bg-white"}`}
+              className={`rounded-t-3xl ${gray ? "bg-[#f6f6f6]" : "bg-white"}`}
               style={gray || bare === "finish" ? SHADOW.sheet : undefined}
               accessibilityLabel={bare === "date" ? title : undefined}
               onAccessibilityEscape={onClose}

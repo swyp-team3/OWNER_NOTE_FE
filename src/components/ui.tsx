@@ -81,7 +81,7 @@ function TabBar({ active, fab }: { active: Tab; fab: boolean }) {
 }
 
 /** 피그마 화면 바탕: 흰색, 견적서 쓰기, 진행 현황, 거래 상세, 청구서와 안내 */
-const PAGE = { white: "#ffffff", make: "#f3f3f3", list: "#f6f6f6", deal: "#f4f6f8", bill: "#f3f4f6" };
+const PAGE = { white: "#ffffff", make: "#f3f3f3", list: "#f6f6f6", deal: "#f6f6f6", bill: "#f6f6f6" };
 
 /** 피그마 묶음마다 머리글, 입력 칸, 버튼 값이 다르다. new는 2-b~2-d, check는 4, make는 5~8번 */
 export type Look = "base" | "new" | "check" | "make";
