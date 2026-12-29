@@ -76,14 +76,14 @@ export default function Settle() {
                   </View>
                   <DealHead deal={deal} amount={remaining(deal)} note={payNote(deal)} />
                 </Pressable>
-                <Pair>
-                  {deal.dueDate ? (
+                {deal.dueDate ? (
+                  <Pair>
                     <Tile label="입금 안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />
-                  ) : (
-                    <Tile label="입금일 기록" accessibilityLabel="입금 예정일 입력" onPress={() => setDating(deal)} />
-                  )}
-                  <Tile tone="tint" label="입금 기록" onPress={() => setPaying(deal)} />
-                </Pair>
+                    <Tile tone="tint" label="입금 기록" onPress={() => setPaying(deal)} />
+                  </Pair>
+                ) : (
+                  <Tile tone="tint" label="입금 예정일 입력" onPress={() => setDating(deal)} />
+                )}
               </View>
             ))}
           </View>

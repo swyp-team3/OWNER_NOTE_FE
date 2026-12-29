@@ -122,12 +122,10 @@ export const Won = ({ amount, size = "xl" }: { amount: number; size?: keyof type
   </Text>
 );
 
-/** 금액 아래 작은 글. 받은 돈이 있으면 얼마를 받았는지, 없으면 어떻게 받기로 했는지 */
-export function payNote(deal: Deal): string {
+/** 금액 아래 작은 글. 받은 돈이 있을 때만 얼마를 받았는지 보인다 */
+export function payNote(deal: Deal): string | undefined {
   const paid = paidTotal(deal);
-  if (paid) return `${depositTotal(deal) === paid ? "계약금" : "일부"} ${formatWon(paid)} 받음`;
-  const split = depositSplit(deal.deposit, quoteTotal(deal));
-  return !split ? "즉시결제" : split.after ? "계약금/잔금" : "전액 선불";
+  return paid ? `${depositTotal(deal) === paid ? "계약금" : "일부"} ${formatWon(paid)} 받음` : undefined;
 }
 
 /** 거래 카드의 머리: 왼쪽에 이름과 작업, 오른쪽에 금액 */
