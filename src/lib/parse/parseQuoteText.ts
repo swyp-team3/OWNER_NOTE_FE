@@ -110,7 +110,7 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
   };
 
   const vatMode =
-    take<VatMode>(/(?:부가세|부가가치세|vat)\s*(?:는|은|를|까지)?\s*(별도|포함|미포함|제외)(?:해서|하고|으로|이고|이에요|예요|이며|입니다|이요|요)?(?![가-힣])(?!\s*\.?\s*(?:인가|맞))/i, (m) =>
+    take<VatMode>(/(?:부가세|부가가치세|vat)\s*(?:는|은|를|까지)?\s*(별도|포함|미포함|제외)(?:해서|하고|으로|로요|로|이고|이에요|예요|이며|입니다|이요|요)?(?![가-힣])(?!\s*\.?\s*(?:인가|맞))/i, (m) =>
       m[1] === '포함' ? 'included' : 'separate',
     );
 

@@ -191,6 +191,7 @@ test('하나로 정할 수 없는 날과 주소가 아닌 숫자는 읽지 않�
   assert.equal(parse('내일모레 청소').workDate, '2026-12-23');
   assert.equal(parse('다다음주 화요일 청소').workDate, '2027-01-05');
   assert.equal(parse('도배 50만원 추가로 3만원').address, '');
+  assert.equal(parse('거실 도배 60만원 부가세 별도로 부탁드려요').vatMode, 'separate');
   assert.equal(parse('도배 100만원 부가세 별도인가요?').vatMode, null);
 });
 
