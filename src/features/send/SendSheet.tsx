@@ -23,21 +23,15 @@ type Props = {
 const COPY: Record<SendKind, { title: (who: string) => string; text?: string; verb: string; link: string }> = {
   quote: { title: (who) => `${who}에게 견적서 보내기`, verb: "보내기", link: "견적서" },
   revised: { title: () => "수정한 견적서를 알려 주세요", text: "같은 링크에서 바뀐 내용을 확인할 수 있어요.", verb: "알리기", link: "견적서" },
-  bill: {
-    title: (who) => `${who}에게 청구서 보내기`,
-    text: "처음 보낸 견적서 링크로 보내져요. 고객은 같은 링크에서 청구서를 볼 수 있어요.",
-    verb: "보내기",
-    link: "처음 보낸 견적서",
-  },
 };
 
-/** 8 견적서 보내기, 8-c 다시 보내기, 9-f 수정한 견적서 알리기, 16-d 청구서 보내기. 메시지 고치기는 같은 창에서 바뀐다. */
+/** 8 견적서 보내기, 8-c 다시 보내기, 9-f 수정한 견적서 알리기. 메시지 고치기는 같은 창에서 바뀐다. */
 export function SendSheet(props: Props) {
   // 고친 메시지는 이번에만 쓴다. 창을 닫으면 기본 메시지로 돌아간다.
   const [message, setMessage] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const copy = COPY[props.kind];
-  const text = message ?? sendMessage(props.kind, props.deal);
+  const text = message ?? sendMessage(props.kind);
   const close = () => {
     setMessage(null);
     setEditing(false);
@@ -88,7 +82,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onPdfOnly }: Props
   const savePdf = async () => {
     if (saving) return;
     setSaving(true);
-    const saved = await savePaper(deal, business, kind === "bill" ? "bill" : "quote");
+    const saved = await savePaper(deal, business, "quote");
     setSaving(false);
     if (!saved) return say("PDF를 만들지 못했어요", () => void savePdf(), "다시 시도");
     if (pdfOnly) {
@@ -96,7 +90,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onPdfOnly }: Props
       return say("PDF 파일만 저장돼요\n이 견적서는 앱의 거래 목록에 남지 않아요");
     }
     onClose();
-    say(`${kind === "bill" ? "청구서를" : "견적서를"} PDF로 저장했어요`);
+    say("견적서를 PDF로 저장했어요");
   };
 
   return (
@@ -120,7 +114,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onPdfOnly }: Props
       </View>
       {Platform.OS === "web" ? (
         <View nativeID="print-source" style={{ display: "none" }}>
-          <QuotePaper deal={deal} business={business} kind={kind === "bill" ? "bill" : "quote"} />
+          <QuotePaper deal={deal} business={business} kind="quote" />
         </View>
       ) : null}
     </LookContext.Provider>

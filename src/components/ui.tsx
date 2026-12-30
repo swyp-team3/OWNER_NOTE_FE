@@ -81,7 +81,10 @@ function TabBar({ active, fab }: { active: Tab; fab: boolean }) {
 }
 
 /** 피그마 화면 바탕: 흰색, 견적서 쓰기, 진행 현황, 거래 상세, 청구서와 안내 */
-const PAGE = { white: "#ffffff", make: "#f3f3f3", list: "#f6f6f6", deal: "#f6f6f6", bill: "#f6f6f6" };
+const PAGE = { white: "#ffffff", make: "#f3f3f3", list: "#f6f6f6", deal: "#f6f6f6", bill: "#f6f6f6", sent: "#f2f5ff" };
+/** 거래 상세, 청구서, 정산의 바탕은 위가 희고 아래로 옅은 회색이 된다. 웹과 폰의 속성 이름이 다르다. */
+const FADE = "linear-gradient(180deg, #ffffff 0%, #f7f8f9 10%, #f3f4f6 100%)";
+const fade = { backgroundImage: FADE, experimental_backgroundImage: FADE } as object;
 
 /** 피그마 묶음마다 머리글, 입력 칸, 버튼 값이 다르다. new는 2-b~2-d, check는 4, make는 5~8번 */
 export type Look = "base" | "new" | "check" | "make";
@@ -120,17 +123,18 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, page = "b
   const started = useApp((s) => s.started);
   if (!open && !signedIn) return <Redirect href={started ? "/login" : "/start"} />;
   const back = PAGE[page];
+  const faded = !smallTitle && !top && (page === "deal" || page === "bill");
   const make = look === "check" || look === "make";
   const ink = !make ? (smallTitle ? COLOR.dark : "#171c29") : COLOR.ink;
   return (
     <LookContext.Provider value={look}>
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: back }}
+      style={[{ flex: 1, backgroundColor: back }, faded && fade]}
       behavior="padding"
       enabled={Platform.OS !== "web"}
     >
       {backdrop}
-      <View style={{ paddingTop: insets.top, backgroundColor: backdrop ? undefined : top ? PAGE.white : back }}>
+      <View style={{ paddingTop: insets.top, backgroundColor: backdrop || faded ? undefined : top ? PAGE.white : back }}>
         {title !== undefined ? (
           <View className={`flex-row items-center justify-center px-16 ${smallTitle ? "h-14" : "h-[30px]"}`}>
             <Text className={smallTitle ? `text-base font-semibold ${make ? "text-neutral-950" : "text-neutral-900"}` : "text-xl font-medium text-neutral-900"} numberOfLines={1} accessibilityRole="header">
@@ -183,8 +187,8 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, page = "b
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  /** 보라, 검정, 회색, 옅은 보라, 흰색(회색 바탕 위) */
-  kind?: "primary" | "dark" | "plain" | "soft" | "white";
+  /** 보라, 검정, 회색, 옅은 보라, 흰색(회색 바탕 위), 거래 상세의 지금 단계 */
+  kind?: "primary" | "dark" | "plain" | "soft" | "white" | "step";
   icon?: IconName;
   /** 높이 36 */
   small?: boolean;
@@ -200,6 +204,7 @@ const BUTTON = {
   plain: ["bg-neutral-100 active:bg-neutral-200", "text-neutral-950", COLOR.ink],
   soft: ["bg-main-soft active:bg-main-tint", "text-main", COLOR.main],
   white: ["bg-white active:bg-neutral-100", "text-main", COLOR.main],
+  step: ["bg-main-line active:bg-main-halo", "text-main-strong", "#3527b7"],
 } as const;
 
 export function Button({ label, onPress, kind = "primary", icon, small = false, mid = false, disabled = false, accessibilityLabel }: ButtonProps) {

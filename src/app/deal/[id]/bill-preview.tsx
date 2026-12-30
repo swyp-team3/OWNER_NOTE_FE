@@ -5,7 +5,7 @@ import { BusinessAsk } from "../../../features/deal/BusinessForm";
 import { Twin } from "../../../features/deal/parts";
 import { QuotePaper } from "../../../features/deal/QuotePaper";
 import { missingBusiness } from "../../../features/estimate/form";
-import { BillSender, useBillNo } from "../../../features/send/BillSender";
+import { useBillNo } from "../../../features/send/useBillNo";
 import { remaining, type Deal } from "../../../lib/deal/deal";
 import { useBusinessOf, useDeal } from "../../../store/useApp";
 
@@ -15,7 +15,6 @@ export default function BillPreview() {
   const deal = useDeal(id);
   const business = useBusinessOf(deal);
   const ask = useOpen();
-  const send = useOpen();
   if (!deal) return <NotFound />;
   return (
     <Screen
@@ -24,13 +23,12 @@ export default function BillPreview() {
       footer={
         <Twin>
           <Button label="수정하기" kind="white" onPress={() => goBack()} />
-          <Button label="고객에게 보내기" disabled={remaining(deal) <= 0} onPress={missingBusiness(business).length ? ask.show : send.show} />
+          <Button label="청구서 보내기" disabled={remaining(deal) <= 0} onPress={missingBusiness(business).length ? ask.show : () => router.push(`/deal/${deal.id}/bill-send`)} />
         </Twin>
       }
     >
       <BillPaper deal={deal} business={business} />
       <BusinessAsk open={ask.open} onClose={ask.hide} business={business} />
-      <BillSender deal={deal} open={send.open} onClose={send.hide} />
     </Screen>
   );
 }

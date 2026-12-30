@@ -62,15 +62,15 @@ export function paperHtml(deal: Deal, business: BusinessInfo | null, kind: 'quot
   const wide = (label: string, value: string) => `<tr><th class="l">${label}</th><td colspan="3">${esc(value || '미입력')}</td></tr>`;
   const twin = (a: string, x: string, b: string, y: string) => `<tr><th class="l">${a}</th><td>${esc(x || '미입력')}</td><th class="l s">${b}</th><td>${esc(y || '미입력')}</td></tr>`;
   const span = bill ? 4 : 5;
-  const total = (label: string, value: string, strong = '') => `<tr class="${strong}"><th colspan="${span}">${esc(label)}</th><td class="r" colspan="2">${esc(value)}</td></tr>`;
+  const total = (label: string, value: string, strong = '') => `<tr class="${strong || 't'}"><th colspan="${span}">${esc(label)}</th><td class="r" colspan="2">${esc(value)}</td></tr>`;
   const dates = bill
     ? [`청구번호 ${paperNo(deal, bill)}`, `청구일자 ${dots(issued)}`, deal.dueDate ? `입금 예정일 ${dots(deal.dueDate)}` : '']
     : [deal.sentAt ? `견적번호 ${paperNo(deal, bill)}` : '', `견적일자 ${dots(issued)}`, '유효기간 견적일로부터 14일'];
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
 @page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font:12px/1.5 "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif;color:#171717;word-break:keep-all;overflow-wrap:anywhere;-webkit-print-color-adjust:exact}
 h1{margin:0 0 16px;text-align:center;font-size:28px;letter-spacing:12px;text-indent:12px}.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}.top b{font-size:17px}.top div:last-child{text-align:right}
-table{width:100%;border-collapse:collapse;border:1px solid #262626;margin-bottom:12px}th,td{border:1px solid #d4d4d4;padding:7px 8px;text-align:left;vertical-align:middle}th{background:#e5e5e5;text-align:center;font-weight:700}th.l{background:#f5f5f5;font-weight:400;text-align:left;width:92px}th.s{width:56px}tr{break-inside:avoid}
-.r{text-align:right;white-space:nowrap}.c{text-align:center;white-space:nowrap}.big td,.sum td{font-size:15px;font-weight:700;text-align:right}.sum th{width:150px}p{text-align:center;color:#525252;margin:0}</style></head><body>
+table{width:100%;border-collapse:collapse;border:1.5px solid #222832;margin-bottom:12px}th,td{border:1px solid #d1d5db;padding:7px 8px;text-align:left;vertical-align:middle}th{background:#e5e7eb;text-align:center;font-weight:700}th.l{background:#f3f4f6;font-weight:400;text-align:left;width:92px}th.s{width:56px}tr{break-inside:avoid}
+.r{text-align:right;white-space:nowrap}.c{text-align:center;white-space:nowrap}.big td,.sum td{font-size:15px;font-weight:700;text-align:right}.sum th{width:150px}.t th{font-weight:400}p{text-align:center;color:#525252;margin:0}</style></head><body>
 <h1>${bill ? '청구서' : '견적서'}</h1>
 <div class="top"><div><b>${esc(fullName(deal) || '고객')} 귀하</b><br>${customerNo(deal) ? `${esc(customerNo(deal))}<br>` : ''}아래와 같이 ${bill ? '청구' : '견적'}합니다.</div><div>${dates.filter(Boolean).map(esc).join('<br>')}</div></div>
 <table><tr><th colspan="4">공급자</th></tr>${from.number ? wide('등록번호', from.number) : ''}${twin('상호', from.name, '성명', from.ceo)}${wide('사업장 주소', from.address)}${twin('업태', from.bizType, '종목', from.bizItem)}${wide('전화', from.phone)}</table>

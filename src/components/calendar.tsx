@@ -88,8 +88,8 @@ export function Calendar({ value, onChange, sheet = false, min = "", max = "9999
     );
   return (
     <View>
-      <View className="h-10 flex-row items-end justify-between pb-[3px] pl-2 pr-1.5">
-        <Text className="text-base font-semibold text-black">
+      <View className="h-10 flex-row items-end justify-between pb-[3px]">
+        <Text className="text-base font-semibold text-neutral-700">
           {year}년 {month}월
         </Text>
         <View className="flex-row gap-4">
@@ -112,7 +112,7 @@ export function Calendar({ value, onChange, sheet = false, min = "", max = "9999
                 date ? (
                   <Pressable
                     key={date}
-                    className={`h-[38px] w-[38px] shrink items-center justify-center rounded-full active:opacity-50 ${date === value ? "bg-main" : date === today ? "bg-main-tint" : ""} ${blocked(date) ? "opacity-30" : ""}`}
+                    className={`h-[38px] w-[38px] shrink items-center justify-center rounded-full active:opacity-50 ${date === value ? "bg-main-line" : ""} ${blocked(date) ? "opacity-30" : ""}`}
                     hitSlop={3}
                     disabled={blocked(date)}
                     accessibilityRole="button"
@@ -120,7 +120,7 @@ export function Calendar({ value, onChange, sheet = false, min = "", max = "9999
                     accessibilityState={{ selected: date === value, disabled: blocked(date) }}
                     onPress={() => onChange(date)}
                   >
-                    <Text className={`text-xl ${date === value ? "text-white" : date === today ? "text-main" : "text-black"}`}>{Number(date.slice(8))}</Text>
+                    <Text className={`text-xl ${date === today ? "font-semibold text-main" : "text-neutral-700"}`}>{Number(date.slice(8))}</Text>
                   </Pressable>
                 ) : (
                   <View key={i} className="h-[38px] w-[38px] shrink" />

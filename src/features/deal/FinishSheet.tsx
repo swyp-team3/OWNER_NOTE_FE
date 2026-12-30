@@ -95,7 +95,7 @@ function Sum({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Choice({ art, title, text, onPress }: { art: ArtName; title: string; text: string; onPress: () => void }) {
+export function Choice({ art, title, text, onPress }: { art: ArtName; title: string; text?: string; onPress: () => void }) {
   return (
     <Pressable
       className="flex-row items-center gap-3 rounded-lg bg-white p-3 active:scale-[0.98] active:bg-main-soft"
@@ -106,7 +106,7 @@ function Choice({ art, title, text, onPress }: { art: ArtName; title: string; te
       <Art name={art} size={48} />
       <View className="flex-1 gap-0.5">
         <Text className="text-sm font-semibold text-neutral-900">{title}</Text>
-        <Text className="text-xs text-neutral-600">{text}</Text>
+        {text ? <Text className="text-xs text-neutral-600">{text}</Text> : null}
       </View>
     </Pressable>
   );

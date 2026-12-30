@@ -9,10 +9,8 @@ import { Button } from "./ui";
 
 type OverlayProps = { open: boolean; onClose: () => void; title: string; text?: string; children?: ReactNode };
 type SheetProps = OverlayProps & {
-  /** 흰 카드를 담는 회색 창 */
-  gray?: boolean;
-  /** 제목이 18인 회색 창(18 입금 안내 발송 방법) */
-  smallTitle?: boolean;
+  /** 닫기 버튼이 없고 회색 칸을 담는 창(입금 기록, 금액 추가, 작업 완료) */
+  form?: boolean;
   /** 닫기 버튼이 없는 흰 창(2-e 마이크 권한, 14-a 작업 완료, 제목도 없는 날짜 창) */
   bare?: "mic" | "finish" | "date";
 };
@@ -21,7 +19,7 @@ type SheetProps = OverlayProps & {
 const backOut = (close: () => void) => (Keyboard.isVisible() ? Keyboard.dismiss() : close());
 
 /** 아래에서 올라오는 창. 동작 줄이기를 켠 폰에서는 움직이지 않고 나타난다. */
-export function Sheet({ open, onClose, title, text, gray = false, smallTitle = false, bare, children }: SheetProps) {
+export function Sheet({ open, onClose, title, text, form = false, bare, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -46,24 +44,24 @@ export function Sheet({ open, onClose, title, text, gray = false, smallTitle = f
           <Animated.View style={{ width: "100%", maxWidth: 768, alignSelf: "center", transform: [{ translateY: y }], flexShrink: 1, marginTop: Math.max(insets.top, 24) }}>
             <ToastHost inSheet />
             <ScrollView
-              className={`rounded-t-3xl ${gray ? "bg-[#f6f6f6]" : "bg-white"}`}
-              style={gray || bare === "finish" ? SHADOW.sheet : undefined}
+              className="rounded-t-3xl bg-white"
+              style={form || bare === "finish" ? SHADOW.sheet : undefined}
               accessibilityLabel={bare === "date" ? title : undefined}
               onAccessibilityEscape={onClose}
-              contentContainerClassName={`px-4 ${gray ? "gap-5 pt-4" : bare === "finish" ? "gap-0.5 pt-4" : bare === "date" ? "gap-3 pt-3" : bare ? "gap-4 pt-3" : "gap-4 pt-2"}`}
-              contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, bare === "date" ? 52 : gray || bare === "finish" ? 34 : 16) }}
+              contentContainerClassName={`px-4 ${form ? "gap-5 pt-4" : bare === "finish" ? "gap-0.5 pt-4" : bare === "date" ? "gap-3 pt-3" : bare ? "gap-4 pt-3" : "gap-4 pt-2"}`}
+              contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, bare === "date" ? 52 : form || bare === "finish" ? 34 : 16) }}
               keyboardShouldPersistTaps="handled"
               accessibilityViewIsModal
             >
-              <View className={`h-1 w-10 self-center rounded-sm ${bare === "finish" ? "mb-[22px] bg-[#d0d0d0]" : gray ? "mb-5 bg-[#d0d0d0]" : "bg-neutral-300"}`} />
+              <View className={`h-1 w-10 self-center rounded-sm ${bare === "finish" ? "mb-[22px] bg-[#d0d0d0]" : form ? "mb-5 bg-[#d0d0d0]" : "bg-neutral-300"}`} />
               {bare === "date" ? null : <View className="flex-row items-start gap-2">
                 <View className={`flex-1 ${bare ? "gap-1" : "gap-0.5"}`}>
-                  <Text className={bare ? "text-lg font-semibold text-neutral-900" : `${smallTitle ? "text-lg" : "text-xl"} font-semibold ${gray ? "text-neutral-600" : "text-neutral-950"}`} accessibilityRole="header">
+                  <Text className={bare ? "text-lg font-semibold text-neutral-900" : `text-xl font-semibold ${form ? "text-neutral-700" : "text-neutral-950"}`} accessibilityRole="header">
                     {title}
                   </Text>
                   {text ? <Text className="text-sm text-neutral-600">{text}</Text> : null}
                 </View>
-                {bare || gray ? null : <Pressable className="-mr-2.5 -mt-[7px] h-11 w-11 items-center justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose}>
+                {bare || form ? null : <Pressable className="-mr-2.5 -mt-[7px] h-11 w-11 items-center justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose}>
                   <Icon name="x" size={24} color="#3e444e" />
                 </Pressable>}
               </View>}
