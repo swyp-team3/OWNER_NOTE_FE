@@ -11,6 +11,8 @@ type OverlayProps = { open: boolean; onClose: () => void; title: string; text?: 
 type SheetProps = OverlayProps & {
   /** 닫기 버튼이 없고 회색 칸을 담는 창(입금 기록, 금액 추가, 작업 완료) */
   form?: boolean;
+  /** 내용이 스스로 스크롤하고 버튼은 창 아래에 붙어 있다 */
+  pinned?: boolean;
   /** 닫기 버튼이 없는 흰 창(2-e 마이크 권한, 14-a 작업 완료, 제목도 없는 날짜 창) */
   bare?: "mic" | "finish" | "date";
 };
@@ -19,7 +21,7 @@ type SheetProps = OverlayProps & {
 const backOut = (close: () => void) => (Keyboard.isVisible() ? Keyboard.dismiss() : close());
 
 /** 아래에서 올라오는 창. 동작 줄이기를 켠 폰에서는 움직이지 않고 나타난다. */
-export function Sheet({ open, onClose, title, text, form = false, bare, children }: SheetProps) {
+export function Sheet({ open, onClose, title, text, form = false, pinned = false, bare, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -36,6 +38,24 @@ export function Sheet({ open, onClose, title, text, form = false, bare, children
     };
   }, [open, y]);
 
+  const inside = (
+    <>
+      <View className={`h-1 w-10 self-center rounded-sm ${bare === "finish" ? "mb-[22px] bg-[#d0d0d0]" : form ? "mb-5 bg-[#d0d0d0]" : "bg-neutral-300"}`} />
+      {bare === "date" ? null : <View className="flex-row items-start gap-2">
+        <View className={`flex-1 ${bare ? "gap-1" : "gap-0.5"}`}>
+          <Text className={bare ? "text-lg font-semibold text-neutral-900" : `text-xl font-semibold ${form ? "text-neutral-700" : "text-neutral-950"}`} accessibilityRole="header">
+            {title}
+          </Text>
+          {text ? <Text className="text-sm text-neutral-600">{text}</Text> : null}
+        </View>
+        {bare || form ? null : <Pressable className="-mr-2.5 -mt-[7px] h-11 w-11 items-center justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose}>
+          <Icon name="x" size={24} color="#3e444e" />
+        </Pressable>}
+      </View>}
+      {children}
+    </>
+  );
+
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => backOut(onClose)} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -43,6 +63,11 @@ export function Sheet({ open, onClose, title, text, form = false, bare, children
           <Pressable className="absolute inset-0" accessibilityRole="button" accessibilityLabel="창 닫기" onPress={onClose} />
           <Animated.View style={{ width: "100%", maxWidth: 768, alignSelf: "center", transform: [{ translateY: y }], flexShrink: 1, marginTop: Math.max(insets.top, 24) }}>
             <ToastHost inSheet />
+            {pinned ? (
+              <View className="shrink gap-5 rounded-t-3xl bg-white px-4 pt-4" style={[SHADOW.sheet, { paddingBottom: Math.max(insets.bottom, 34) }]} onAccessibilityEscape={onClose} accessibilityViewIsModal>
+                {inside}
+              </View>
+            ) : (
             <ScrollView
               className="rounded-t-3xl bg-white"
               style={form || bare === "finish" ? SHADOW.sheet : undefined}
@@ -53,20 +78,9 @@ export function Sheet({ open, onClose, title, text, form = false, bare, children
               keyboardShouldPersistTaps="handled"
               accessibilityViewIsModal
             >
-              <View className={`h-1 w-10 self-center rounded-sm ${bare === "finish" ? "mb-[22px] bg-[#d0d0d0]" : form ? "mb-5 bg-[#d0d0d0]" : "bg-neutral-300"}`} />
-              {bare === "date" ? null : <View className="flex-row items-start gap-2">
-                <View className={`flex-1 ${bare ? "gap-1" : "gap-0.5"}`}>
-                  <Text className={bare ? "text-lg font-semibold text-neutral-900" : `text-xl font-semibold ${form ? "text-neutral-700" : "text-neutral-950"}`} accessibilityRole="header">
-                    {title}
-                  </Text>
-                  {text ? <Text className="text-sm text-neutral-600">{text}</Text> : null}
-                </View>
-                {bare || form ? null : <Pressable className="-mr-2.5 -mt-[7px] h-11 w-11 items-center justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose}>
-                  <Icon name="x" size={24} color="#3e444e" />
-                </Pressable>}
-              </View>}
-              {children}
+              {inside}
             </ScrollView>
+            )}
           </Animated.View>
         </View>
       </KeyboardAvoidingView>

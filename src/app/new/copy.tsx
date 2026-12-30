@@ -22,7 +22,7 @@ export default function CopyDeal() {
   return (
     <Screen
       title="지난 거래 복사"
-      page="make"
+      page="white"
       smallTitle
       look="new"
       left="back"
@@ -57,12 +57,12 @@ export default function CopyDeal() {
             return (
               <Pressable
                 key={d.id}
-                className={`min-h-[66px] flex-row items-center gap-3 rounded-xl px-4 py-3 active:opacity-70 ${on ? "border-[0.5px] border-main-mid bg-main-soft" : "bg-white"}`}
+                className={`min-h-[66px] flex-row items-center gap-3 rounded-xl px-4 py-3 active:opacity-70 ${on ? "border border-neutral-300 bg-white" : "border border-neutral-50 bg-neutral-50"}`}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
                 onPress={() => setPicked(d.id)}
               >
-                <View className={`h-5 w-5 items-center justify-center rounded-full ${on ? "bg-main" : "border border-neutral-200 bg-white"}`}>
+                <View className={`h-5 w-5 items-center justify-center rounded-full ${on ? "bg-neutral-800" : "border border-neutral-200 bg-white"}`}>
                   {on ? <View className="h-2 w-2 rounded-full bg-white" /> : null}
                 </View>
                 <View className="flex-1">

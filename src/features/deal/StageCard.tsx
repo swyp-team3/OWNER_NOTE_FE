@@ -7,7 +7,8 @@ import { openDeal } from "./parts";
 
 /** 점으로 잇는 진행 단계(피그마 stepItem, stepConnector). 점선은 4 칠하고 4 비운다. */
 export function ProgressBar({ deal }: { deal: Deal }) {
-  const now = currentStep(deal.stage);
+  // 거래 카드의 지금 단계는 거래 상세와 다르다(피그마 1554:4326, 4696, 4802)
+  const now = deal.stage === "confirmed" ? 1 : deal.stage === "billing" ? 4 : currentStep(deal.stage);
   // 점선이 화면 폭만큼 길어지므로 칸 수를 넉넉히 두고 넘치는 것은 자른다.
   const dashes = Math.ceil((useWindowDimensions().width - 104) / 40);
   return (

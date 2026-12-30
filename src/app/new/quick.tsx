@@ -55,7 +55,7 @@ export default function Quick() {
   return (
     <Screen
       title="직접 입력"
-      page="make"
+      page="white"
       smallTitle
       look="new"
       left="back"

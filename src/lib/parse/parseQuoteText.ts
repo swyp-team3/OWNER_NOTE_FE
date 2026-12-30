@@ -198,7 +198,7 @@ export function parseQuoteText(source: string, today: string): ParsedQuote {
   };
   const address =
     take(/주소(?:는|:)?\s*([^\n|]+?)(?:입니다|이에요|예요|이고|이요)?(?=[.\n|]|\s{2}|\s*$)/, (m) =>
-      JOB.test(m[1]) || new RegExp(`${WON}|(?:${COUNT})\\s*(?:${COUNTABLE})(?![가-힣])`).test(m[1]) ? null : m[1].trim() || null,
+      JOB.test(m[1]) || new RegExp(`${WON}|(?:${COUNT})\\s*(?:${COUNTABLE})(?![가-힣])`).test(m[1]) ? null : m[1].replace(/[\s,]+$/, '') || null,
     ) ??
     // 숫자 뒤에 글자가 붙으면('별도로 5만원', '자동 2대') 번지가 아니다.
     take(

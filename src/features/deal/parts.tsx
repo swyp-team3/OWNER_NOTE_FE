@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { COLOR, Icon, type IconName } from "../../components/icon";
 import { Text } from "../../components/text";
 import { Calendar } from "../../components/calendar";
@@ -185,9 +185,9 @@ type PaymentProps = { onClose: () => void; /** 전부 받아 거래가 끝났을
 
 type EditProps = { /** 고칠 기록의 순서. 없으면 새로 기록한다 */ index?: number; /** 고칠 때 삭제를 누르면 */ onDelete?: () => void };
 
-/** 누르면 바로 아래에 달력이 이어지는 날짜 칸 */
-function DatePick({ label, value, date, onChange, min, max, startOpen = false, close = false }: { label: string; value: string; date: string | null; onChange: (date: string) => void; min?: string; max?: string; startOpen?: boolean; /** 고르면 달력을 접는다 */ close?: boolean }) {
-  const [open, setOpen] = useState(startOpen);
+/** 바로 아래에 달력이 이어지는 날짜 칸. 누르면 접는다 */
+function DatePick({ label, value, date, onChange, min, max }: { label: string; value: string; date: string | null; onChange: (date: string) => void; min?: string; max?: string; }) {
+  const [open, setOpen] = useState(true);
   return (
     <View>
       <PickField label={label} value={value} placeholder="날짜를 선택해주세요" onPress={() => setOpen(!open)} />
@@ -199,10 +199,7 @@ function DatePick({ label, value, date, onChange, min, max, startOpen = false, c
               min={min}
               max={max}
               value={date}
-              onChange={(d) => {
-                onChange(d);
-                if (close) setOpen(false);
-              }}
+              onChange={onChange}
             />
           </View>
         </View>
@@ -214,7 +211,7 @@ function DatePick({ label, value, date, onChange, min, max, startOpen = false, c
 /** 21-a 입금 기록, 15-g 입금 기록 수정. deal이 null이면 닫혀 있다. */
 export function PaymentSheet({ deal, ...props }: PaymentProps & EditProps & { deal: Deal | null }) {
   return (
-    <Sheet form open={deal !== null} onClose={props.onClose} title={props.index === undefined ? "입금 받은 금액을 입력해주세요" : "입금 기록 수정"}>
+    <Sheet form pinned open={deal !== null} onClose={props.onClose} title={props.index === undefined ? "입금 받은 금액을 입력해주세요" : "입금 기록 수정"}>
       {deal ? <PaymentBody deal={deal} {...props} /> : null}
     </Sheet>
   );
@@ -229,14 +226,14 @@ function PaymentBody({ deal, index, onClose, onPaid, onDelete }: PaymentProps & 
   // 계약금을 아직 받지 않았으면 카드와 [전액]은 계약금을 가리킨다.
   const deposit = beforeWork && !old && !paidTotal(deal) ? depositSplit(deal.deposit, quoteTotal(deal))?.before : undefined;
   const target = Math.max(Math.min(deposit ?? left, left), 0);
-  const [amount, setAmount] = useState(old ? formatNumber(old.amount) : beforeWork ? "" : formatNumber(Math.max(left, 0)));
+  const [amount, setAmount] = useState(old ? formatNumber(old.amount) : beforeWork && deposit === undefined ? "" : formatNumber(target));
   const [over, setOver] = useState(false);
   const [date, setDate] = useState(old?.date ?? today);
   const [method, setMethod] = useState<PayMethod>(old?.method ?? "계좌이체");
 
   const save = () => {
     const value = readWon(amount) ?? 0;
-    const record = { amount: value, date, method, deposit: old ? old.deposit : beforeWork && deal.deposit.kind !== "none" && value < left && !deal.payments.some((p) => p.deposit) };
+    const record = { amount: value, date, method, deposit: old ? old.deposit : beforeWork && deal.deposit.kind !== "none" && (value < left || value === deposit) && !deal.payments.some((p) => p.deposit) };
     if (deal.stage === "done" && value === left) {
       // 작업 뒤에 다 받았으니 청구를 건너뛴 거래다. 이 표시가 없는 '입금 완료'는 전액 선불로 읽힌다.
       updateWithUndo(
@@ -252,6 +249,7 @@ function PaymentBody({ deal, index, onClose, onPaid, onDelete }: PaymentProps & 
 
   return (
     <>
+      <ScrollView className="shrink" contentContainerClassName="gap-5" keyboardShouldPersistTaps="handled">
       <Card soft>
         <DealHead deal={deal} amount={target} label={old ? "받을 금액" : deposit === undefined ? "남은 금액" : "계약금"} />
       </Card>
@@ -291,8 +289,9 @@ function PaymentBody({ deal, index, onClose, onPaid, onDelete }: PaymentProps & 
         <Label text="입금 방법" />
         <Tags items={METHODS} value={method} onChange={setMethod} />
       </View>
-      <DatePick close label="입금일" value={`${longDate(date)}${date === today ? " · 오늘" : ""}`} max={today} date={date} onChange={setDate} />
-      <View className="pt-4">
+      <DatePick label="입금일" value={`${longDate(date)}${date === today ? " · 오늘" : ""}`} max={today} date={date} onChange={setDate} />
+      </ScrollView>
+      <View>
         {old ? (
           <Twin>
             <Button label="삭제" kind="plain" onPress={() => onDelete?.()} />
@@ -329,7 +328,7 @@ function DueBody({ deal, onClose, onSaved }: { deal: Deal } & DueProps) {
   };
   return (
     <>
-      <DatePick startOpen label="입금 예정일" value={date ? longDate(date) : ""} min={today} date={date} onChange={setDate} />
+      <DatePick label="입금 예정일" value={date ? longDate(date) : ""} min={today} date={date} onChange={setDate} />
       <View className="gap-2.5 pt-4">
         <Button label="완료" disabled={!date} onPress={() => save(date)} />
         {deal.dueDate ? <Button label="예정일 지우기" kind="plain" onPress={() => save(null)} /> : null}

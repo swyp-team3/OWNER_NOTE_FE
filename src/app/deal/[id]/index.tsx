@@ -28,7 +28,7 @@ export default function DealDetail() {
   const { id, tell, paid } = useLocalSearchParams<{ id: string; tell?: string; paid?: string }>();
   const deal = useDeal(id);
   const business = useBusinessOf(deal);
-  const { update, updateWithUndo, say, patch, markSent, addPayment, removePayment } = useApp.getState();
+  const { update, updateWithUndo, say, patch, markSent, removePayment } = useApp.getState();
   const work = useFinishWork(true);
   const due = useDue();
   const menu = useOpen();
@@ -128,8 +128,7 @@ export default function DealDetail() {
       page="deal"
       left="back"
       right={canEdit || deal.phone ? { label: "•••", onPress: menu.show, accessibilityLabel: "거래 메뉴" } : undefined}
-      tab={paid && stage === "paid" ? undefined : "home"}
-      footer={paid && stage === "paid" ? <Button label="확인" onPress={() => router.dismissTo("/settle")} /> : undefined}
+      tab="home"
     >
       <View className="gap-3">
         <View className="gap-4 rounded-xl bg-white p-4">
@@ -161,7 +160,7 @@ export default function DealDetail() {
         {askDeposit ? (
           <View className="gap-3 rounded-xl bg-main-tint p-4">
             <View>
-              <Text className="text-base font-semibold text-neutral-700">계약금 {formatWon(deposit.before)}을 받으셨나요?</Text>
+              <Text className="text-base font-semibold text-neutral-700">계약금을 받으셨나요?</Text>
               <Text className="text-xs text-neutral-600">견적서상의 계약금과 달라도 입력할 수 있어요</Text>
             </View>
             <View className="flex-row gap-[8.5px]">
@@ -170,16 +169,13 @@ export default function DealDetail() {
                   low
                   tone="primary"
                   label="받았어요"
-                  accessibilityLabel={`계약금 ${formatWon(deposit.before)} 받았어요`}
-                  onPress={() => addPayment(deal.id, { amount: deposit.before, date: todayInSeoul(), method: "계좌이체", deposit: true })}
+                  accessibilityLabel="계약금 받았어요"
+                  onPress={() => setPaying(deal)}
                 />
               </View>
               <View className="flex-1">
                 <Tile low tone="soft" label="아직이에요" onPress={() => setNotYet(true)} />
               </View>
-            </View>
-            <View className="-my-3">
-              <TextLink center label="금액이 달라요" onPress={() => setPaying(deal)} />
             </View>
           </View>
         ) : null}
