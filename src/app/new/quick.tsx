@@ -7,7 +7,7 @@ import { DateSheet } from "../../components/calendar";
 import { useOpen } from "../../components/overlay";
 import { Button, Field, PickField, Screen } from "../../components/ui";
 import { useCustomers } from "../../features/deal/useCustomers";
-import { followDue, readWon } from "../../features/estimate/form";
+import { followDue, MAX_LENGTH, readWon } from "../../features/estimate/form";
 import { nextToWrite } from "../../features/estimate/organize";
 import { shortDate, workLabel } from "../../lib/deal/date";
 import { formatNumber } from "../../lib/deal/deal";
@@ -78,6 +78,7 @@ export default function Quick() {
             label="고객 이름"
             need="필수"
             placeholder="예) 김민수"
+            maxLength={MAX_LENGTH.name}
             value={name}
             error={tried && !name.trim() ? "고객 이름을 입력해 주세요" : undefined}
             onChangeText={(value) => {
@@ -108,7 +109,7 @@ export default function Quick() {
             </View>
           ) : null}
         </View>
-        <Field label="작업 내용 (선택)" placeholder="예) 에어컨 청소 2대" value={title} onChangeText={setTitle} />
+        <Field label="작업 내용 (선택)" placeholder="예) 에어컨 청소 2대" maxLength={MAX_LENGTH.title} value={title} onChangeText={setTitle} />
         <PickField label="작업 날짜 (선택)" value={workLabel(date, time, true)} placeholder="날짜 선택" onPress={calendar.show} />
         <Field
           label="금액"

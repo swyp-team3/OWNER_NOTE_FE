@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
 import { Button, Empty, Field, Pair, Screen } from "../../components/ui";
-import { readWon } from "../../features/estimate/form";
+import { MAX_LENGTH, readWon } from "../../features/estimate/form";
 import { shortDate } from "../../lib/deal/date";
 import { formatNumber, formatWon } from "../../lib/deal/deal";
 import { useApp, type Price } from "../../store/useApp";
@@ -59,7 +59,7 @@ function Body({ old, onClose }: { old: Price | null; onClose: () => void }) {
   };
   return (
     <>
-      <Field label="품목명" need="필수" placeholder="예) 에어컨 청소 (벽걸이)" value={name} error={tried && !name.trim() ? "품목명을 입력해 주세요" : undefined} onChangeText={setName} />
+      <Field label="품목명" need="필수" maxLength={MAX_LENGTH.item} placeholder="예) 에어컨 청소 (벽걸이)" value={name} error={tried && !name.trim() ? "품목명을 입력해 주세요" : undefined} onChangeText={setName} />
       <Field
         label="단가"
         need="필수"

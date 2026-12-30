@@ -7,7 +7,7 @@ import { Button, ErrorText, Field, Label, selectAll } from "../../components/ui"
 import { formatNumber, formatWon } from "../../lib/deal/deal";
 import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
-import { readWon, retitle } from "./form";
+import { MAX_LENGTH, readWon, retitle } from "./form";
 import { Duo } from "./parts";
 
 /** index가 null이면 새 품목. check면 빈칸을 처음부터 빨갛게 보인다 */
@@ -52,6 +52,7 @@ function Body({ index, check = false, onClose }: { index: number | null; check?:
         label="품목명"
         need="필수"
         placeholder="예) 에어컨 청소 (벽걸이)"
+        maxLength={MAX_LENGTH.item}
         value={name}
         error={tried && !name.trim() ? "품목명을 입력해 주세요" : undefined}
         onChangeText={setName}

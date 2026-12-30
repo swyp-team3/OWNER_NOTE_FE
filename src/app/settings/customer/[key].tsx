@@ -6,7 +6,7 @@ import { Sheet, useOpen } from "../../../components/overlay";
 import { Button, Empty, Field, Line, Row, Screen, Segment } from "../../../components/ui";
 import { ContactButtons, openDeal } from "../../../features/deal/parts";
 import { useCustomers, type Customer } from "../../../features/deal/useCustomers";
-import { formatPhone } from "../../../features/estimate/form";
+import { formatPhone, MAX_LENGTH } from "../../../features/estimate/form";
 import { stamp } from "../../../lib/deal/date";
 import { formatWon, isReceivable, chargedTotal, remaining, statusLabel } from "../../../lib/deal/deal";
 import { useApp } from "../../../store/useApp";
@@ -96,8 +96,8 @@ function Body({ customer, onClose }: { customer: Customer; onClose: () => void }
   };
   return (
     <>
-      <Field label="고객 이름" need="필수" value={name} error={name.trim() ? undefined : "고객 이름을 입력해 주세요"} onChangeText={setName} />
-      <Field label="연락처" need="선택" keyboardType="phone-pad" value={phone} onChangeText={(v) => setPhone(formatPhone(v))} />
+      <Field label="고객 이름" need="필수" maxLength={MAX_LENGTH.name} value={name} error={name.trim() ? undefined : "고객 이름을 입력해 주세요"} onChangeText={setName} />
+      <Field label="연락처" need="선택" maxLength={MAX_LENGTH.phone} keyboardType="phone-pad" value={phone} onChangeText={(v) => setPhone(formatPhone(v))} />
       <Segment
         items={[
           { key: "person", label: "개인" },
@@ -106,7 +106,7 @@ function Body({ customer, onClose }: { customer: Customer; onClose: () => void }
         value={customerType}
         onChange={setType}
       />
-      <Field label="주소" need="선택" value={address} onChangeText={setAddress} />
+      <Field label="주소" need="선택" maxLength={MAX_LENGTH.address} value={address} onChangeText={setAddress} />
       <Button label="저장" onPress={save} />
     </>
   );

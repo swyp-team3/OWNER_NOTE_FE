@@ -4,7 +4,7 @@ import { TextInput, View } from "react-native";
 import { Text } from "../../components/text";
 import { Dialog, Sheet, useOpen } from "../../components/overlay";
 import { Button, Chips, Field, Line, Pair, PickField } from "../../components/ui";
-import { businessErrors, EMPTY_BUSINESS, formatBizNumber, formatPhone, missingBusiness, type BusinessErrors, type BusinessInfo } from "../estimate/form";
+import { businessErrors, EMPTY_BUSINESS, formatBizNumber, formatPhone, MAX_LENGTH, missingBusiness, type BusinessErrors, type BusinessInfo } from "../estimate/form";
 import { Duo, Panel } from "../estimate/parts";
 
 const BANKS = ["국민", "신한", "우리", "하나", "농협", "기업", "카카오뱅크", "토스뱅크", "케이뱅크", "새마을금고", "우체국", "SC제일", "수협", "신협", "부산", "대구(iM)", "광주", "전북", "경남", "제주"].map(
@@ -60,23 +60,23 @@ export function BusinessFields({ form }: { form: ReturnType<typeof useBusinessFo
     <>
       <Panel className="gap-4 p-4">
         <PanelTitle text="가게 정보" />
-        <Field label="상호명" need="필수" placeholder="예) 김사장 에어컨" {...field("name")} />
-        <Field label="대표자" need="필수" placeholder="예) 김사장" {...field("ceo")} />
-        <Field label="연락처" need="필수" placeholder="010-0000-0000" keyboardType="phone-pad" {...field("phone")} onChangeText={(v) => set("phone")(formatPhone(v))} />
-        <Field label="사업자등록번호" need="선택" placeholder="000-00-00000" keyboardType="numbers-and-punctuation" {...field("number")} />
-        <Field label="사업장 주소" need="필수" placeholder="주소를 입력해 주세요" {...field("address")} />
+        <Field label="상호명" need="필수" placeholder="예) 김사장 에어컨" maxLength={MAX_LENGTH.name} {...field("name")} />
+        <Field label="대표자" need="필수" placeholder="예) 김사장" maxLength={MAX_LENGTH.name} {...field("ceo")} />
+        <Field label="연락처" need="필수" placeholder="010-0000-0000" keyboardType="phone-pad" maxLength={MAX_LENGTH.phone} {...field("phone")} onChangeText={(v) => set("phone")(formatPhone(v))} />
+        <Field label="사업자등록번호" need="선택" placeholder="000-00-00000" keyboardType="numbers-and-punctuation" maxLength={MAX_LENGTH.bizNumber} {...field("number")} />
+        <Field label="사업장 주소" need="필수" placeholder="주소를 입력해 주세요" maxLength={MAX_LENGTH.address} {...field("address")} />
         <Line />
         <Pair>
-          <Field label="업태" need="필수" placeholder="예) 서비스" {...field("bizType")} />
-          <Field label="종목" need="필수" placeholder="예) 에어컨 청소" {...field("bizItem")} />
+          <Field label="업태" need="필수" placeholder="예) 서비스" maxLength={MAX_LENGTH.name} {...field("bizType")} />
+          <Field label="종목" need="필수" placeholder="예) 에어컨 청소" maxLength={MAX_LENGTH.name} {...field("bizItem")} />
         </Pair>
         <Text className="text-xs text-neutral-600">사업자등록증에 적혀 있어요. 사업자가 아니면 하는 일을 그대로 써 주세요.</Text>
       </Panel>
       <Panel className="gap-4 p-4">
         <PanelTitle text="입금 계좌" />
         <PickField label="은행" need="필수" value={info.bank} placeholder="은행을 선택해 주세요" icon="chevron-down" error={errors.bank} onPress={bank.show} />
-        <Field label="계좌번호" need="필수" placeholder="숫자만 입력해 주세요" keyboardType="number-pad" {...field("account")} onChangeText={(v) => set("account")(v.replace(/[^\d-]/g, ""))} />
-        <Field label="예금주" need="필수" placeholder="예금주 이름을 입력해 주세요" {...field("holder")} />
+        <Field label="계좌번호" need="필수" placeholder="숫자만 입력해 주세요" keyboardType="number-pad" maxLength={MAX_LENGTH.account} {...field("account")} onChangeText={(v) => set("account")(v.replace(/[^\d-]/g, ""))} />
+        <Field label="예금주" need="필수" placeholder="예금주 이름을 입력해 주세요" maxLength={MAX_LENGTH.name} {...field("holder")} />
       </Panel>
       <Sheet open={bank.open} onClose={bank.hide} title="은행 선택">
         <Chips

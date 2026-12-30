@@ -10,7 +10,7 @@ import { Dialog, LeaveDialog, Sheet, useOpen } from "../../components/overlay";
 import { useToday } from "../../components/useToday";
 import { Button, Card, Field, Line, MakeSteps, Pair, PickField, Screen } from "../../components/ui";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
-import { followDue, formatPhone } from "../../features/estimate/form";
+import { followDue, formatPhone, MAX_LENGTH } from "../../features/estimate/form";
 import { nextToWrite } from "../../features/estimate/organize";
 import { bothTimes, timeLabel, workLabel } from "../../lib/deal/date";
 import { formatWon } from "../../lib/deal/deal";
@@ -121,8 +121,8 @@ export default function Review() {
           <Text className="text-base font-semibold text-neutral-950" accessibilityRole="header">
             고객 정보
           </Text>
-          <Field label="이름" placeholder="이름을 입력해 주세요" {...field("customerName")} />
-          <Field label="연락처" placeholder="연락처를 입력해 주세요" keyboardType="phone-pad" {...field("phone")} />
+          <Field label="이름" placeholder="이름을 입력해 주세요" maxLength={MAX_LENGTH.name} {...field("customerName")} />
+          <Field label="연락처" placeholder="연락처를 입력해 주세요" maxLength={MAX_LENGTH.phone} keyboardType="phone-pad" {...field("phone")} />
           <PickField
             label="작업 일시"
             value={[workLabel(form.workDate, form.workTime, true), form.vagueTime].filter(Boolean).join(" ")}
@@ -135,7 +135,7 @@ export default function Review() {
               <Text className="text-sm text-white">오전인지 오후인지 알 수 없어요. 눌러서 골라 주세요</Text>
             </Pressable>
           ) : null}
-          <Field label="주소" placeholder="주소를 입력해 주세요" multiline className="min-h-[70px] min-w-0 flex-1 px-0 py-[11px] text-base text-neutral-950" {...field("address")} />
+          <Field label="주소" placeholder="주소를 입력해 주세요" maxLength={MAX_LENGTH.address} multiline className="min-h-[70px] min-w-0 flex-1 px-0 py-[11px] text-base text-neutral-950" {...field("address")} />
         </View>
         <View className={BOX} style={SHADOW.card}>
           <View className="flex-row items-center gap-1" accessible accessibilityRole="header" accessibilityLabel={`견적 품목 ${form.lines.length}개`}>

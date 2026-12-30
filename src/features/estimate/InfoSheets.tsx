@@ -8,7 +8,7 @@ import { Button, Field, Label, PickField } from "../../components/ui";
 import { useToday } from "../../components/useToday";
 import { bothTimes, workLabel } from "../../lib/deal/date";
 import { useApp } from "../../store/useApp";
-import { followDue, formatBizNumber, formatPhone, type EstimateForm } from "./form";
+import { followDue, formatBizNumber, formatPhone, MAX_LENGTH, type EstimateForm } from "./form";
 
 type Props = { open: boolean; onClose: () => void; form: EstimateForm };
 
@@ -35,8 +35,8 @@ function CustomerBody({ form, onClose }: Props) {
   const edit = (values: Partial<typeof info>) => setInfo((old) => ({ ...old, ...values }));
   return (
     <>
-      <Field label="고객 이름" placeholder="예) 김민수" value={info.customerName} onChangeText={(customerName) => edit({ customerName })} />
-      <Field label="연락처" placeholder="010-0000-0000" keyboardType="phone-pad" value={info.phone} onChangeText={(v) => edit({ phone: formatPhone(v) })} />
+      <Field label="고객 이름" placeholder="예) 김민수" maxLength={MAX_LENGTH.name} value={info.customerName} onChangeText={(customerName) => edit({ customerName })} />
+      <Field label="연락처" placeholder="010-0000-0000" maxLength={MAX_LENGTH.phone} keyboardType="phone-pad" value={info.phone} onChangeText={(v) => edit({ phone: formatPhone(v) })} />
       <View className="gap-1.5">
         <Label plain text="고객 구분" />
         <View className="flex-row gap-1 rounded-lg bg-neutral-100 p-1">
@@ -60,17 +60,18 @@ function CustomerBody({ form, onClose }: Props) {
       </View>
       {info.customerType === "business" ? (
         <>
-          <Field label="상호" placeholder="예) ○○카페" value={info.company} onChangeText={(company) => edit({ company })} />
+          <Field label="상호" placeholder="예) ○○카페" maxLength={MAX_LENGTH.name} value={info.company} onChangeText={(company) => edit({ company })} />
           <Field
             label="사업자등록번호"
             placeholder="000-00-00000"
+            maxLength={MAX_LENGTH.bizNumber}
             keyboardType="numbers-and-punctuation"
             value={info.companyNumber}
             onChangeText={(v) => edit({ companyNumber: formatBizNumber(v) })}
           />
         </>
       ) : null}
-      <Field label="주소" placeholder="작업할 곳의 주소" value={info.address} onChangeText={(address) => edit({ address })} />
+      <Field label="주소" placeholder="작업할 곳의 주소" maxLength={MAX_LENGTH.address} value={info.address} onChangeText={(address) => edit({ address })} />
       <Button
         label="저장"
         onPress={() => {
@@ -103,6 +104,7 @@ function WorkBody({ form, error, onClose }: Props & { error?: string }) {
         label="견적 제목"
         need="필수"
         placeholder="예) 에어컨 청소 2대"
+        maxLength={MAX_LENGTH.title}
         autoFocus={Boolean(error)}
         value={title}
         error={title.trim() ? undefined : error}
@@ -147,7 +149,7 @@ function NoteBody({ form, onClose }: Props) {
   const [note, setNote] = useState(form.note);
   return (
     <>
-      <Field placeholder="예) 주차 공간이 있으면 미리 알려 주세요" accessibilityLabel="고객에게 전달할 내용" multiline autoFocus value={note} onChangeText={setNote} />
+      <Field placeholder="예) 주차 공간이 있으면 미리 알려 주세요" accessibilityLabel="고객에게 전달할 내용" maxLength={MAX_LENGTH.note} multiline autoFocus value={note} onChangeText={setNote} />
       <Button
         label="저장"
         onPress={() => {

@@ -2,6 +2,9 @@ import { depositDue, type Deal, type DealLine, type Deposit } from '../../lib/de
 import type { ParsedQuote } from '../../lib/parse/parseQuoteText.ts';
 import { calculateQuote, type QuoteAmounts, type VatMode } from '../../lib/quote/calculateQuote.ts';
 
+/** 입력 칸의 최대 글자 수. 백엔드 견적 입력 검증(OWNER_NOTE_BE PR #20)과 같다. */
+export const MAX_LENGTH = { title: 100, name: 100, phone: 20, address: 255, bizNumber: 12, item: 200, note: 1000, account: 50 };
+
 export const VAT_LABEL: Record<VatMode, string> = { separate: '별도', included: '포함', none: '미적용' };
 
 export type LineForm = { name: string; quantity: number; unit: string; unitPrice: number | null };
@@ -52,14 +55,14 @@ export function parsedToForm(parsed: ParsedQuote, vatMode: VatMode): EstimateFor
   const { customerName, phone, address, title, workDate, workTime, vagueTime, lines, deposit } = parsed;
   return {
     ...emptyForm(parsed.vatMode ?? vatMode),
-    customerName,
+    customerName: customerName.slice(0, MAX_LENGTH.name),
     phone,
-    address,
-    title,
+    address: address.slice(0, MAX_LENGTH.address),
+    title: title.slice(0, MAX_LENGTH.title),
     workDate,
     workTime,
     vagueTime,
-    lines: lines.map((line) => ({ ...line, unit: '' })),
+    lines: lines.map((line) => ({ ...line, name: line.name.slice(0, MAX_LENGTH.item), unit: '' })),
     deposit: deposit === null ? { kind: 'none', amount: 0 } : { kind: 'custom', amount: deposit },
     spokenAmount: parsed.amount,
   };
@@ -120,7 +123,7 @@ export function followDue(dueDate: string | null, from: string | null, to: strin
 export function retitle(title: string, old: LineForm, line: LineForm): string {
   if (!old.name || (title !== old.name && !title.startsWith(`${old.name} `))) return title;
   const rest = title.slice(old.name.length).replace(/^ (\d+)(?=[가-힣]+$)/, (all, n) => (Number(n) === old.quantity ? ` ${line.quantity}` : all));
-  return line.name + rest;
+  return (line.name + rest).slice(0, MAX_LENGTH.title);
 }
 
 export const pricedLines = (lines: readonly LineForm[]): DealLine[] =>

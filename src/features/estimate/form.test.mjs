@@ -77,6 +77,7 @@ test('품목을 고치면 품목에서 따온 제목도 바뀌고, 따로 지은
   assert.equal(retitle('가서 에어컨 청소', line('가서 에어컨 청소'), line('에어컨 청소')), '에어컨 청소');
   assert.equal(retitle('에어컨 청소 2대', line('에어컨 청소', 2), line('에어컨 세척', 3)), '에어컨 세척 3대');
   assert.equal(retitle('도배 외 1건', line('도배'), line('벽지')), '벽지 외 1건');
+  assert.equal(retitle('도배 외 1건', line('도배'), line('가'.repeat(200))).length, 100);
   assert.equal(retitle('민수네 거실', line('도배'), line('벽지')), '민수네 거실');
 });
 
