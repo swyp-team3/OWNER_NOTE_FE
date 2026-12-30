@@ -12,6 +12,13 @@ test('세 부가세 방식', () => {
   assert.deepEqual(calculateQuote(lines, 'none'), { supply: 110_000, vat: 0, total: 110_000 });
 });
 
+test('부가세를 더한 금액에서 적은 공급가액을 그대로 되찾는다', () => {
+  for (let n = 0; n <= 100_000; n++) {
+    const { supply, vat, total } = one(n, 'separate');
+    assert.deepEqual(splitVat(total, 'separate'), { supply, vat });
+  }
+});
+
 test('1원 미만은 반올림한다', () => {
   assert.deepEqual(one(10_009, 'separate'), { supply: 10_009, vat: 1_001, total: 11_010 });
   assert.deepEqual(one(10_000, 'included'), { supply: 9_091, vat: 909, total: 10_000 });

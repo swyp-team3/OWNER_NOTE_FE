@@ -10,7 +10,8 @@ export type PayMethod = '계좌이체' | '현금' | '카드' | '기타';
 
 export type DealLine = QuoteLine & { name: string; unit: string };
 export type Deposit = { kind: 'none' | '30' | '50' | 'all' | 'custom'; amount: number }; // amount는 직접 입력일 때만 쓴다
-export type Adjustment = { name: string; note: string; amount: number };
+/** amount는 부가세까지 넣은 금액이다. vatIncluded는 사장님이 적은 숫자에 부가세가 들어 있었는지이고, 없으면 들어 있던 것으로 본다. */
+export type Adjustment = { name: string; note: string; amount: number; vatIncluded?: boolean };
 export type Payment = { amount: number; date: string; method: PayMethod; deposit: boolean };
 
 export type Deal = {

@@ -11,6 +11,7 @@ import { missingBusiness, readWon } from "../../../features/estimate/form";
 import { BillSender } from "../../../features/send/BillSender";
 import { longDate, monthDay, stampDay } from "../../../lib/deal/date";
 import { formatNumber, formatWon, quoteTotal, remaining, type Deal } from "../../../lib/deal/deal";
+import { calculateQuote, splitVat } from "../../../lib/quote/calculateQuote";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
 type Kind = "added" | "deducted";
@@ -160,21 +161,34 @@ function Group({ icon, name, children }: { icon: IconName; name: string; childre
   );
 }
 
+function Split({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+  const look = strong ? "font-semibold text-neutral-950" : "text-neutral-600";
+  return (
+    <View className="flex-row items-center justify-between gap-2">
+      <Text className={`text-sm ${look}`}>{label}</Text>
+      <Text className={`text-sm ${look}`}>{formatWon(value)}</Text>
+    </View>
+  );
+}
+
 function AdjustBody({ deal, kind: first, index, onClose }: { deal: Deal; kind: Kind; index: number | null; onClose: () => void }) {
   const { adjust } = useApp.getState();
   const [kind, setKind] = useState(first);
   const old = index === null ? null : deal[kind][index];
   const [name, setName] = useState(old?.name ?? "");
   const [note, setNote] = useState(old?.note ?? "");
-  const [amount, setAmount] = useState<number | null>(old?.amount ?? null);
+  const taxed = deal.vatMode !== "none";
+  const [vatIncluded, setVatIncluded] = useState(old ? old.vatIncluded !== false : deal.vatMode !== "separate");
+  const [typed, setTyped] = useState<number | null>(old ? (old.vatIncluded === false ? splitVat(old.amount, deal.vatMode).supply : old.amount) : null);
+  const { supply, vat, total: amount } = calculateQuote([{ quantity: 1, unitPrice: typed ?? 0 }], !taxed ? "none" : vatIncluded ? "included" : "separate");
   const [tried, setTried] = useState(false);
   const room = remaining(deal) + (old?.amount ?? 0); // 뺄 수 있는 가장 큰 금액
-  const tooMuch = kind === "deducted" && amount !== null && amount > room;
+  const tooMuch = kind === "deducted" && amount > room;
 
   const save = () => {
     setTried(true);
     if (!name.trim() || !amount || tooMuch) return;
-    const next = { name: name.trim(), note: note.trim(), amount };
+    const next = { name: name.trim(), note: note.trim(), amount, ...(taxed && { vatIncluded }) };
     adjust(deal.id, kind, index === null ? [...deal[kind], next] : deal[kind].map((a, i) => (i === index ? next : a)));
     onClose();
   };
@@ -202,15 +216,36 @@ function AdjustBody({ deal, kind: first, index, onClose }: { deal: Deal; kind: K
       <Field
         white
         label="조정 금액"
-        hint="부가세까지 넣은 최종 금액을 적어 주세요"
         need="필수"
         suffix="원"
         placeholder="0"
         keyboardType="number-pad"
-        value={amount === null ? "" : formatNumber(amount)}
+        value={typed === null ? "" : formatNumber(typed)}
         error={tooMuch ? `${formatWon(room)}까지 뺄 수 있어요` : tried && !amount ? "금액을 입력해 주세요" : undefined}
-        onChangeText={(v) => setAmount(readWon(v))}
+        onChangeText={(v) => setTyped(readWon(v))}
       />
+      {taxed ? (
+        <View className="gap-2">
+          <Pressable
+            className="min-h-[44px] flex-row items-center gap-2 active:opacity-60"
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: vatIncluded }}
+            onPress={() => setVatIncluded(!vatIncluded)}
+          >
+            <View className={`h-5 w-5 items-center justify-center rounded border ${vatIncluded ? "border-main bg-main" : "border-neutral-300 bg-white"}`}>
+              {vatIncluded ? <Icon name="check" size={14} color="#fff" /> : null}
+            </View>
+            <Text className="text-sm font-medium text-neutral-700">부가세가 포함된 금액이에요</Text>
+          </Pressable>
+          {typed ? (
+            <View className="gap-1 rounded-xl bg-white p-4">
+              <Split label="공급가액" value={supply} />
+              <Split label="부가세 (10%)" value={vat} />
+              <Split label={kind === "added" ? "추가로 청구할 금액" : "빼는 금액"} value={amount} strong />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
       <View className="pt-4">
         {index === null ? (
           <Button label="완료" onPress={save} />
