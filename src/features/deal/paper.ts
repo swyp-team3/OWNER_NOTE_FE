@@ -1,6 +1,6 @@
 import { shortDate, timeLabel, weekday } from '../../lib/deal/date.ts';
 import { formatNumber, formatWon, fullName, koreanAmount, nextBillNo, remaining, type Deal } from '../../lib/deal/deal.ts';
-import { calculateQuote, lineAmount, splitVat, vatShares } from '../../lib/quote/calculateQuote.ts';
+import { calculateQuote, lineAmount, splitVat, taxedVat, vatShares } from '../../lib/quote/calculateQuote.ts';
 import { todayInSeoul } from '../../lib/receivable/receivable.ts';
 import { depositSplit, EMPTY_BUSINESS, type BusinessInfo } from '../estimate/form.ts';
 
@@ -25,17 +25,17 @@ export function paperData(deal: Deal, business: BusinessInfo | null, kind: 'quot
     ? [
         { name: `${deal.title}\n처음 견적`, unit: '', quantity: 1, unitPrice: quote.supply, supply: quote.supply, vat: quote.vat },
         ...deal.added.map((a) => {
-          const { supply, vat } = splitVat(a.amount, deal.vatMode);
+          const { supply, vat } = splitVat(a.amount, taxedVat(deal.lines, deal.vatMode));
           return { name: `${a.name}\n추가`, unit: '', quantity: 1, unitPrice: supply, supply, vat };
         }),
       ]
     : deal.lines.map((line, i) => {
         const amount = lineAmount(line);
-        return { ...line, supply: deal.vatMode === 'included' ? amount - shares[i] : amount, vat: shares[i] };
+        return { ...line, supply: (line.vatMode ?? deal.vatMode) === 'included' ? amount - shares[i] : amount, vat: shares[i] };
       });
   const supply = rows.reduce((n, r) => n + r.supply, 0);
   const vat = rows.reduce((n, r) => n + r.vat, 0);
-  const vatNote = deal.vatMode === 'none' ? '부가세 미적용' : '부가세 포함';
+  const vatNote = taxedVat(deal.lines, deal.vatMode) === 'none' ? '부가세 미적용' : '부가세 포함';
 
   const split = depositSplit(deal.deposit, quote.total);
   const after = `작업 완료 후${deal.dueDate ? ` · ${shortDate(deal.dueDate)}` : ''}`;
@@ -52,7 +52,7 @@ export function paperData(deal: Deal, business: BusinessInfo | null, kind: 'quot
 }
 
 export const closing = (deal: Deal, bill: boolean) =>
-  bill ? '이 청구서는 세금계산서를 대신하지 않습니다.' : deal.vatMode === 'none' ? '부가가치세를 적용하지 않은 금액입니다.' : '위 금액은 부가가치세 포함 금액입니다.';
+  bill ? '이 청구서는 세금계산서를 대신하지 않습니다.' : taxedVat(deal.lines, deal.vatMode) === 'none' ? '부가가치세를 적용하지 않은 금액입니다.' : '위 금액은 부가가치세 포함 금액입니다.';
 
 const esc = (value: unknown) => String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!).replace(/\n/g, '<br>');
 
@@ -73,7 +73,7 @@ table{width:100%;border-collapse:collapse;border:1.5px solid #222832;margin-bott
 .r{text-align:right;white-space:nowrap}.c{text-align:center;white-space:nowrap}.big td,.sum td{font-size:15px;font-weight:700;text-align:right}.sum th{width:150px}.t th{font-weight:400}p{text-align:center;color:#525252;margin:0}</style></head><body>
 <h1>${bill ? '청구서' : '견적서'}</h1>
 <div class="top"><div><b>${esc(fullName(deal) || '고객')} 귀하</b><br>${customerNo(deal) ? `${esc(customerNo(deal))}<br>` : ''}아래와 같이 ${bill ? '청구' : '견적'}합니다.</div><div>${dates.filter(Boolean).map(esc).join('<br>')}</div></div>
-<table><tr><th colspan="4">공급자</th></tr>${from.number ? wide('등록번호', from.number) : ''}${twin('상호', from.name, '성명', from.ceo)}${wide('사업장 주소', from.address)}${twin('업태', from.bizType, '종목', from.bizItem)}${wide('전화', from.phone)}</table>
+<table><tr><th colspan="4">공급자</th></tr>${from.number ? wide('등록번호', from.number) : ''}${twin('상호', from.name, '성명', from.ceo)}${wide('사업장 주소', from.address)}${from.bizType && from.bizItem ? twin('업태', from.bizType, '종목', from.bizItem) : from.bizType || from.bizItem ? wide(from.bizType ? '업태' : '종목', from.bizType || from.bizItem) : ''}${wide('전화', from.phone)}</table>
 <table>${bill ? '' : wide('작업명', deal.title)}<tr class="sum"><th>${bill ? '청구금액<br>(남은 금액)' : '합계금액<br>(공급가액+세액)'}</th><td colspan="3">일금 ${koreanAmount(due)} 원정<br>(₩${formatNumber(due)})</td></tr></table>
 <table><tr><th>No</th><th>품명 / 규격</th>${bill ? '' : '<th>단위</th>'}<th>수량</th><th>단가</th><th>공급가액</th><th>세액</th></tr>${rows
     .map(

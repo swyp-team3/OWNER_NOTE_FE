@@ -9,7 +9,7 @@ import { QuotePaper } from "../../features/deal/QuotePaper";
 import { depositSplit } from "../../features/estimate/form";
 import { copyText } from "../../features/send/share";
 import { shortDate, stampDay, workLabel } from "../../lib/deal/date";
-import { formatWon, quoteTotal, remaining } from "../../lib/deal/deal";
+import { needsAccept, formatWon, quoteTotal, remaining } from "../../lib/deal/deal";
 import { useApp, useBusinessOf, useDeal } from "../../store/useApp";
 
 const now = () => new Date().toISOString();
@@ -33,8 +33,8 @@ export default function CustomerView() {
 
   const from = business?.name || "업체";
   const total = quoteTotal(deal);
-  const waiting = deal.stage === "sent";
-  // 수락한 뒤에 고친 견적은 수락 버튼 없이 바뀐 견적서를 보여 준다.
+  const waiting = deal.stage === "sent" || needsAccept(deal);
+  // 수락한 뒤에 고친 견적은 바뀐 견적서를 보여 주고 다시 수락을 받는다.
   const revised = deal.revisedAt !== null && (!deal.acceptedAt || deal.revisedAt > deal.acceptedAt);
 
   const account = business?.account ? (
@@ -149,7 +149,7 @@ export default function CustomerView() {
             onPress={() => {
               ask.hide();
               update(deal.id, (d) => ({
-                stage: "confirmed",
+                ...(d.stage === "sent" && { stage: "confirmed" as const }),
                 acceptedAt: now(),
                 acceptedBy: "customer",
                 viewedAt: d.viewedAt ?? now(),

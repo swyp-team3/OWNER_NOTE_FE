@@ -15,6 +15,13 @@ test('견적서 PDF: 합계, 계약금, 비고가 들어가고 넣은 글이 태
   for (const text of ['견적서</h1>', '176,000원', '계약금 30% 52,800원', '첫 줄<br>둘째 줄', '김&lt;b&gt;민수', '견적번호 Q-20261226-001', '위 금액은 부가가치세 포함 금액입니다.']) assert.ok(html.includes(text), text);
   assert.ok(!html.includes('등록번호'));
 });
+test('업태·종목은 비우면 견적서에서 빠지고, 품목별 부가세가 줄마다 적힌다', () => {
+  const html = paperHtml({ ...deal, lines: [...deal.lines, { name: '출장비', unit: '', quantity: 1, unitPrice: 20000, vatMode: 'none' }] }, { ...me, bizType: '', bizItem: '' }, 'quote');
+  assert.ok(!html.includes('업태') && !html.includes('종목'));
+  assert.ok(html.includes('196,000원') && html.includes('위 금액은 부가가치세 포함 금액입니다.'));
+  const one = paperHtml(deal, { ...me, bizItem: '' }, 'quote');
+  assert.ok(one.includes('업태') && !one.includes('종목'));
+});
 test('청구서 PDF: 처음 견적 + 추가 - 받은 돈', () => {
   assert.equal(paperData(deal, me, 'bill').due, 176000 + 11000 - 52800);
   const html = paperHtml({ ...deal, billNo: 'B-20261228-002', customerType: 'business', companyNumber: '123-45-67890' }, me, 'bill');

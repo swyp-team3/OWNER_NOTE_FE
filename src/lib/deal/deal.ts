@@ -48,7 +48,7 @@ export type Deal = {
   doneAt: string | null;
   billedAt: string | null;
   skippedAt: string | null; // 청구서 없이 넘어간 시각
-  revisedAt: string | null; // 고객이 열어 본 견적을 고친 시각
+  revisedAt: string | null; // 고객이 열어 봤거나 확정한 견적을 고친 시각
   changedAt: string; // 마지막으로 바뀐 시각(목록의 최근 활동 순)
   form?: EstimateForm; // 작성 중인 견적의 쓰던 칸 그대로
 };
@@ -75,6 +75,11 @@ const STATUS: Record<Exclude<Stage, 'sent'>, Status | '작성 중'> = {
 
 export function statusLabel(deal: Pick<Deal, 'stage' | 'viewedAt'>): Status | '작성 중' {
   return deal.stage === 'sent' ? (deal.viewedAt ? '고객 열람' : '보냄') : STATUS[deal.stage];
+}
+
+/** 수락한 견적을 고쳐 고객의 수락을 다시 기다리는지. 작업 상태는 그대로 둔다(전체 6차 회의 12-30). */
+export function needsAccept(deal: Pick<Deal, 'stage' | 'acceptedAt' | 'revisedAt'>): boolean {
+  return ['confirmed', 'working', 'done'].includes(deal.stage) && deal.acceptedAt !== null && deal.revisedAt !== null && deal.revisedAt > deal.acceptedAt;
 }
 
 /** 고객 이름. 사업자면 상호를 붙인다. 둘 다 없으면 빈 글 */

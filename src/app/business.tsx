@@ -5,13 +5,12 @@ import { View } from "react-native";
 import { Text } from "../components/text";
 import { Button, goBack, Screen, Segment } from "../components/ui";
 import { BusinessFields, PanelTitle, useBusinessForm } from "../features/deal/BusinessForm";
-import { missingBusiness, VAT_LABEL } from "../features/estimate/form";
+import { missingBusiness, VAT_ITEMS } from "../features/estimate/form";
 import { LeaveDialog } from "../components/overlay";
 import { BottomBar, Duo, Panel } from "../features/estimate/parts";
 import type { VatMode } from "../lib/quote/calculateQuote";
 import { useApp, vatFor } from "../store/useApp";
 
-export const VAT_ITEMS = (["separate", "included", "none"] as VatMode[]).map((key) => ({ key, label: VAT_LABEL[key] }));
 
 // 5 내 정보 입력: first(견적서 쓰기 전), send(보내기 전), quote(이 견적서에만). 없으면 23-b 내 정보
 export default function Business() {

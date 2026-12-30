@@ -68,8 +68,9 @@ test('내 정보 확인', () => {
   assert.ok(businessErrors({ ...ok, account: '' }).account);
   assert.ok(businessErrors({ ...ok, number: '123' }).number);
   assert.deepEqual(missingBusiness(ok), []);
+  assert.deepEqual(missingBusiness({ ...ok, bizType: '', bizItem: '' }), []); // 업태·종목은 선택(12-30)
   assert.deepEqual(missingBusiness({ ...ok, ceo: '', holder: ' ' }), ['대표자', '계좌']);
-  assert.deepEqual(missingBusiness(null), ['상호명', '대표자', '주소', '업태', '종목', '연락처', '계좌']);
+  assert.deepEqual(missingBusiness(null), ['상호명', '대표자', '주소', '연락처', '계좌']);
 });
 
 test('품목을 고치면 품목에서 따온 제목도 바뀌고, 따로 지은 제목은 그대로다', () => {

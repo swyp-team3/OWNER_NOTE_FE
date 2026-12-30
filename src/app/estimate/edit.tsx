@@ -8,15 +8,14 @@ import { COLOR, Icon } from "../../components/icon";
 import { useOpen, LeaveDialog } from "../../components/overlay";
 import { Button, Chips, ErrorText, Field, goBack, Label, Line, MakeSteps, Screen, Segment } from "../../components/ui";
 import { useToday } from "../../components/useToday";
-import { dealToForm, depositSplit, formAmounts, formErrors, readWon, type EstimateForm } from "../../features/estimate/form";
+import { dealToForm, depositSplit, formAmounts, formErrors, readWon, VAT_ITEMS, VAT_LABEL, type EstimateForm } from "../../features/estimate/form";
 import { CUSTOMER_TYPES, CustomerSheet, NoteSheet, WorkSheet } from "../../features/estimate/InfoSheets";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
 import { BottomBar, Panel } from "../../features/estimate/parts";
 import { longDate, workLabel } from "../../lib/deal/date";
 import { formatNumber, formatWon, type Deposit } from "../../lib/deal/deal";
-import { lineAmount } from "../../lib/quote/calculateQuote";
+import { lineAmount, sharedVat } from "../../lib/quote/calculateQuote";
 import { useApp, useDeal } from "../../store/useApp";
-import { VAT_ITEMS } from "../business";
 
 const DEPOSITS: { key: Deposit["kind"]; label: string }[] = [
   { key: "none", label: "없음" },
@@ -67,6 +66,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
 
   const errors = tried ? formErrors(form) : null;
   const amounts = formAmounts(form);
+  const vat = sharedVat(form.lines, form.vatMode);
   const tooMuch = form.deposit.kind === "custom" && form.deposit.amount > (amounts?.total ?? 0);
   const split = tooMuch ? null : depositSplit(form.deposit, amounts?.total ?? 0);
   const dirty = !sent || JSON.stringify(form) !== first;
@@ -177,6 +177,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
                     <Text className="text-xs text-neutral-600">
                       {line.quantity}
                       {line.unit} × {line.unitPrice === null ? "금액 없음" : formatWon(line.unitPrice)}
+                      {vat ? "" : ` · 부가세 ${VAT_LABEL[line.vatMode ?? form.vatMode]}`}
                     </Text>
                   </View>
                   <Text className={`text-base font-semibold ${tried && line.unitPrice === null ? "text-danger" : "text-neutral-950"}`}>
@@ -191,13 +192,14 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
           <Line />
           <View className="gap-1.5">
             <Label plain text="부가세" />
-            <Segment items={VAT_ITEMS} value={form.vatMode} onChange={(vatMode) => editForm({ vatMode })} />
+            <Segment items={VAT_ITEMS} value={vat} onChange={(vatMode) => editForm({ vatMode, lines: form.lines.map(({ vatMode: _, ...line }) => line) })} />
+            <Text className="text-xs text-neutral-600">{vat ? "품목마다 다르면 품목을 눌러 바꿀 수 있어요" : "품목마다 달라요. 여기서 고르면 모든 품목에 똑같이 적용돼요"}</Text>
           </View>
           {amounts ? (
             <>
               <View className="gap-1">
                 <Sum label="공급가액" amount={amounts.supply} />
-                {form.vatMode === "none" ? null : <Sum label="부가세 (10%)" amount={amounts.vat} />}
+                {vat === "none" ? null : <Sum label="부가세 (10%)" amount={amounts.vat} />}
               </View>
               <View className="h-px bg-neutral-950" />
               <View className="flex-row flex-wrap items-center justify-between gap-x-4">

@@ -10,11 +10,11 @@ import { Badge, Button, Card, Line, NotFound, Pair, Row, Screen, TextLink } from
 import { BusinessAsk } from "../../../features/deal/BusinessForm";
 import { Amounts, DealHead, DueSheet, PaymentSheet, Rule, Tile, useDue } from "../../../features/deal/parts";
 import { useFinishWork } from "../../../features/deal/useFinishWork";
-import { depositSplit, followDue, missingBusiness, VAT_LABEL } from "../../../features/estimate/form";
+import { depositSplit, followDue, missingBusiness, vatLabel } from "../../../features/estimate/form";
 import { call, text } from "../../../features/send/share";
 import { SendSheet } from "../../../features/send/SendSheet";
 import { longDate, shortDate, stampDay, workLabel } from "../../../lib/deal/date";
-import { isPrepaid, currentStep, dealName, formatWon, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
+import { isPrepaid, currentStep, dealName, formatWon, needsAccept, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
 import { lineAmount } from "../../../lib/quote/calculateQuote";
 import { todayInSeoul } from "../../../lib/receivable/receivable";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
@@ -57,6 +57,7 @@ export default function DealDetail() {
   const waiting = stage === "sent";
   const working = stage === "working";
   const canEdit = waiting || ["confirmed", "working", "done"].includes(stage);
+  const again = needsAccept(deal); // 고친 견적의 수락을 다시 기다리는 중
   const prepaid = isPrepaid(deal);
   const deposit = depositSplit(deal.deposit, total);
   const askDeposit = working && deposit !== null && received === 0 && !notYet;
@@ -76,7 +77,9 @@ export default function DealDetail() {
     { label: "견적서 발송" },
     {
       label: "견적서 확정",
-      note: deal.acceptedAt
+      note: again
+        ? "고친 견적서를 고객이 아직 수락하지 않았어요"
+        : deal.acceptedAt
         ? `${stampDay(deal.acceptedAt)} ${deal.acceptedBy === "owner" ? "직접 확정" : "고객이 수락"}`
         : deal.viewedAt
           ? `${stampDay(deal.viewedAt)} 고객이 견적서를 열어 봤어요`
@@ -135,6 +138,7 @@ export default function DealDetail() {
           <View className="flex-row flex-wrap gap-1">
             <Badge tone="main" text={statusLabel(deal)} />
             {paidLabelText ? <Badge text={paidLabelText} /> : null}
+            {again ? <Badge text="다시 수락 대기" /> : null}
           </View>
           <DealHead deal={deal} label={left < 0 ? "더 받은 금액" : "남은 금액"} amount={Math.abs(left)} />
           <Rule />
@@ -156,6 +160,23 @@ export default function DealDetail() {
             <Amounts deal={deal} onFix={collecting ? setFixing : undefined} />
           </View>
         </View>
+
+        {again ? (
+          <View className="gap-3 rounded-xl bg-main-tint p-4">
+            <View>
+              <Text className="text-base font-semibold text-neutral-700">고친 견적서의 수락을 기다려요</Text>
+              <Text className="text-xs text-neutral-600">{"작업은 그대로 이어 갈 수 있어요.\n전화·문자로 확인했다면 직접 확정하세요."}</Text>
+            </View>
+            <View className="flex-row gap-[8.5px]">
+              <View className="flex-1">
+                <Tile low tone="primary" label="다시 보내기" accessibilityLabel="고친 견적서 다시 보내기" onPress={() => (missingBusiness(business).length ? ask.show() : setSending("revised"))} />
+              </View>
+              <View className="flex-1">
+                <Tile low tone="soft" label="직접 확정" onPress={confirm.show} />
+              </View>
+            </View>
+          </View>
+        ) : null}
 
         {askDeposit ? (
           <View className="gap-3 rounded-xl bg-main-tint p-4">
@@ -234,7 +255,7 @@ export default function DealDetail() {
               <Row key={i} label={line.quantity !== 1 ? `${line.name} × ${line.quantity}${line.unit}` : line.name} value={formatWon(lineAmount(line))} />
             ))}
             <Line />
-            <Row label={`합계 (부가세 ${VAT_LABEL[deal.vatMode]})`} value={formatWon(total)} />
+            <Row label={`합계 (부가세 ${vatLabel(deal)})`} value={formatWon(total)} />
           </Pressable>
         ) : (
           <TextLink center label="견적서 보기 ›" onPress={() => router.push(`/estimate/${deal.id}/preview`)} />
@@ -259,7 +280,7 @@ export default function DealDetail() {
       <Sheet open={menu.open} onClose={menu.hide} title="거래 메뉴">
         {canEdit ? <MenuItem
           title="견적서 수정하기"
-          text={waiting ? "고친 뒤 고객에게 다시 알려요" : "고쳐도 고객의 수락은 그대로 유지돼요"}
+          text={waiting ? "고친 뒤 고객에게 다시 알려요" : "고치면 고객에게 다시 수락을 받아요"}
           onPress={() => {
             menu.hide();
             edit();
@@ -276,7 +297,7 @@ export default function DealDetail() {
         open={confirm.open}
         onClose={confirm.hide}
         title="고객과 견적을 확정했나요?"
-        text="전화나 문자로 확정했다면 직접 확정할 수 있어요. 확정하면 견적 확정 목록에 들어가요."
+        text={again ? "전화나 문자로 고친 내용을 확인받았다면 직접 확정할 수 있어요." : "전화나 문자로 확정했다면 직접 확정할 수 있어요. 확정하면 견적 확정 목록에 들어가요."}
       >
         <View className="rounded-xl bg-neutral-100 p-3">
           <Row label={dealName(deal)} value={formatWon(total)} />
@@ -287,13 +308,13 @@ export default function DealDetail() {
             label="확정하기"
             onPress={() => {
               confirm.hide();
-              updateWithUndo(deal.id, () => ({ stage: "confirmed", acceptedAt: now(), acceptedBy: "owner" }), "견적을 확정했어요");
-              router.replace("/stage/confirmed");
+              updateWithUndo(deal.id, () => ({ ...(!again && { stage: "confirmed" as const }), acceptedAt: now(), acceptedBy: "owner" }), "견적을 확정했어요");
+              if (!again) router.replace("/stage/confirmed");
             }}
           />
         </Pair>
       </Dialog>
-      <Dialog open={tellAgain.open} onClose={tellAgain.hide} title="고친 견적서를 다시 보낼까요?" text={"보내지 않아도 고객이 받은 링크에서\n고친 내용을 볼 수 있어요."}>
+      <Dialog open={tellAgain.open} onClose={tellAgain.hide} title="고친 견적서를 다시 보낼까요?" text={again ? "고객이 링크에서 다시 수락하면 확정돼요.\n작업은 그대로 이어 갈 수 있어요." : "보내지 않아도 고객이 받은 링크에서\n고친 내용을 볼 수 있어요."}>
         <Pair>
           <Button label="나중에" kind="plain" onPress={tellAgain.hide} />
           <Button

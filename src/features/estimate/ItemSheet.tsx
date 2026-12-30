@@ -3,11 +3,11 @@ import { Pressable, TextInput, View } from "react-native";
 import { COLOR, Icon } from "../../components/icon";
 import { fontOf, Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
-import { Button, ErrorText, Field, Label, selectAll } from "../../components/ui";
+import { Button, ErrorText, Field, Label, Segment, selectAll } from "../../components/ui";
 import { formatNumber, formatWon } from "../../lib/deal/deal";
-import { lineAmount } from "../../lib/quote/calculateQuote";
+import { lineAmount, sharedVat, type VatMode } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
-import { MAX_LENGTH, readWon, retitle } from "./form";
+import { MAX_LENGTH, readWon, retitle, VAT_ITEMS } from "./form";
 import { Duo } from "./parts";
 
 /** index가 null이면 새 품목. check면 빈칸을 처음부터 빨갛게 보인다 */
@@ -25,12 +25,14 @@ export function ItemSheet({ target, onClose }: { target: ItemTarget; onClose: ()
 function Body({ index, check = false, onClose }: { index: number | null; check?: boolean; onClose: () => void }) {
   const lines = useApp((s) => s.form?.lines ?? []);
   const title = useApp((s) => s.form?.title ?? "");
+  const whole = useApp((s) => s.form?.vatMode ?? "none");
   const editForm = useApp((s) => s.editForm);
   const old = index === null ? null : lines[index];
   const [name, setName] = useState(old?.name ?? "");
   const [count, setCount] = useState(String(old?.quantity ?? 1));
   const [unit, setUnit] = useState(old?.unit ?? "");
   const [price, setPrice] = useState<number | null>(old?.unitPrice ?? null);
+  const [vat, setVat] = useState<VatMode>(old ? (old.vatMode ?? whole) : (sharedVat(lines, whole) ?? whole));
   const [tried, setTried] = useState(check);
   const quantity = Number(count);
   const step = (by: number) => setCount(String(Math.round((quantity + by) * 10) / 10));
@@ -38,7 +40,7 @@ function Body({ index, check = false, onClose }: { index: number | null; check?:
   const save = () => {
     setTried(true);
     if (!name.trim() || price === null || !quantity) return;
-    const line = { name: name.trim(), quantity, unit: unit.trim(), unitPrice: price };
+    const line = { name: name.trim(), quantity, unit: unit.trim(), unitPrice: price, ...(vat !== whole && { vatMode: vat }) };
     editForm({
       lines: index === null ? [...lines, line] : lines.map((l, i) => (i === index ? line : l)),
       ...(old && { title: retitle(title, old, line) }),
@@ -89,6 +91,10 @@ function Body({ index, check = false, onClose }: { index: number | null; check?:
         </View>
       </View>
       <Field label="단위" need="선택" placeholder="예) 대, 개, m²" maxLength={6} value={unit} onChangeText={setUnit} />
+      <View className="gap-1.5">
+        <Label plain text="부가세" />
+        <Segment items={VAT_ITEMS} value={vat} onChange={setVat} />
+      </View>
       <View className="flex-row flex-wrap items-center justify-between gap-x-4 rounded-lg bg-neutral-100 px-4 py-3">
         <Text className="text-sm font-medium text-neutral-700">금액</Text>
         <Text className="text-xl font-semibold text-neutral-950">{formatWon(lineAmount({ quantity: quantity || 0, unitPrice: price ?? 0 }))}</Text>

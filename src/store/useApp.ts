@@ -146,11 +146,11 @@ export const useApp = create<State>()(
         if (old) {
           get().update(old.id, () => ({
             ...fields,
-            // 이미 받은 수락은 고쳐도 그대로 둔다(기능명세서 '보낸 견적 고치기').
+            // 확정한 견적을 고치면 상태는 그대로 두고 고객의 수락을 다시 받는다(needsAccept).
             // 수락 전이면 고친 견적은 고객이 아직 열지 않은 것으로 본다.
             ...(old.stage === "sent" && { viewedAt: null, viewCount: 0 }),
             // 고객이 열어 보기 전에 고친 견적은 처음 보낸 견적처럼 보인다.
-            revisedAt: old.viewedAt || old.revisedAt ? now() : null,
+            revisedAt: old.viewedAt || old.revisedAt || old.acceptedAt ? now() : null,
           }));
           get().update(old.id, (d) => ({ stage: settledStage(d) }));
           set({ form: null });

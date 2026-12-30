@@ -90,7 +90,11 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
         {from.number ? <Wide label="등록번호" value={from.number} /> : null}
         <Twin items={[["상호", from.name], ["성명", from.ceo]]} />
         <Wide label="사업장 주소" value={from.address} />
-        <Twin items={[["업태", from.bizType], ["종목", from.bizItem]]} />
+        {from.bizType && from.bizItem ? (
+          <Twin items={[["업태", from.bizType], ["종목", from.bizItem]]} />
+        ) : from.bizType || from.bizItem ? (
+          <Wide label={from.bizType ? "업태" : "종목"} value={from.bizType || from.bizItem} />
+        ) : null}
         <Wide label="전화" value={from.phone} />
       </Table>
 

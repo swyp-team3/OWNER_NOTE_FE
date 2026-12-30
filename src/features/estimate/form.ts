@@ -1,13 +1,21 @@
 import { depositDue, type Deal, type DealLine, type Deposit } from '../../lib/deal/deal.ts';
 import type { ParsedQuote } from '../../lib/parse/parseQuoteText.ts';
-import { calculateQuote, type QuoteAmounts, type VatMode } from '../../lib/quote/calculateQuote.ts';
+import { calculateQuote, sharedVat, type QuoteAmounts, type VatMode } from '../../lib/quote/calculateQuote.ts';
 
 /** 입력 칸의 최대 글자 수. 백엔드 견적 입력 검증(OWNER_NOTE_BE PR #20)과 같다. */
 export const MAX_LENGTH = { title: 100, name: 100, phone: 20, address: 255, bizNumber: 12, item: 200, note: 1000, account: 50 };
 
 export const VAT_LABEL: Record<VatMode, string> = { separate: '별도', included: '포함', none: '미적용' };
 
-export type LineForm = { name: string; quantity: number; unit: string; unitPrice: number | null };
+export const VAT_ITEMS = (['separate', 'included', 'none'] as VatMode[]).map((key) => ({ key, label: VAT_LABEL[key] }));
+
+/** 견적의 부가세 이름. 품목마다 다르면 '품목별' */
+export const vatLabel = ({ lines, vatMode }: { lines: readonly { vatMode?: VatMode }[]; vatMode: VatMode }): string => {
+  const shared = sharedVat(lines, vatMode);
+  return shared ? VAT_LABEL[shared] : '품목별';
+};
+
+export type LineForm = { name: string; quantity: number; unit: string; unitPrice: number | null; vatMode?: VatMode };
 export type EstimateForm = {
   dealId: string | null;
   customerName: string;
@@ -205,8 +213,6 @@ export function businessErrors(info: BusinessInfo): BusinessErrors | null {
     name: need('name', '이름이나 상호명을 입력해 주세요'),
     ceo: need('ceo', '대표자 이름을 입력해 주세요'),
     address: need('address', '사업장 주소를 입력해 주세요'),
-    bizType: need('bizType', '업태를 입력해 주세요'),
-    bizItem: need('bizItem', '종목을 입력해 주세요'),
     phone: phone.length >= 8 && phone.length <= 12 ? undefined : '연락처를 확인해 주세요',
     bank: need('bank', '은행을 골라 주세요'),
     account: info.account.replace(/\D/g, '').length >= 6 ? undefined : '계좌번호를 입력해 주세요',
@@ -223,8 +229,6 @@ export function missingBusiness(info: BusinessInfo | null): string[] {
     ['상호명', ['name']],
     ['대표자', ['ceo']],
     ['주소', ['address']],
-    ['업태', ['bizType']],
-    ['종목', ['bizItem']],
     ['연락처', ['phone']],
     ['계좌', ['bank', 'account', 'holder']],
     ['사업자등록번호', ['number']],

@@ -449,7 +449,7 @@ export function Chips<T extends string>({ items, value, line = false, onChange }
 
 export function Segment<T extends string>({ items, value, onChange }: {
   items: readonly { key: T; label: string }[];
-  value: T;
+  value: T | null; // null이면 고른 것이 없다
   onChange: (key: T) => void;
 }) {
   return (

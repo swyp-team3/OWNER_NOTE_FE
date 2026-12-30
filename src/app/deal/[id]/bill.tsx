@@ -10,7 +10,7 @@ import { DealHead, DueSheet, PaymentSheet, Rule, Tile, Twin } from "../../../fea
 import { missingBusiness, readWon } from "../../../features/estimate/form";
 import { longDate, monthDay } from "../../../lib/deal/date";
 import { formatNumber, formatWon, quoteTotal, remaining, type Deal } from "../../../lib/deal/deal";
-import { calculateQuote, splitVat } from "../../../lib/quote/calculateQuote";
+import { calculateQuote, splitVat, taxedVat } from "../../../lib/quote/calculateQuote";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
 type Kind = "added" | "deducted";
@@ -53,7 +53,7 @@ export default function Bill() {
           </View>
           <Rule />
           <View className="gap-4">
-            <Group icon="file-text" name={deal.vatMode === "none" ? "견적 금액" : "견적 금액 (부가세 포함)"}>
+            <Group icon="file-text" name={taxedVat(deal.lines, deal.vatMode) === "none" ? "견적 금액" : "견적 금액 (부가세 포함)"}>
               <Pressable
                 className="flex-row items-center justify-between gap-2 active:opacity-60"
                 hitSlop={9}
@@ -167,9 +167,10 @@ function AdjustBody({ deal, kind, index, onKind, onClose }: { deal: Deal; kind: 
   const { adjust } = useApp.getState();
   const old = index === null ? null : deal[kind][index];
   const [name, setName] = useState(old?.name ?? "");
-  const taxed = deal.vatMode !== "none";
-  const [vatIncluded, setVatIncluded] = useState(old ? old.vatIncluded !== false : deal.vatMode !== "separate");
-  const [typed, setTyped] = useState<number | null>(old ? (old.vatIncluded === false ? splitVat(old.amount, deal.vatMode).supply : old.amount) : null);
+  const vatMode = taxedVat(deal.lines, deal.vatMode);
+  const taxed = vatMode !== "none";
+  const [vatIncluded, setVatIncluded] = useState(old ? old.vatIncluded !== false : vatMode !== "separate");
+  const [typed, setTyped] = useState<number | null>(old ? (old.vatIncluded === false ? splitVat(old.amount, vatMode).supply : old.amount) : null);
   const { supply, vat, total: amount } = calculateQuote([{ quantity: 1, unitPrice: typed ?? 0 }], !taxed ? "none" : vatIncluded ? "included" : "separate");
   const [tried, setTried] = useState(false);
   const room = remaining(deal) + (old?.amount ?? 0); // 뺄 수 있는 가장 큰 금액

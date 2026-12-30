@@ -11,7 +11,7 @@ const BANKS = ["국민", "신한", "우리", "하나", "농협", "기업", "카�
   (bank) => ({ key: bank, label: bank }),
 );
 const ORDER = ["name", "ceo", "phone", "number", "address", "bizType", "bizItem", "bank", "account", "holder"] as const;
-const SHOP_NEEDS = 6; // 사업자등록번호를 뺀 가게 정보 칸 수
+const SHOP_NEEDS = 4; // 꼭 넣어야 하는 가게 정보 칸 수
 
 /** 내 정보 입력 칸. check()는 빈칸이 있으면 그 칸으로 옮기고 null을 준다. */
 export function useBusinessForm(start: BusinessInfo | null) {
@@ -67,10 +67,10 @@ export function BusinessFields({ form }: { form: ReturnType<typeof useBusinessFo
         <Field label="사업장 주소" need="필수" placeholder="주소를 입력해 주세요" maxLength={MAX_LENGTH.address} {...field("address")} />
         <Line />
         <Pair>
-          <Field label="업태" need="필수" placeholder="예) 서비스" maxLength={MAX_LENGTH.name} {...field("bizType")} />
-          <Field label="종목" need="필수" placeholder="예) 에어컨 청소" maxLength={MAX_LENGTH.name} {...field("bizItem")} />
+          <Field label="업태" need="선택" placeholder="예) 서비스" maxLength={MAX_LENGTH.name} {...field("bizType")} />
+          <Field label="종목" need="선택" placeholder="예) 에어컨 청소" maxLength={MAX_LENGTH.name} {...field("bizItem")} />
         </Pair>
-        <Text className="text-xs text-neutral-600">사업자등록증에 적혀 있어요. 사업자가 아니면 하는 일을 그대로 써 주세요.</Text>
+        <Text className="text-xs text-neutral-600">사업자등록증에 적혀 있어요. 비워 두면 견적서에 나오지 않아요.</Text>
       </Panel>
       <Panel className="gap-4 p-4">
         <PanelTitle text="입금 계좌" />

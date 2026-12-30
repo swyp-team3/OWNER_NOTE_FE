@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, bothTimes, monthCells, shortDate, stamp, timeLabel, weekday, weekEnd } from './date.ts';
-import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES } from './deal.ts';
+import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES, needsAccept } from './deal.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
 
@@ -99,4 +99,13 @@ test('작업을 마친 뒤에 받은 돈이 있으면 선불이 아니다', () =
   assert.equal(isPrepaid({ ...deal, skippedAt: 'x' }), false);
   assert.equal(isPrepaid({ ...deal, payments: [], deducted: [{ amount: 1 }] }), false);
   assert.equal(isPrepaid({ ...deal, stage: 'done' }), false);
+});
+
+test('확정한 견적을 고치면 다시 수락을 기다리고, 청구한 뒤에는 묻지 않는다', () => {
+  const deal = { stage: 'working', acceptedAt: '2026-12-30T01:00:00.000Z', revisedAt: '2026-12-30T02:00:00.000Z' };
+  assert.equal(needsAccept(deal), true);
+  assert.equal(needsAccept({ ...deal, acceptedAt: '2026-12-30T03:00:00.000Z' }), false);
+  assert.equal(needsAccept({ ...deal, revisedAt: null }), false);
+  assert.equal(needsAccept({ ...deal, stage: 'billing' }), false);
+  assert.equal(needsAccept({ ...deal, stage: 'sent', acceptedAt: null }), false);
 });

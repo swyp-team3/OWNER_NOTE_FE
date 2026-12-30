@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculateQuote, lineAmount, splitVat, vatShares } from './calculateQuote.ts';
+import { calculateQuote, lineAmount, sharedVat, splitVat, taxedVat, vatShares } from './calculateQuote.ts';
 
 const MODES = ['separate', 'included', 'none'];
 const one = (unitPrice, mode) => calculateQuote([{ quantity: 1, unitPrice }], mode);
@@ -59,6 +59,16 @@ test('줄마다 나눈 부가세는 합계와 맞고 0원 줄에는 붙지 않�
   assert.deepEqual(vatShares(lines, 'separate'), [8000, 8000, 0]);
   assert.deepEqual(vatShares(lines, 'none'), [0, 0, 0]);
   assert.deepEqual(vatShares([], 'included'), []);
+});
+
+test('품목마다 부가세가 다르면 방식별로 나누어 더한다', () => {
+  const lines = [{ quantity: 1, unitPrice: 100_000 }, { quantity: 2, unitPrice: 55_000, vatMode: 'included' }, { quantity: 1, unitPrice: 30_000, vatMode: 'none' }];
+  assert.deepEqual(calculateQuote(lines, 'separate'), { supply: 230_000, vat: 20_000, total: 250_000 });
+  assert.deepEqual(vatShares(lines, 'separate'), [10_000, 10_000, 0]);
+  assert.deepEqual([sharedVat(lines, 'separate'), taxedVat(lines, 'none')], [null, 'included']);
+  assert.deepEqual([sharedVat([], 'none'), sharedVat([{ vatMode: 'included' }], 'none')], ['none', 'included']);
+  const odd = [{ quantity: 1, unitPrice: 5 }, { quantity: 1, unitPrice: 5 }, { quantity: 1, unitPrice: 5, vatMode: 'none' }];
+  assert.equal(vatShares(odd, 'separate').reduce((a, b) => a + b), calculateQuote(odd, 'separate').vat);
 });
 
 test('수량은 소수 한 자리까지 받는다', () => {

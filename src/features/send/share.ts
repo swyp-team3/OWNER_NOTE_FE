@@ -12,7 +12,7 @@ export type SendKind = "quote" | "revised";
 export function sendMessage(kind: SendKind): string {
   return {
     quote: "안녕하세요. 요청하신 견적서 보내 드립니다.\n아래 링크에서 확인 후 수락을 눌러 주세요.",
-    revised: "요청하신 내용을 반영해 견적서를 수정했어요.\n아래 링크에서 확인 부탁드려요.",
+    revised: "요청하신 내용을 반영해 견적서를 수정했어요.\n아래 링크에서 확인 후 수락을 눌러 주세요.",
   }[kind];
 }
 
