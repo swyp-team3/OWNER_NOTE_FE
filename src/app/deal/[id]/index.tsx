@@ -200,20 +200,7 @@ export default function DealDetail() {
               {deal.phone}
             </Info>
           ) : null}
-          {working || (collecting && left > 0) ? (
-            <View className="flex-row gap-2">
-              {working ? (
-                <View className="flex-1">
-                  <Tile label="일정 등록" onPress={workDate.show} />
-                </View>
-              ) : null}
-              {left > 0 ? (
-                <View className="flex-1">
-                  <Tile icon="plus" label="입금 기록" onPress={() => setPaying(deal)} />
-                </View>
-              ) : null}
-            </View>
-          ) : null}
+          {collecting && left > 0 ? <Tile icon="plus" label="입금 기록" onPress={() => setPaying(deal)} /> : null}
         </View>
 
         {askDeposit ? (

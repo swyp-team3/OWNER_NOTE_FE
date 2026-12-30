@@ -10,7 +10,7 @@ import { accountText } from "../../../features/estimate/form";
 import { linkNote, MessageEditor } from "../../../features/send/MessageEditor";
 import { copyText, openSend, quoteLink } from "../../../features/send/share";
 import { shortDate } from "../../../lib/deal/date";
-import { formatWon, paidTotal, remaining, type Deal } from "../../../lib/deal/deal";
+import { formatWon, remaining, type Deal } from "../../../lib/deal/deal";
 import { paymentNotice, TONES, type NoticeTone } from "../../../lib/receivable/paymentNotice";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
@@ -34,7 +34,6 @@ function Body({ deal }: { deal: Deal }) {
     paymentNotice(tone, {
       title: deal.title,
       remaining: formatWon(remaining(deal)),
-      partial: paidTotal(deal) > 0,
       late: due.late,
       account: business ? accountText(business) : "[입금 계좌]",
     });
