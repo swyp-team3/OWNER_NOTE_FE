@@ -21,6 +21,7 @@ const ARTS = {
   pencil: require("../../assets/art/pencil.png"), // 네모 칸: 직접 입력
   mic: require("../../assets/art/mic.png"), // 동그란 마이크
   failed: require("../../assets/art/failed.png"), // 동그란 정리 실패
+  organizing: require("../../assets/art/organizing.png"), // 동그란 정리 중
 };
 export type ArtName = keyof typeof ARTS;
 

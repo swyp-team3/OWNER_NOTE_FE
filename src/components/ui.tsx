@@ -99,6 +99,8 @@ type ScreenProps = {
   fab?: boolean;
   /** 바탕색. 피그마 화면마다 값이 다르다 */
   page?: keyof typeof PAGE;
+  /** 화면 전체에 까는 그림 */
+  backdrop?: ReactNode;
   /** 제목이 작은 머리글(견적서 쓰기, 거래 상세) */
   smallTitle?: boolean;
   /** 제목 아래에 붙어 함께 고정되는 것 */
@@ -111,7 +113,7 @@ type ScreenProps = {
   children: ReactNode;
 };
 
-export function Screen({ title, left, onLeft, right, tab, fab = false, page = "bill", look = "base", smallTitle = false, top, footer, open = false, onEnd, children }: ScreenProps) {
+export function Screen({ title, left, onLeft, right, tab, fab = false, page = "bill", backdrop, look = "base", smallTitle = false, top, footer, open = false, onEnd, children }: ScreenProps) {
   const keyboardUp = useKeyboardUp();
   const insets = useSafeAreaInsets();
   const signedIn = useApp((s) => s.signedIn);
@@ -127,7 +129,8 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, page = "b
       behavior="padding"
       enabled={Platform.OS !== "web"}
     >
-      <View style={{ paddingTop: insets.top, backgroundColor: top ? PAGE.white : back }}>
+      {backdrop}
+      <View style={{ paddingTop: insets.top, backgroundColor: backdrop ? undefined : top ? PAGE.white : back }}>
         {title !== undefined ? (
           <View className={`flex-row items-center justify-center px-16 ${smallTitle ? "h-14" : "h-[30px]"}`}>
             <Text className={smallTitle ? `text-base font-semibold ${make ? "text-neutral-950" : "text-neutral-900"}` : "text-xl font-medium text-neutral-900"} numberOfLines={1} accessibilityRole="header">
