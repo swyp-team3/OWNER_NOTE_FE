@@ -176,13 +176,13 @@ function DateBody({ date: first, time: firstTime = null, withTime = false, picks
             {[null, ...times].map((t) => (
               <Pressable
                 key={t ?? "none"}
-                className={`h-9 justify-center rounded-full border active:opacity-60 ${t === time ? "border-main-line bg-main-tint px-3" : "border-neutral-200 bg-neutral-200 px-[11px]"}`}
+                className={`h-9 justify-center rounded-full border active:opacity-60 ${t === time ? "border-neutral-800 bg-neutral-800 px-3" : "border-neutral-100 bg-neutral-100 px-3"}`}
                 hitSlop={4}
                 accessibilityRole="button"
                 accessibilityState={{ selected: t === time }}
                 onPress={() => setTime(t)}
               >
-                <Text className={`text-sm font-medium ${t === time ? "text-main-deep" : "text-neutral-500"}`}>{t ? timeLabel(t) : "미정"}</Text>
+                <Text className={`text-sm font-medium ${t === time ? "text-white" : "text-neutral-500"}`}>{t ? timeLabel(t) : "미정"}</Text>
               </Pressable>
             ))}
           </ScrollView>

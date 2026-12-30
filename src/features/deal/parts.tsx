@@ -98,13 +98,13 @@ export function Tags<T extends string>({ items, value, weak = false, page = fals
         return (
           <Pressable
             key={key}
-            className={`items-center justify-center rounded-lg active:opacity-60 ${weak ? "h-[30px] px-2.5" : "h-9 px-3.5"} ${on ? "bg-main-soft" : page ? "bg-neutral-200" : "bg-neutral-100"}`}
+            className={`items-center justify-center rounded-full active:opacity-60 ${weak ? "h-[30px] px-2.5" : "h-9 px-3.5"} ${on ? "bg-neutral-800" : page ? "bg-neutral-200" : "bg-neutral-100"}`}
             hitSlop={{ top: weak ? 7 : 4, bottom: weak ? 7 : 4 }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(key)}
           >
-            <Text className={`${weak ? "text-xs" : "text-sm"} ${on ? `${weak ? "font-medium" : "font-semibold"} text-main` : "font-medium text-neutral-500"}`}>{label}</Text>
+            <Text className={`${weak ? "text-xs" : "text-sm"} ${on ? `${weak ? "font-medium" : "font-semibold"} text-white` : "font-medium text-neutral-500"}`}>{label}</Text>
           </Pressable>
         );
       })}
