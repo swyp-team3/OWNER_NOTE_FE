@@ -1,5 +1,5 @@
 import { Redirect, router } from "expo-router";
-import { createContext, useContext, useEffect, useState, type ReactNode, type Ref } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from "react-native";
 import { Art } from "./art";
 import { COLOR, Icon, SHADOW, type IconName } from "./icon";
@@ -113,10 +113,14 @@ type ScreenProps = {
   open?: boolean;
   /** 끝 가까이 내렸을 때 */
   onEnd?: () => void;
+  /** 바뀌면 맨 위로 올린다 */
+  scrollKey?: string;
   children: ReactNode;
 };
 
-export function Screen({ title, left, onLeft, right, tab, fab = false, page = "bill", backdrop, look = "base", smallTitle = false, top, footer, open = false, onEnd, children }: ScreenProps) {
+export function Screen({ title, left, onLeft, right, tab, fab = false, page = "bill", backdrop, look = "base", smallTitle = false, top, footer, open = false, onEnd, scrollKey, children }: ScreenProps) {
+  const scroll = useRef<ScrollView>(null);
+  useEffect(() => scroll.current?.scrollTo({ y: 0, animated: false }), [scrollKey]);
   const keyboardUp = useKeyboardUp();
   const insets = useSafeAreaInsets();
   const signedIn = useApp((s) => s.signedIn);
@@ -167,6 +171,7 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, page = "b
         {top}
       </View>
       <ScrollView
+        ref={scroll}
         className="flex-1"
         contentContainerClassName={`grow gap-3 px-4 ${smallTitle ? "pt-2" : "pt-6"}`}
         contentContainerStyle={{ paddingBottom: tab ? insets.bottom + (fab ? 160 : 100) : 32 }}

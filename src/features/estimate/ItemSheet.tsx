@@ -5,9 +5,9 @@ import { fontOf, Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
 import { Button, ErrorText, Field, Label, Segment, selectAll } from "../../components/ui";
 import { formatNumber, formatWon } from "../../lib/deal/deal";
-import { lineAmount, sharedVat, type VatMode } from "../../lib/quote/calculateQuote";
-import { useApp } from "../../store/useApp";
-import { MAX_LENGTH, readWon, retitle, VAT_ITEMS } from "./form";
+import { lineAmount, type VatMode } from "../../lib/quote/calculateQuote";
+import { useApp, vatFor } from "../../store/useApp";
+import { MAX_LENGTH, readWon, retitle, VAT_HINT, VAT_ITEMS } from "./form";
 import { Duo } from "./parts";
 
 /** index가 null이면 새 품목. check면 빈칸을 처음부터 빨갛게 보인다 */
@@ -26,13 +26,14 @@ function Body({ index, check = false, onClose }: { index: number | null; check?:
   const lines = useApp((s) => s.form?.lines ?? []);
   const title = useApp((s) => s.form?.title ?? "");
   const whole = useApp((s) => s.form?.vatMode ?? "none");
+  const usual = useApp(vatFor); // 새 품목에는 설정의 부가세 기본값이 먼저 들어간다
   const editForm = useApp((s) => s.editForm);
   const old = index === null ? null : lines[index];
   const [name, setName] = useState(old?.name ?? "");
   const [count, setCount] = useState(String(old?.quantity ?? 1));
   const [unit, setUnit] = useState(old?.unit ?? "");
   const [price, setPrice] = useState<number | null>(old?.unitPrice ?? null);
-  const [vat, setVat] = useState<VatMode>(old ? (old.vatMode ?? whole) : (sharedVat(lines, whole) ?? whole));
+  const [vat, setVat] = useState<VatMode>(old ? (old.vatMode ?? whole) : usual);
   const [tried, setTried] = useState(check);
   const quantity = Number(count);
   const step = (by: number) => setCount(String(Math.round((quantity + by) * 10) / 10));
@@ -94,6 +95,7 @@ function Body({ index, check = false, onClose }: { index: number | null; check?:
       <View className="gap-1.5">
         <Label plain text="부가세" />
         <Segment items={VAT_ITEMS} value={vat} onChange={setVat} />
+        <Text className="text-xs text-neutral-600">{VAT_HINT[vat]}</Text>
       </View>
       <View className="flex-row flex-wrap items-center justify-between gap-x-4 rounded-lg bg-neutral-100 px-4 py-3">
         <Text className="text-sm font-medium text-neutral-700">금액</Text>

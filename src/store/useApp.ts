@@ -2,7 +2,7 @@ import { AppState, Platform } from "react-native";
 import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
 import { emptyForm, pricedLines, type BusinessInfo, type EstimateForm, type GivenCustomer } from "../features/estimate/form";
-import { formatWon, nextQuoteNo, settledStage, type Adjustment, type Deal, type Payment, type SendVia } from "../lib/deal/deal";
+import { formatWon, nextQuoteNo, reviseQuote, settledStage, type Adjustment, type Deal, type Payment, type SendVia } from "../lib/deal/deal";
 import type { VatMode } from "../lib/quote/calculateQuote";
 import { todayInSeoul } from "../lib/receivable/receivable";
 import { disk } from "./disk";
@@ -146,11 +146,7 @@ export const useApp = create<State>()(
         if (old) {
           get().update(old.id, () => ({
             ...fields,
-            // 확정한 견적을 고치면 상태는 그대로 두고 고객의 수락을 다시 받는다(needsAccept).
-            // 수락 전이면 고친 견적은 고객이 아직 열지 않은 것으로 본다.
-            ...(old.stage === "sent" && { viewedAt: null, viewCount: 0 }),
-            // 고객이 열어 보기 전에 고친 견적은 처음 보낸 견적처럼 보인다.
-            revisedAt: old.viewedAt || old.revisedAt || old.acceptedAt ? now() : null,
+            ...(old.stage !== "draft" && reviseQuote(old, now())),
           }));
           get().update(old.id, (d) => ({ stage: settledStage(d) }));
           set({ form: null });
@@ -186,7 +182,7 @@ export const useApp = create<State>()(
       remove: (id) => set((s) => ({ deals: s.deals.filter((d) => d.id !== id) })),
       markSent: (id, via) =>
         get().update(id, (d) => ({
-          sentAt: now(),
+          sentAt: d.sentAt ?? now(),
           sentVia: via,
           business: d.business ?? get().business,
           ...(d.stage === "draft" && { stage: "sent" as const }),

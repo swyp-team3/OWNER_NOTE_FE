@@ -38,23 +38,13 @@ export function sharedVat(lines: readonly Pick<QuoteLine, 'vatMode'>[], vatMode:
 export const taxedVat = (lines: readonly Pick<QuoteLine, 'vatMode'>[], vatMode: VatMode): VatMode =>
   sharedVat(lines, vatMode) ?? lines.map((line) => line.vatMode ?? vatMode).find((mode) => mode !== 'none')!;
 
-/** 견적서 줄마다 보여 줄 부가세. 반올림한 차이는 같은 방식의 금액이 있는 마지막 줄에 붙여 합계와 맞춘다. */
-export function vatShares(lines: readonly QuoteLine[], vatMode: VatMode): number[] {
-  const amounts = lines.map(lineAmount);
-  const modes = lines.map((line) => line.vatMode ?? vatMode);
-  const shares = amounts.map((amount, i) => totals(amount, modes[i]).vat);
-  for (const mode of new Set(modes)) {
-    const sum = (values: number[]) => values.reduce((n, value, i) => (modes[i] === mode ? n + value : n), 0);
-    const last = amounts.findLastIndex((amount, i) => amount > 0 && modes[i] === mode);
-    if (last >= 0) shares[last] += totals(sum(amounts), mode).vat - sum(shares);
-  }
-  return shares;
-}
+/** 견적서 줄마다 보여 줄 부가세. 더하면 견적의 부가세와 같다. */
+export const vatShares = (lines: readonly QuoteLine[], vatMode: VatMode): number[] => lines.map((line) => totals(lineAmount(line), line.vatMode ?? vatMode).vat);
 
-// 1원 미만은 반올림하고 수량은 소수 한 자리까지 받는다(기능명세서). 가정, 팀 확인 필요: 부가세는 줄별이 아니라 부가세 방식이 같은 품목의 합계에 한 번 계산한다.
+// 부가세는 품목마다 계산해 더하고, 1원 미만은 반올림한다. 수량은 소수 한 자리까지 받는다(기능명세서 '견적서에 꼭 들어갈 정보').
 export function calculateQuote(lines: readonly QuoteLine[], vatMode: VatMode): QuoteAmounts {
   let sum = 0;
-  const sums = new Map<VatMode, number>([[vatMode, 0]]);
+  const all = totals(0, vatMode);
   lines.forEach((line, i) => {
     assertAmount(line.unitPrice, `${i + 1}번째 줄 단가`);
     if (Number.isInteger(line.quantity)) assertAmount(line.quantity, `${i + 1}번째 줄 수량`);
@@ -63,18 +53,13 @@ export function calculateQuote(lines: readonly QuoteLine[], vatMode: VatMode): Q
       if (typeof line.quantity !== 'number' || !(Math.abs(tenths - Math.round(tenths)) < 1e-6)) throw new RangeError(`${i + 1}번째 줄 수량: 소수 한 자리까지 쓸 수 있습니다`);
       assertAmount(Math.round(tenths) * line.unitPrice, `${i + 1}번째 줄 금액`);
     }
-    const mode = line.vatMode ?? vatMode;
-    sums.set(mode, (sums.get(mode) ?? 0) + lineAmount(line));
     sum += lineAmount(line);
     assertAmount(sum, `${i + 1}번째 줄까지의 합계`);
-  });
-  const all = { supply: 0, vat: 0, total: 0 };
-  for (const [mode, amount] of sums) {
-    const part = totals(amount, mode);
+    const part = totals(lineAmount(line), line.vatMode ?? vatMode);
     all.supply += part.supply;
     all.vat += part.vat;
     all.total += part.total;
-  }
+  });
   assertAmount(all.total, '합계');
   return all;
 }

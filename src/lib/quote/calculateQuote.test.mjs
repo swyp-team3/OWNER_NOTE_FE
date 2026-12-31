@@ -22,8 +22,8 @@ test('부가세를 더한 금액에서 적은 공급가액을 그대로 되찾�
 test('1원 미만은 반올림한다', () => {
   assert.deepEqual(one(10_009, 'separate'), { supply: 10_009, vat: 1_001, total: 11_010 });
   assert.deepEqual(one(10_000, 'included'), { supply: 9_091, vat: 909, total: 10_000 });
-  // 줄별로 반올림하면 부가세가 2가 되는 견적
-  assert.equal(calculateQuote([{ quantity: 1, unitPrice: 5 }, { quantity: 1, unitPrice: 5 }], 'separate').vat, 1);
+  // 부가세는 품목마다 반올림해 더한다
+  assert.deepEqual(calculateQuote([{ quantity: 1, unitPrice: 10_005 }, { quantity: 1, unitPrice: 10_005 }], 'separate'), { supply: 20_010, vat: 2_002, total: 22_012 });
 });
 
 test('부가세 포함: 공급가액+부가세가 입력 금액과 항상 같다', () => {
@@ -55,13 +55,13 @@ test('잘못된 입력은 거부한다', () => {
 
 test('줄마다 나눈 부가세는 합계와 맞고 0원 줄에는 붙지 않는다', () => {
   const lines = [80_000, 80_000, 0].map((unitPrice) => ({ quantity: 1, unitPrice }));
-  assert.deepEqual(vatShares(lines, 'included'), [7273, 7272, 0]);
+  assert.deepEqual(vatShares(lines, 'included'), [7273, 7273, 0]);
   assert.deepEqual(vatShares(lines, 'separate'), [8000, 8000, 0]);
   assert.deepEqual(vatShares(lines, 'none'), [0, 0, 0]);
   assert.deepEqual(vatShares([], 'included'), []);
 });
 
-test('품목마다 부가세가 다르면 방식별로 나누어 더한다', () => {
+test('품목마다 부가세가 달라도 품목별로 계산해 더한다', () => {
   const lines = [{ quantity: 1, unitPrice: 100_000 }, { quantity: 2, unitPrice: 55_000, vatMode: 'included' }, { quantity: 1, unitPrice: 30_000, vatMode: 'none' }];
   assert.deepEqual(calculateQuote(lines, 'separate'), { supply: 230_000, vat: 20_000, total: 250_000 });
   assert.deepEqual(vatShares(lines, 'separate'), [10_000, 10_000, 0]);

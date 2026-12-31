@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, bothTimes, monthCells, shortDate, stamp, timeLabel, weekday, weekEnd } from './date.ts';
-import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES, needsAccept } from './deal.ts';
+import { addDays, addMonths, bothTimes, monthCells, shortDate, stamp, timeLabel, weekday, weekEnd } from './date.ts';
+import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES, needsAccept, dealMonth, reviseQuote } from './deal.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
 
@@ -101,11 +101,27 @@ test('작업을 마친 뒤에 받은 돈이 있으면 선불이 아니다', () =
   assert.equal(isPrepaid({ ...deal, stage: 'done' }), false);
 });
 
-test('확정한 견적을 고치면 다시 수락을 기다리고, 청구한 뒤에는 묻지 않는다', () => {
-  const deal = { stage: 'working', acceptedAt: '2026-12-30T01:00:00.000Z', revisedAt: '2026-12-30T02:00:00.000Z' };
-  assert.equal(needsAccept(deal), true);
-  assert.equal(needsAccept({ ...deal, acceptedAt: '2026-12-30T03:00:00.000Z' }), false);
-  assert.equal(needsAccept({ ...deal, revisedAt: null }), false);
-  assert.equal(needsAccept({ ...deal, stage: 'billing' }), false);
-  assert.equal(needsAccept({ ...deal, stage: 'sent', acceptedAt: null }), false);
+test('보낸 견적을 고치면 수락이 취소되고, 작업 전이면 보냄으로 돌아간다', () => {
+  const at = '2026-12-31T03:00:00.000Z';
+  const deal = { stage: 'confirmed', viewedAt: 'v', viewCount: 2, acceptedAt: 'a', acceptedBy: 'customer', revisedAt: null };
+  const revise = (values) => ({ ...deal, ...values, ...reviseQuote({ ...deal, ...values }, at) });
+  assert.deepEqual(revise({}), { stage: 'sent', viewedAt: null, viewCount: 0, acceptedAt: null, acceptedBy: null, revisedAt: at });
+  assert.equal(statusLabel(revise({})), '보냄');
+  assert.equal(needsAccept(revise({})), false);
+  for (const stage of ['working', 'done']) {
+    assert.equal(revise({ stage }).stage, stage);
+    assert.equal(revise({ stage }).viewedAt, null);
+    assert.equal(needsAccept({ ...deal, stage }), false);
+    assert.equal(needsAccept(revise({ stage })), true);
+  }
+  assert.equal(needsAccept({ stage: 'billing', acceptedAt: null }), false);
+  // 고객이 아직 열지 않은 견적은 처음 보낸 것처럼 둔다.
+  assert.equal(revise({ stage: 'sent', viewedAt: null, acceptedAt: null }).revisedAt, null);
+});
+
+test('견적 목록의 달: 처음 보낸 날의 서울 날짜, 아직 보내지 않았으면 이번 달', () => {
+  assert.equal(dealMonth({ sentAt: '2026-11-30T14:59:00Z' }, '2026-12'), '2026-11');
+  assert.equal(dealMonth({ sentAt: '2026-11-30T15:00:00Z' }, '2026-12'), '2026-12');
+  assert.equal(dealMonth({ sentAt: null }, '2027-01'), '2027-01');
+  assert.deepEqual([addMonths('2026-12', 1), addMonths('2026-01', -1)], ['2027-01', '2025-12']);
 });

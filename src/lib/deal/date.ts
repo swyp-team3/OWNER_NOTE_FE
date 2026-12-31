@@ -6,6 +6,12 @@ export function addDays(date: string, days: number): string {
   return new Date(utc(date).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** '2026-12'에서 달을 옮긴다 */
+export function addMonths(month: string, step: number): string {
+  const [year, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, m - 1 + step, 1)).toISOString().slice(0, 7);
+}
+
 export function weekday(date: string): string {
   return DAYS[utc(date).getUTCDay()];
 }

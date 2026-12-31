@@ -10,13 +10,12 @@ import { Badge, Button, Card, Line, NotFound, Pair, Row, Screen, TextLink } from
 import { BusinessAsk } from "../../../features/deal/BusinessForm";
 import { Amounts, DealHead, DueSheet, PaymentSheet, Rule, Tile, useDue } from "../../../features/deal/parts";
 import { useFinishWork } from "../../../features/deal/useFinishWork";
-import { depositSplit, followDue, missingBusiness, vatLabel } from "../../../features/estimate/form";
+import { depositSplit, missingBusiness } from "../../../features/estimate/form";
 import { call, text } from "../../../features/send/share";
 import { SendSheet } from "../../../features/send/SendSheet";
 import { longDate, shortDate, stampDay, workLabel } from "../../../lib/deal/date";
 import { isPrepaid, currentStep, dealName, formatWon, needsAccept, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
-import { lineAmount } from "../../../lib/quote/calculateQuote";
-import { todayInSeoul } from "../../../lib/receivable/receivable";
+import { lineAmount, taxedVat } from "../../../lib/quote/calculateQuote";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
 const now = () => new Date().toISOString();
@@ -77,9 +76,7 @@ export default function DealDetail() {
     { label: "견적서 발송" },
     {
       label: "견적서 확정",
-      note: again
-        ? "고친 견적서를 고객이 아직 수락하지 않았어요"
-        : deal.acceptedAt
+      note: deal.acceptedAt
         ? `${stampDay(deal.acceptedAt)} ${deal.acceptedBy === "owner" ? "직접 확정" : "고객이 수락"}`
         : deal.viewedAt
           ? `${stampDay(deal.viewedAt)} 고객이 견적서를 열어 봤어요`
@@ -145,7 +142,7 @@ export default function DealDetail() {
           <View className="gap-2">
             <Text className="text-sm font-semibold text-neutral-700">주요 일정</Text>
             <View className="gap-1">
-              <Plan label={deal.doneAt ? "작업일" : "작업 예정일"} value={workLabel(deal.workDate, deal.workTime, true)} onPress={working ? workDate.show : undefined} />
+              <Plan label={deal.doneAt ? "작업일" : "작업 예정일"} value={workLabel(deal.workDate, deal.workTime, true)} onPress={!working ? undefined : deal.workDate ? edit : workDate.show} />
               {stage !== "paid" || deal.dueDate ? (
                 <Plan label="입금 예정일" value={deal.dueDate ? `${longDate(deal.dueDate)}${stage === "paid" ? "" : ` · ${due(deal).badge}`}` : ""} onPress={stage === "paid" ? undefined : () => setDating(deal)} />
               ) : null}
@@ -255,7 +252,7 @@ export default function DealDetail() {
               <Row key={i} label={line.quantity !== 1 ? `${line.name} × ${line.quantity}${line.unit}` : line.name} value={formatWon(lineAmount(line))} />
             ))}
             <Line />
-            <Row label={`합계 (부가세 ${vatLabel(deal)})`} value={formatWon(total)} />
+            <Row label={`합계 (부가세 ${taxedVat(deal.lines, deal.vatMode) === "none" ? "미적용" : "포함"})`} value={formatWon(total)} />
           </Pressable>
         ) : (
           <TextLink center label="견적서 보기 ›" onPress={() => router.push(`/estimate/${deal.id}/preview`)} />
@@ -280,7 +277,7 @@ export default function DealDetail() {
       <Sheet open={menu.open} onClose={menu.hide} title="거래 메뉴">
         {canEdit ? <MenuItem
           title="견적서 수정하기"
-          text={waiting ? "고친 뒤 고객에게 다시 알려요" : "고치면 고객에게 다시 수락을 받아요"}
+          text={waiting ? "고친 뒤 고객에게 다시 알려요" : "고치면 고객 수락이 취소되고 다시 수락받아야 해요\n작업 중인 거래는 작업 중 상태가 그대로 유지돼요"}
           onPress={() => {
             menu.hide();
             edit();
@@ -314,7 +311,7 @@ export default function DealDetail() {
           />
         </Pair>
       </Dialog>
-      <Dialog open={tellAgain.open} onClose={tellAgain.hide} title="고친 견적서를 다시 보낼까요?" text={again ? "고객이 링크에서 다시 수락하면 확정돼요.\n작업은 그대로 이어 갈 수 있어요." : "보내지 않아도 고객이 받은 링크에서\n고친 내용을 볼 수 있어요."}>
+      <Dialog open={tellAgain.open} onClose={tellAgain.hide} title="고친 견적서를 다시 보낼까요?" text={"보내지 않아도 고객이 받은 링크에서\n고친 내용을 볼 수 있어요.\n이미 수락한 견적은 수락이 취소되고,\n고객이 다시 수락해야 해요."}>
         <Pair>
           <Button label="나중에" kind="plain" onPress={tellAgain.hide} />
           <Button
@@ -381,7 +378,7 @@ export default function DealDetail() {
         date={deal.workDate}
         time={deal.workTime}
         onSave={(date, time) => {
-          update(deal.id, (d) => ({ workDate: date, workTime: time, ...(d.dueDate && date && { dueDate: followDue(d.dueDate, d.workDate, date, todayInSeoul()) }) }));
+          update(deal.id, () => ({ workDate: date, workTime: time }));
           say(`작업 일정을 저장했어요 · ${workLabel(date, time)}`);
         }}
       />

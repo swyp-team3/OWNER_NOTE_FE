@@ -1,19 +1,19 @@
 import { depositDue, type Deal, type DealLine, type Deposit } from '../../lib/deal/deal.ts';
 import type { ParsedQuote } from '../../lib/parse/parseQuoteText.ts';
-import { calculateQuote, sharedVat, type QuoteAmounts, type VatMode } from '../../lib/quote/calculateQuote.ts';
+import { calculateQuote, type QuoteAmounts, type VatMode } from '../../lib/quote/calculateQuote.ts';
 
 /** 입력 칸의 최대 글자 수. 백엔드 견적 입력 검증(OWNER_NOTE_BE PR #20)과 같다. */
 export const MAX_LENGTH = { title: 100, name: 100, phone: 20, address: 255, bizNumber: 12, item: 200, note: 1000, account: 50 };
 
 export const VAT_LABEL: Record<VatMode, string> = { separate: '별도', included: '포함', none: '미적용' };
 
-export const VAT_ITEMS = (['separate', 'included', 'none'] as VatMode[]).map((key) => ({ key, label: VAT_LABEL[key] }));
-
-/** 견적의 부가세 이름. 품목마다 다르면 '품목별' */
-export const vatLabel = ({ lines, vatMode }: { lines: readonly { vatMode?: VatMode }[]; vatMode: VatMode }): string => {
-  const shared = sharedVat(lines, vatMode);
-  return shared ? VAT_LABEL[shared] : '품목별';
+export const VAT_HINT: Record<VatMode, string> = {
+  separate: '별도: 품목 금액에 부가세 10%를 더해요',
+  included: '포함: 품목 금액에 부가세가 들어 있어요',
+  none: '미적용: 부가세를 계산하지 않아요',
 };
+
+export const VAT_ITEMS = (['separate', 'included', 'none'] as VatMode[]).map((key) => ({ key, label: VAT_LABEL[key] }));
 
 export type LineForm = { name: string; quantity: number; unit: string; unitPrice: number | null; vatMode?: VatMode };
 export type EstimateForm = {

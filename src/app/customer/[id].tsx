@@ -35,7 +35,7 @@ export default function CustomerView() {
   const total = quoteTotal(deal);
   const waiting = deal.stage === "sent" || needsAccept(deal);
   // 수락한 뒤에 고친 견적은 바뀐 견적서를 보여 주고 다시 수락을 받는다.
-  const revised = deal.revisedAt !== null && (!deal.acceptedAt || deal.revisedAt > deal.acceptedAt);
+  const revised = deal.revisedAt !== null && !deal.acceptedAt;
 
   const account = business?.account ? (
     <View className="gap-3 rounded-lg bg-white p-4">
@@ -111,7 +111,7 @@ export default function CustomerView() {
           {revised ? (
             <View className="gap-1 rounded-lg bg-neutral-800 p-4">
               <Text className="text-base font-semibold text-white">견적이 수정됐어요</Text>
-              <Text className="text-sm text-neutral-200">{stampDay(deal.revisedAt!)} · 수정된 견적서를 확인해 주세요</Text>
+              <Text className="text-sm text-neutral-200">{stampDay(deal.revisedAt!)} · {waiting ? "확인 후 수락을 눌러 주세요" : "수정된 견적서를 확인해 주세요"}</Text>
             </View>
           ) : (
             <>

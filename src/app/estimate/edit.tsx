@@ -6,9 +6,9 @@ import { Text } from "../../components/text";
 import { DateSheet } from "../../components/calendar";
 import { COLOR, Icon } from "../../components/icon";
 import { useOpen, LeaveDialog } from "../../components/overlay";
-import { Button, Chips, ErrorText, Field, goBack, Label, Line, MakeSteps, Screen, Segment } from "../../components/ui";
+import { Button, Chips, ErrorText, Field, goBack, Label, Line, MakeSteps, Screen } from "../../components/ui";
 import { useToday } from "../../components/useToday";
-import { dealToForm, depositSplit, formAmounts, formErrors, readWon, VAT_ITEMS, VAT_LABEL, type EstimateForm } from "../../features/estimate/form";
+import { dealToForm, depositSplit, formAmounts, formErrors, readWon, VAT_LABEL, type EstimateForm } from "../../features/estimate/form";
 import { CUSTOMER_TYPES, CustomerSheet, NoteSheet, WorkSheet } from "../../features/estimate/InfoSheets";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
 import { BottomBar, Panel } from "../../features/estimate/parts";
@@ -177,7 +177,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
                     <Text className="text-xs text-neutral-600">
                       {line.quantity}
                       {line.unit} × {line.unitPrice === null ? "금액 없음" : formatWon(line.unitPrice)}
-                      {vat ? "" : ` · 부가세 ${VAT_LABEL[line.vatMode ?? form.vatMode]}`}
+                      {` · 부가세 ${VAT_LABEL[line.vatMode ?? form.vatMode]}`}
                     </Text>
                   </View>
                   <Text className={`text-base font-semibold ${tried && line.unitPrice === null ? "text-danger" : "text-neutral-950"}`}>
@@ -190,11 +190,6 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
           </View>
           {errors?.lines ? <ErrorText text={errors.lines} /> : null}
           <Line />
-          <View className="gap-1.5">
-            <Label plain text="부가세" />
-            <Segment items={VAT_ITEMS} value={vat} onChange={(vatMode) => editForm({ vatMode, lines: form.lines.map(({ vatMode: _, ...line }) => line) })} />
-            <Text className="text-xs text-neutral-600">{vat ? "품목마다 다르면 품목을 눌러 바꿀 수 있어요" : "품목마다 달라요. 여기서 고르면 모든 품목에 똑같이 적용돼요"}</Text>
-          </View>
           {amounts ? (
             <>
               <View className="gap-1">

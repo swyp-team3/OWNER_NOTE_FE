@@ -39,7 +39,7 @@ export type Deal = {
   deducted: Adjustment[];
   payments: Payment[];
   createdAt: string;
-  sentAt: string | null;
+  sentAt: string | null; // 견적서를 처음 보낸 시각. 다시 보내도 그대로 둔다
   sentVia: SendVia | null;
   viewedAt: string | null;
   viewCount: number;
@@ -77,10 +77,27 @@ export function statusLabel(deal: Pick<Deal, 'stage' | 'viewedAt'>): Status | '�
   return deal.stage === 'sent' ? (deal.viewedAt ? '고객 열람' : '보냄') : STATUS[deal.stage];
 }
 
-/** 수락한 견적을 고쳐 고객의 수락을 다시 기다리는지. 작업 상태는 그대로 둔다(전체 6차 회의 12-30). */
-export function needsAccept(deal: Pick<Deal, 'stage' | 'acceptedAt' | 'revisedAt'>): boolean {
-  return ['confirmed', 'working', 'done'].includes(deal.stage) && deal.acceptedAt !== null && deal.revisedAt !== null && deal.revisedAt > deal.acceptedAt;
+/** 작업 중이거나 작업을 마친 거래의 견적을 고쳐 고객의 수락을 다시 기다리는지 */
+export function needsAccept(deal: Pick<Deal, 'stage' | 'acceptedAt'>): boolean {
+  return ['working', 'done'].includes(deal.stage) && deal.acceptedAt === null;
 }
+
+/** 보낸 견적을 고치면 수락이 취소된다. 작업 전이면 '보냄'으로 돌아가고, 작업 중부터는 상태를 그대로 둔다(기능명세서 '보낸 견적 고치기' 12-31). */
+export function reviseQuote(deal: Pick<Deal, 'stage' | 'viewedAt' | 'revisedAt' | 'acceptedAt'>, at: string): Partial<Deal> {
+  return {
+    acceptedAt: null,
+    acceptedBy: null,
+    // 고친 견적은 고객이 아직 열지 않은 것으로 본다.
+    viewedAt: null,
+    viewCount: 0,
+    ...(['sent', 'confirmed'].includes(deal.stage) && { stage: 'sent' as const }),
+    // 고객이 열어 보기 전에 고친 견적은 처음 보낸 견적처럼 보인다.
+    revisedAt: deal.viewedAt || deal.revisedAt || deal.acceptedAt ? at : null,
+  };
+}
+
+/** 견적 목록에서 거래가 놓이는 달(YYYY-MM). 견적서를 처음 보낸 날 기준이고, 아직 보내지 않은 견적은 이번 달에 둔다. */
+export const dealMonth = (deal: Pick<Deal, 'sentAt'>, thisMonth: string): string => (deal.sentAt ? todayInSeoul(new Date(deal.sentAt)).slice(0, 7) : thisMonth);
 
 /** 고객 이름. 사업자면 상호를 붙인다. 둘 다 없으면 빈 글 */
 export function fullName(deal: Pick<Deal, 'customerName' | 'customerType' | 'company'>): string {
