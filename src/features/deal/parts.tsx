@@ -20,7 +20,7 @@ export const openDeal = (deal: Deal) =>
 export function useDue() {
   const today = useToday();
   return (deal: Pick<Deal, "dueDate">) => ({
-    label: deal.dueDate ? dueLabel(deal.dueDate, today) : "예정일 미정",
+    label: deal.dueDate ? dueLabel(deal.dueDate, today) : "입금일 미정",
     badge: deal.dueDate ? dueLabel(deal.dueDate, today).replace("지남", "지연") : "미정",
     late: deal.dueDate !== null && deal.dueDate < today,
     today: deal.dueDate === today,

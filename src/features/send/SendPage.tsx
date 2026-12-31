@@ -60,7 +60,7 @@ export function SendPage({ title, deal, paper, message, onMessage, onSent, child
             onPress={() => void send("kakao")}
           >
             <Art name="kakao" size={18} />
-            <Text className="text-base font-medium text-black/[0.85]">카카오로 계속하기</Text>
+            <Text className="text-base font-medium text-black/[0.85]">카카오로 보내기</Text>
           </Pressable>
           <Twin>
             <Tile tone="white" label="문자로 보내기" disabled={empty} onPress={() => void send("sms")} />

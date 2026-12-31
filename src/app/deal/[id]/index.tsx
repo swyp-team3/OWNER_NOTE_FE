@@ -113,7 +113,7 @@ export default function DealDetail() {
     },
     {
       label: "입금 확인",
-      note: deal.dueDate ? `입금 예정일 ${shortDate(deal.dueDate)}` : "입금 예정일 미정",
+      note: deal.dueDate ? `입금 예정일 ${shortDate(deal.dueDate)}` : "입금일 미정",
       action: <Button small kind="step" label="입금 완료" onPress={() => setPaying(deal)} />,
       more: deal.dueDate ? (
         <Button small kind="white" label="입금 안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />
