@@ -10,8 +10,7 @@ import { useToday } from "../components/useToday";
 import { useFinishList } from "../features/deal/FinishSheet";
 import { useDue } from "../features/deal/parts";
 import { StageCard } from "../features/deal/StageCard";
-import { shortDate } from "../lib/deal/date";
-import { formatWon, isReceivable, remaining, type Deal } from "../lib/deal/deal";
+import { formatWon, isReceivable, isToday, remaining, type Deal } from "../lib/deal/deal";
 import { useApp } from "../store/useApp";
 
 const TILES: { key: "confirmed" | "working" | "billing"; label: string; art: ArtName }[] = [
@@ -40,9 +39,7 @@ export default function Home() {
   const waiting = deals.filter(isReceivable);
   const late = waiting.filter((d) => due(d).late).length;
 
-  // 가정, 팀 확인 필요: 예정일이 오늘이거나 지난 청구와, 작업일이 오늘이거나 지난 작업을 '오늘 처리할 거래'로 본다.
-  const dayOf = (d: Deal) => (d.stage === "working" ? d.workDate : d.dueDate) ?? "";
-  const todo = [...billing, ...working].filter((d) => dayOf(d) && dayOf(d) <= today).sort((a, b) => dayOf(a).localeCompare(dayOf(b)));
+  const todo = [...billing, ...working].filter((d) => isToday(d, today));
   const first = deals.length === 0;
 
   return (
@@ -148,20 +145,14 @@ export default function Home() {
                   deal={deal}
                   amount
                   badge={<Badge tone="main" text={`입금 ${due(deal).label}`} />}
-                  action={
-                    deal.stage === "done" ? (
-                      <Button small kind="plain" label="청구서" accessibilityLabel="청구서 보내기" onPress={() => router.push(`/deal/${deal.id}/bill`)} />
-                    ) : (
-                      <Button small kind="plain" label="입금안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />
-                    )
-                  }
+                  action={<Button small kind="plain" label="입금안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />}
                 />
               ) : (
                 <StageCard
                   key={deal.id}
                   deal={deal}
                   amount
-                  badge={<Badge text={deal.workDate === today ? "오늘 작업 시작" : `${shortDate(deal.workDate!, true)} 작업`} />}
+                  badge={<Badge text="오늘 작업 시작" />}
                   action={<Button small kind="plain" label="작업 완료" onPress={() => work.finish(deal)} />}
                 />
               ),

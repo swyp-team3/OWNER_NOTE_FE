@@ -19,12 +19,14 @@ type Props = {
   message: string;
   onMessage: (text: string) => void;
   onSent: (copied: boolean) => void;
+  /** 보내기 직전에 확인한다. 글을 돌려주면 보내지 않고 그 글을 알린다. */
+  blocked?: () => string | undefined;
   /** 메시지 위에 두는 것(입금 안내의 말투) */
   children?: ReactNode;
 };
 
 /** 메시지를 그 자리에서 고치고 보낼 방법을 고르는 화면(16-d 청구서 보내기, 18 입금 안내 보내기) */
-export function SendPage({ title, deal, paper, message, onMessage, onSent, children }: Props) {
+export function SendPage({ title, deal, paper, message, onMessage, onSent, blocked, children }: Props) {
   const business = useBusinessOf(deal);
   const say = useApp((s) => s.say);
   const due = useDue()(deal);
@@ -33,6 +35,8 @@ export function SendPage({ title, deal, paper, message, onMessage, onSent, child
   const empty = !message.trim();
 
   const send = async (via: SendVia) => {
+    const reason = blocked?.();
+    if (reason) return say(reason);
     const result = await openSend(via, deal.phone, `${message.trim()}\n\n${link}`);
     if (result === "failed") return say("보내지 못했어요. 연결을 확인해 주세요", () => void send(via), "다시 시도");
     onSent(result === "copied");

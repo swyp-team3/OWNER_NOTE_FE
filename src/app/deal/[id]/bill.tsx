@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Icon, COLOR, type IconName } from "../../../components/icon";
@@ -30,6 +30,8 @@ export default function Bill() {
   const [dating, setDating] = useState<Deal | null>(null);
   const ask = useOpen();
   if (!deal) return <NotFound />;
+  // 보낸 청구서는 고치지 못한다. 보낸 뒤 뒤로 가기로 돌아와도 보기 화면으로 넘긴다.
+  if (deal.billedAt) return <Redirect href={`/deal/${deal.id}/bill-preview`} />;
   const left = remaining(deal);
 
   return (

@@ -13,7 +13,7 @@ export type Tab = "home" | "list" | "settle" | "settings";
 const TABS: { key: Tab; label: string; icon: IconName; href: "/" | "/list" | "/settle" | "/settings" }[] = [
   { key: "home", label: "홈", icon: "home", href: "/" },
   { key: "list", label: "견적", icon: "file-text", href: "/list" },
-  { key: "settle", label: "결제", icon: "credit-card", href: "/settle" },
+  { key: "settle", label: "정산", icon: "credit-card", href: "/settle" },
   { key: "settings", label: "마이", icon: "user", href: "/settings" },
 ];
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, addMonths, bothTimes, monthCells, shortDate, stamp, timeLabel, weekday, weekEnd } from './date.ts';
-import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES, needsAccept, dealMonth, reviseQuote } from './deal.ts';
+import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES, needsAccept, dealMonth, reviseQuote, changeDeal, isToday } from './deal.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
 
@@ -124,4 +124,21 @@ test('견적 목록의 달: 처음 보낸 날의 서울 날짜, 아직 보내지
   assert.equal(dealMonth({ sentAt: '2026-11-30T15:00:00Z' }, '2026-12'), '2026-12');
   assert.equal(dealMonth({ sentAt: null }, '2027-01'), '2027-01');
   assert.deepEqual([addMonths('2026-12', 1), addMonths('2026-01', -1)], ['2027-01', '2025-12']);
+});
+
+test('상태가 바뀐 시각은 상태가 바뀔 때만 움직인다', () => {
+  const deal = { ...base, stage: 'sent', viewedAt: null, changedAt: 'a' };
+  assert.equal(changeDeal(deal, { title: '고침' }, 'b').changedAt, 'a');
+  assert.equal(changeDeal({ ...deal, stage: 'working' }, { payments: [{ amount: 1 }], stage: 'working' }, 'b').changedAt, 'a');
+  assert.equal(changeDeal(deal, { viewedAt: 'b' }, 'b').changedAt, 'b'); // 보냄에서 고객 열람으로
+  assert.equal(changeDeal(deal, { stage: 'confirmed' }, 'b').changedAt, 'b');
+  assert.equal(changeDeal({ ...deal, stage: 'paid', changedAt: 'b' }, { stage: 'billing', changedAt: 'a' }, 'c').changedAt, 'a'); // 되돌리기
+});
+
+test('오늘 처리할 거래는 작업일이나 입금 예정일이 오늘인 거래만', () => {
+  const [today, past] = ['2027-01-01', '2026-12-31'];
+  for (const [stage, workDate, dueDate, want] of [
+    ['working', today, null, true], ['working', past, today, false], ['confirmed', today, today, false],
+    ['done', past, today, true], ['billing', null, today, true], ['billing', today, past, false], ['paid', today, today, false],
+  ]) assert.equal(isToday({ stage, workDate, dueDate }, today), want, `${stage} ${workDate} ${dueDate}`);
 });

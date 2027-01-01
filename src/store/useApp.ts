@@ -2,7 +2,7 @@ import { AppState, Platform } from "react-native";
 import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
 import { emptyForm, pricedLines, type BusinessInfo, type EstimateForm, type GivenCustomer } from "../features/estimate/form";
-import { formatWon, nextQuoteNo, reviseQuote, settledStage, type Adjustment, type Deal, type Payment, type SendVia } from "../lib/deal/deal";
+import { changeDeal, formatWon, nextQuoteNo, reviseQuote, settledStage, type Adjustment, type Deal, type Payment, type SendVia } from "../lib/deal/deal";
 import type { VatMode } from "../lib/quote/calculateQuote";
 import { todayInSeoul } from "../lib/receivable/receivable";
 import { disk } from "./disk";
@@ -169,7 +169,7 @@ export const useApp = create<State>()(
         set({ deals: [deal, ...deals], form: { ...form, dealId: deal.id } });
       },
 
-      update: (id, change) => set((s) => ({ deals: s.deals.map((d) => (d.id === id ? { ...d, changedAt: now(), ...change(d) } : d)) })),
+      update: (id, change) => set((s) => ({ deals: s.deals.map((d) => (d.id === id ? changeDeal(d, change(d), now()) : d)) })),
       updateWithUndo: (id, change, text) => {
         const before = get().deals.find((d) => d.id === id);
         if (!before) return;
@@ -177,7 +177,12 @@ export const useApp = create<State>()(
         // 이 동작이 바꾼 칸만 되돌린다. 그 뒤에 넣은 추가 금액 같은 것은 지키고, 상태는 남은 금액에 맞춘다.
         const old = Object.fromEntries(Object.keys(changed).map((key) => [key, before[key as keyof Deal]])) as Partial<Deal>;
         get().update(id, () => changed);
-        get().say(text, () => get().update(id, (d) => ({ ...old, stage: settledStage({ ...d, ...old }) })));
+        get().say(text, () =>
+          get().update(id, (d) => {
+            const stage = settledStage({ ...d, ...old });
+            return { ...old, stage, ...(stage === before.stage && { changedAt: before.changedAt }) };
+          }),
+        );
       },
       remove: (id) => set((s) => ({ deals: s.deals.filter((d) => d.id !== id) })),
       markSent: (id, via) =>

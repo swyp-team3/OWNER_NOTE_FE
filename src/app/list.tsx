@@ -7,16 +7,15 @@ import { useSwipe } from "../components/useSwipe";
 import { useToday } from "../components/useToday";
 import { Dialog, Sheet, useOpen } from "../components/overlay";
 import { Badge, Button, Empty, Pair, Screen } from "../components/ui";
-import { openDeal, useDue } from "../features/deal/parts";
-import { addMonths, shortDate, stampDay } from "../lib/deal/date";
-import { dealMonth, dealName, formatWon, lastPaidDate, needsAccept, paidTotal, quoteTotal, remaining, STATUSES, statusLabel, type Deal } from "../lib/deal/deal";
+import { openDeal } from "../features/deal/parts";
+import { addMonths, stampDay } from "../lib/deal/date";
+import { dealMonth, dealName, formatWon, paidTotal, quoteTotal, remaining, STATUSES, statusLabel, type Deal } from "../lib/deal/deal";
 import { useApp } from "../store/useApp";
 
 // 22 견적 목록(한 달씩), 22-a 상태 고르기, 22-b 완전히 지우기, 22-c 거래 없는 달. 쓰다 만 견적은 작성 중으로 나온다.
 export default function List() {
   const deals = useApp((s) => s.deals);
   const { remove, say } = useApp.getState();
-  const due = useDue();
   const [status, setStatus] = useState<ReturnType<typeof statusLabel> | null>(null);
   const [erasing, setErasing] = useState<Deal | null>(null);
   const picker = useOpen();
@@ -28,14 +27,6 @@ export default function List() {
   const inMonth = deals.filter((d) => dealMonth(d, thisMonth) === month);
   const items = inMonth.filter((d) => !status || statusLabel(d) === status).sort((a, b) => b.changedAt.localeCompare(a.changedAt));
 
-  const note = (d: Deal) => {
-    if (d.stage === "draft") return `${stampDay(d.changedAt)} 저장`;
-    if (d.stage === "sent") return d.viewedAt ? `${stampDay(d.viewedAt)} 열람 (${d.viewCount}회)` : `${stampDay(d.sentAt!)} 보냄`;
-    if (d.stage === "done") return `${stampDay(d.doneAt!)} 작업 완료`;
-    if (d.stage === "billing") return [d.billedAt && `${stampDay(d.billedAt)} 청구`, d.dueDate ? `입금 예정 ${due(d).label}` : "예정일 미정"].filter(Boolean).join(" · ");
-    if (d.stage === "paid") return d.payments.length ? `${shortDate(lastPaidDate(d)!)} 받음` : `${stampDay(d.doneAt!)} 완료`;
-    return [needsAccept(d) && d.revisedAt && `${stampDay(d.revisedAt)} 수정`, d.acceptedAt && `${stampDay(d.acceptedAt)} ${d.acceptedBy === "owner" ? "확정" : "수락"}`, d.workDate && `작업 ${shortDate(d.workDate)}`].filter(Boolean).join(" · ");
-  };
   const amount = (d: Deal) => {
     if (d.stage === "paid") return paidTotal(d) ? `${formatWon(paidTotal(d))} 받음` : "받을 돈 없음";
     return ["done", "billing"].includes(d.stage) || paidTotal(d) ? `남은 금액 ${formatWon(remaining(d))}` : formatWon(quoteTotal(d));
@@ -85,7 +76,7 @@ export default function List() {
         <View key={deal.id} className="gap-2 rounded-lg bg-white p-4">
           <View className="flex-row items-center justify-between gap-2">
             <Badge tone={["working", "done", "billing"].includes(deal.stage) ? "main" : "gray"} text={statusLabel(deal)} />
-            <Text className="shrink text-right text-xs text-neutral-500">{note(deal)}</Text>
+            <Text className="shrink text-right text-xs text-neutral-500">{stampDay(deal.changedAt)}</Text>
           </View>
           <Text className="text-base font-semibold text-neutral-900">{dealName(deal) || "제목 없는 견적"}</Text>
           <Text className="text-base font-semibold text-neutral-900">{amount(deal)}</Text>

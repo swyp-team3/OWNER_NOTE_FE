@@ -25,13 +25,14 @@ function Body({ deal: saved }: { deal: Deal }) {
       paper="bill"
       message={message}
       onMessage={setMessage}
+      blocked={() => (useApp.getState().deals.find((d) => d.id === deal.id)?.billedAt ? "이미 보낸 청구서예요" : undefined)}
       onSent={(copied) => {
         if (copied) say("문구를 복사했어요. 카카오톡에 붙여 보내 주세요");
         update(deal.id, (d) => {
           const at = new Date().toISOString();
           // 청구서를 보냈으면 작업은 끝난 것이다.
-          const next = { ...d, stage: d.stage === "working" ? ("done" as const) : d.stage, doneAt: d.doneAt ?? at, billedAt: at, billNo: deal.billNo, business: d.business ?? useApp.getState().business };
-          return { ...next, stage: settledStage(next), changedAt: at };
+          const change = { stage: d.stage === "working" ? ("done" as const) : d.stage, doneAt: d.doneAt ?? at, billedAt: at, billNo: deal.billNo, business: d.business ?? useApp.getState().business };
+          return { ...change, stage: settledStage({ ...d, ...change }) };
         });
         router.dismissTo("/");
         router.push(`/deal/${deal.id}/bill-sent`);

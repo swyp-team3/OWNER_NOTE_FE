@@ -258,7 +258,7 @@ export default function DealDetail() {
           <TextLink center label="견적서 보기 ›" onPress={() => router.push(`/estimate/${deal.id}/preview`)} />
         )}
 
-        {stage === "billing" ? <Button label={deal.billedAt ? "청구서 고치기 · 다시 보내기" : "청구서 보내기"} kind="white" onPress={() => router.push(`/deal/${deal.id}/bill`)} /> : null}
+        {stage === "billing" ? <Button label={deal.billedAt ? "보낸 청구서 보기" : "청구서 보내기"} kind="white" onPress={() => router.push(`/deal/${deal.id}/${deal.billedAt ? "bill-preview" : "bill"}`)} /> : null}
         {prepaid && !paid ? (
           <Pressable
             className="flex-row items-center gap-4 rounded-xl bg-white p-4 active:bg-neutral-200"

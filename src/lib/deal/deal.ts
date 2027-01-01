@@ -49,7 +49,7 @@ export type Deal = {
   billedAt: string | null;
   skippedAt: string | null; // 청구서 없이 넘어간 시각
   revisedAt: string | null; // 고객이 열어 봤거나 확정한 견적을 고친 시각
-  changedAt: string; // 마지막으로 바뀐 시각(목록의 최근 활동 순)
+  changedAt: string; // 상태가 바뀐 시각(견적 목록의 날짜와 최근 활동 순)
   form?: EstimateForm; // 작성 중인 견적의 쓰던 칸 그대로
 };
 
@@ -76,6 +76,16 @@ const STATUS: Record<Exclude<Stage, 'sent'>, Status | '작성 중'> = {
 export function statusLabel(deal: Pick<Deal, 'stage' | 'viewedAt'>): Status | '작성 중' {
   return deal.stage === 'sent' ? (deal.viewedAt ? '고객 열람' : '보냄') : STATUS[deal.stage];
 }
+
+/** 거래를 바꾼다. 상태(statusLabel)가 그대로인 변경은 changedAt을 건드리지 않는다(PM 2027-01-01). */
+export function changeDeal(deal: Deal, change: Partial<Deal>, at: string): Deal {
+  const next = { ...deal, ...change };
+  return { ...next, changedAt: statusLabel(next) === statusLabel(deal) ? deal.changedAt : (change.changedAt ?? at) };
+}
+
+/** 홈의 '오늘 처리할 거래': 작업일이 오늘인 작업 중 거래와, 입금 예정일이 오늘인 작업을 마친 거래(PM 2027-01-01) */
+export const isToday = (deal: Pick<Deal, 'stage' | 'workDate' | 'dueDate'>, today: string): boolean =>
+  deal.stage === 'working' ? deal.workDate === today : ['done', 'billing'].includes(deal.stage) && deal.dueDate === today;
 
 /** 작업 중이거나 작업을 마친 거래의 견적을 고쳐 고객의 수락을 다시 기다리는지 */
 export function needsAccept(deal: Pick<Deal, 'stage' | 'acceptedAt'>): boolean {
