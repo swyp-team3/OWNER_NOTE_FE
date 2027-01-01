@@ -11,9 +11,9 @@ export function MessageEditor({ value, note, max, onSave, onCancel }: { value: s
   const [text, setText] = useState(value);
   return (
     <>
-      <View className="gap-2 rounded-xl border-[1.5px] border-main bg-white p-[14.5px]">
+      <View className="gap-2 rounded-xl border-[1.5px] border-main bg-white p-[0.90625rem]">
         <TextInput
-          className="min-h-[102px] p-0 text-base text-neutral-950"
+          className="min-h-[6.375rem] p-0 text-base text-neutral-950"
           accessibilityLabel="보낼 메시지"
           autoFocus
           multiline

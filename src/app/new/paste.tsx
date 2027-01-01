@@ -73,7 +73,7 @@ export default function Paste() {
           고객에게 받은 메시지를{"\n"}붙여넣어 주세요
         </Text>
         <InkButton small label="클립보드에서 붙여넣기" onPress={() => void paste()} />
-        <View className={`min-h-[280px] grow rounded-xl border bg-white p-[11px] ${on ? "border-main" : "border-neutral-200"}`}>
+        <View className={`min-h-[17.5rem] grow rounded-xl border bg-white p-[0.6875rem] ${on ? "border-main" : "border-neutral-200"}`}>
           <TextInput
             className="grow p-0 text-base text-neutral-700"
             style={fontOf()}

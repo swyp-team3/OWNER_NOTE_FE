@@ -54,13 +54,13 @@ export default function List() {
     <Screen title="견적 목록" tab="list" page="list" fab scrollKey={month}>
       <View className="flex-row items-center justify-center gap-1">
         <Turn step={-1} onPress={() => turn(-1)} />
-        <Text className="min-w-[112px] text-center text-base font-semibold text-neutral-900" accessibilityLiveRegion="polite">
+        <Text className="min-w-[7rem] text-center text-base font-semibold text-neutral-900" accessibilityLiveRegion="polite">
           {Number(month.slice(0, 4))}년 {Number(month.slice(5))}월
         </Text>
         <Turn step={1} disabled={last} onPress={() => turn(1)} />
       </View>
       <Pressable
-        className="min-h-[48px] flex-row items-center justify-between rounded-lg bg-white px-4 active:bg-neutral-100"
+        className="min-h-[3rem] flex-row items-center justify-between rounded-lg bg-white px-4 active:bg-neutral-100"
         accessibilityRole="button"
         accessibilityLabel={`상태 ${status ?? "전체"}, 바꾸기`}
         onPress={picker.show}
@@ -108,7 +108,7 @@ export default function List() {
           {[null, "작성 중" as const, ...STATUSES].map((key) => (
             <Pressable
               key={key ?? "all"}
-              className="min-h-[50px] flex-row items-center justify-between border-b border-neutral-200 active:bg-neutral-100"
+              className="min-h-[3.125rem] flex-row items-center justify-between border-b border-neutral-200 active:bg-neutral-100"
               accessibilityRole="radio"
               accessibilityState={{ checked: key === status }}
               onPress={() => {

@@ -150,7 +150,7 @@ export default function DealDetail() {
           </View>
           <Rule />
           <View className="gap-2">
-            <View className="min-h-[36px] flex-row items-center justify-between">
+            <View className="min-h-[2.25rem] flex-row items-center justify-between">
               <Text className="text-sm font-semibold text-neutral-700">금액 내역</Text>
               {collecting && left > 0 ? <Button small icon="plus" label="입금 기록" kind="plain" onPress={() => setPaying(deal)} /> : null}
             </View>
@@ -164,7 +164,7 @@ export default function DealDetail() {
               <Text className="text-base font-semibold text-neutral-700">고친 견적서의 수락을 기다려요</Text>
               <Text className="text-xs text-neutral-600">{"작업은 그대로 이어 갈 수 있어요.\n전화·문자로 확인했다면 직접 확정하세요."}</Text>
             </View>
-            <View className="flex-row gap-[8.5px]">
+            <View className="flex-row gap-[0.53125rem]">
               <View className="flex-1">
                 <Tile low tone="primary" label="다시 보내기" accessibilityLabel="고친 견적서 다시 보내기" onPress={() => (missingBusiness(business).length ? ask.show() : setSending("revised"))} />
               </View>
@@ -181,7 +181,7 @@ export default function DealDetail() {
               <Text className="text-base font-semibold text-neutral-700">계약금을 받으셨나요?</Text>
               <Text className="text-xs text-neutral-600">견적서상의 계약금과 달라도 입력할 수 있어요</Text>
             </View>
-            <View className="flex-row gap-[8.5px]">
+            <View className="flex-row gap-[0.53125rem]">
               <View className="flex-1">
                 <Tile
                   low
@@ -215,7 +215,7 @@ export default function DealDetail() {
                         <Text className="text-base font-semibold text-main-strong">{label}</Text>
                         {note ? <Text className="text-sm text-neutral-500">{note}</Text> : null}
                       </View>
-                      <View className="min-w-[109px]">{action}</View>
+                      <View className="min-w-[6.8125rem]">{action}</View>
                     </View>
                     {more}
                   </View>
@@ -223,7 +223,7 @@ export default function DealDetail() {
               return (
                 <View
                   key={label}
-                  className={`flex-row items-center gap-[21px] px-4 ${i === 0 ? "" : i === at ? "mt-3" : "mt-2"}`}
+                  className={`flex-row items-center gap-[1.3125rem] px-4 ${i === 0 ? "" : i === at ? "mt-3" : "mt-2"}`}
                   style={done && at <= steps.length ? pastFade(at - n) : undefined}
                   accessible
                   accessibilityLabel={`${n}단계 ${label} ${done ? (badge ?? "완료") : "예정"}`}
@@ -417,7 +417,7 @@ const Title = ({ children }: { children: string }) => (
 function Plan({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
   return (
     <Pressable
-      className={`flex-row items-center justify-between gap-3 active:opacity-50 ${onPress ? "min-h-[36px]" : "min-h-[20px]"}`}
+      className={`flex-row items-center justify-between gap-3 active:opacity-50 ${onPress ? "min-h-[2.25rem]" : "min-h-[1.25rem]"}`}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={`${label} ${value || "미정"}${onPress ? " 변경" : ""}`}
       disabled={!onPress}
@@ -434,7 +434,7 @@ function Plan({ label, value, onPress }: { label: string; value: string; onPress
 
 function MenuItem({ title, text, onPress }: { title: string; text: string; onPress: () => void }) {
   return (
-    <Pressable className="min-h-[64px] justify-center gap-0.5 active:opacity-50" accessibilityRole="button" onPress={onPress}>
+    <Pressable className="min-h-[4rem] justify-center gap-0.5 active:opacity-50" accessibilityRole="button" onPress={onPress}>
       <Text className="text-base font-semibold text-neutral-900">{title}</Text>
       <Text className="text-sm text-neutral-500">{text}</Text>
     </Pressable>

@@ -98,7 +98,7 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onPdfOnly }: Props
       <View className="gap-2 rounded-xl bg-neutral-100 p-4">
         <View className="flex-row items-start justify-between">
           <Text className="text-xs text-neutral-600">함께 보낼 메시지</Text>
-          <Pressable className="-my-3 -mr-3 min-h-[44px] min-w-[44px] items-center justify-center px-3 active:opacity-50" accessibilityRole="button" accessibilityLabel="메시지 수정" onPress={onEdit}>
+          <Pressable className="-my-3 -mr-3 min-h-[2.75rem] min-w-[2.75rem] items-center justify-center px-3 active:opacity-50" accessibilityRole="button" accessibilityLabel="메시지 수정" onPress={onEdit}>
             <Text className="text-sm font-medium text-neutral-700">수정</Text>
           </Pressable>
         </View>

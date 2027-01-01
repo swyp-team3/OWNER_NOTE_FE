@@ -25,7 +25,7 @@ export default function Settings() {
   return (
     <Screen title="마이" tab="settings" page="list" fab>
       <Pressable
-        className="min-h-[80px] flex-row items-center gap-3 rounded-lg bg-white p-4 active:bg-neutral-100"
+        className="min-h-[5rem] flex-row items-center gap-3 rounded-lg bg-white p-4 active:bg-neutral-100"
         accessibilityRole="button"
         onPress={() => router.push("/business")}
       >
@@ -86,7 +86,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 function Item({ title, text, value, onPress }: { title: string; text?: string; value?: string; onPress: () => void }) {
   return (
-    <Pressable className="min-h-[44px] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={onPress}>
+    <Pressable className="min-h-[2.75rem] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={onPress}>
       <View className="flex-1 gap-0.5">
         <Text className="text-base text-neutral-900">{title}</Text>
         {text ? <Text className="text-xs text-neutral-500">{text}</Text> : null}

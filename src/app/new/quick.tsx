@@ -91,7 +91,7 @@ export default function Quick() {
               {matches.map((c, i) => (
                 <Pressable
                   key={c.key}
-                  className={`min-h-[56px] justify-center rounded px-2 py-[9px] active:bg-neutral-100 ${i === 0 ? "bg-neutral-100" : ""}`}
+                  className={`min-h-[3.5rem] justify-center rounded px-2 py-[0.5625rem] active:bg-neutral-100 ${i === 0 ? "bg-neutral-100" : ""}`}
                   accessibilityRole="button"
                   onPress={() => {
                     setName(c.name);

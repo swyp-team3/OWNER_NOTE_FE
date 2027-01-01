@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, Linking, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Art } from "../../components/art";
 import { COLOR } from "../../components/icon";
+import { useScale } from "../../components/scale";
 import { fontOf, Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
 import { Button, goBack, Pair, Screen } from "../../components/ui";
@@ -77,7 +78,7 @@ export default function VoiceEstimate() {
         />
       }
     >
-      <View className="-mb-4 grow px-4 pt-[19px]">
+      <View className="-mb-4 grow px-4 pt-[1.1875rem]">
         {editing ? (
           <TextInput
             className="p-0 text-2xl font-semibold leading-9 text-neutral-800"
@@ -111,7 +112,7 @@ export default function VoiceEstimate() {
           ))}
         </View>
         <Pressable
-          className="min-h-[140px] grow items-center justify-end active:opacity-60"
+          className="min-h-[8.75rem] grow items-center justify-end active:opacity-60"
           accessibilityRole="button"
           accessibilityLabel={listening ? "듣고 있어요. 누르면 멈춰요" : MESSAGE[phase]}
           onPress={() => {
@@ -189,7 +190,8 @@ function Glow({ loud, moving }: { loud: boolean; moving: boolean }) {
 /** 아래 버튼 자리의 흰 바탕. 홈 막대 자리까지 덮는다. Screen의 footer 여백 16을 지우려고 -mt-4인 View의 첫 자리에 둔다. */
 export function CtaBack({ line = false }: { line?: boolean }) {
   const insets = useSafeAreaInsets();
-  return <View className={`absolute bg-white ${line ? "border-t border-neutral-200" : ""}`} style={{ top: 0, left: -16, right: -16, bottom: -16 - insets.bottom }} />;
+  const gap = 16 * useScale();
+  return <View className={`absolute bg-white ${line ? "border-t border-neutral-200" : ""}`} style={{ top: 0, left: -gap, right: -gap, bottom: -gap - insets.bottom }} />;
 }
 
 /** 회색 바탕 위의 흰 버튼에 검은 글자. 공통 Button의 white는 글자가 보라다. */
@@ -197,7 +199,7 @@ export function InkButton({ label, small = false, disabled = false, onPress }: {
   if (disabled) return <Button label={label} small={small} mid={!small} disabled onPress={onPress} />;
   return (
     <Pressable
-      className={`items-center justify-center bg-white px-4 active:scale-[0.97] active:bg-neutral-100 ${small ? "min-h-[36px] rounded-md" : "min-h-[44px] rounded-lg py-2"}`}
+      className={`items-center justify-center bg-white px-4 active:scale-[0.97] active:bg-neutral-100 ${small ? "min-h-[2.25rem] rounded-md" : "min-h-[2.75rem] rounded-lg py-2"}`}
       accessibilityRole="button"
       hitSlop={small ? 4 : 0}
       onPress={onPress}
@@ -216,8 +218,9 @@ const BLANKS = [
 
 /** 정리하는 동안 창 뒤에 보이는 화면 */
 export function OrganizingBody({ text, pasted = false }: { text: string; pasted?: boolean }) {
+  const scale = useScale();
   return (
-    <View className="gap-[252px] pt-1">
+    <View className="gap-[15.75rem] pt-1">
       <View className="gap-1 rounded-xl bg-white px-4 py-3">
         <Text className="text-xs text-neutral-500">{pasted ? "붙여넣은 글" : "받아쓴 내용"}</Text>
         <Text className="text-sm text-neutral-700" numberOfLines={3}>
@@ -226,9 +229,9 @@ export function OrganizingBody({ text, pasted = false }: { text: string; pasted?
       </View>
       <View className="border-t-2 border-neutral-900">
         {BLANKS.map(([label, width], i) => (
-          <View key={label} className={`flex-row items-center gap-3 ${i ? "h-[49px] border-t border-neutral-200" : "h-12"}`}>
-            <Text className="w-[120px] text-sm text-neutral-500">{label}</Text>
-            <View className="h-4 shrink rounded bg-neutral-200" style={{ width }} />
+          <View key={label} className={`flex-row items-center gap-3 ${i ? "h-[3.0625rem] border-t border-neutral-200" : "h-12"}`}>
+            <Text className="w-[7.5rem] text-sm text-neutral-500">{label}</Text>
+            <View className="h-4 shrink rounded bg-neutral-200" style={{ width: width * scale }} />
           </View>
         ))}
       </View>
@@ -248,9 +251,9 @@ export function OrganizeDialogs({ step, pasted = false, onClose, onAgain }: Orga
         <View className="w-full max-w-[400px] items-center gap-5 self-center rounded-xl bg-white px-4 py-8" accessibilityViewIsModal>
           {failed ? (
             <>
-              <View className="h-[50px] w-[50px] items-center justify-center gap-1 rounded-full bg-danger">
-                <View className="h-[15px] w-[5.4px] rounded-full bg-white" />
-                <View className="h-[5.4px] w-[5.4px] rounded-full bg-white" />
+              <View className="h-[3.125rem] w-[3.125rem] items-center justify-center gap-1 rounded-full bg-danger">
+                <View className="h-[0.9375rem] w-[0.3375rem] rounded-full bg-white" />
+                <View className="h-[0.3375rem] w-[0.3375rem] rounded-full bg-white" />
               </View>
               <View className="w-full gap-4">
                 <View className="gap-1">
@@ -288,7 +291,7 @@ function Organizing() {
       <View className="h-28 w-28 items-center justify-center">
         <View className="absolute inset-0 rounded-full border-4 border-neutral-100" />
         <Animated.View
-          style={{ position: "absolute", width: 112, height: 112, transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["45deg", "405deg"] }) }] }}
+          style={{ position: "absolute", width: "100%", height: "100%", transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["45deg", "405deg"] }) }] }}
         >
           <View className="flex-1 rounded-full border-4 border-transparent border-r-[#7683ff] border-t-[#7683ff]" />
         </Animated.View>

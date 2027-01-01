@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Appearance, Platform, View } from "react-native";
 import { ToastHost } from "../components/overlay";
+import "../components/scale";
 
 // 안드로이드는 app.json의 userInterfaceStyle만으로는 확인 창이 폰의 다크 모드를 따라간다.
 if (Platform.OS !== "web") Appearance.setColorScheme("light");

@@ -66,10 +66,10 @@ export function useFinishList() {
             />
             <Button label="완료하고 나중에 정하기" kind="soft" onPress={() => done(deal, { stage: "done" })} />
             {changed ? (
-              <View className="absolute -top-6 left-[13px] rounded border-[0.5px] border-main bg-white px-2 py-1" style={{ boxShadow: "0 4px 12px rgba(0,0,0,0.12)" }} pointerEvents="none">
+              <View className="absolute -top-6 left-[0.8125rem] rounded border-[0.5px] border-main bg-white px-2 py-1" style={{ boxShadow: "0 4px 12px rgba(0,0,0,0.12)" }} pointerEvents="none">
                 {/* 정사각형을 돌리고 가로로 눌러 피그마의 정삼각형 꼬리와 같은 각을 만든다. */}
                 <View
-                  className="absolute left-[9.8px] top-[19.3px] h-[8.5px] w-[8.5px] border-b-[0.5px] border-r-[0.5px] border-main bg-white"
+                  className="absolute left-[0.6125rem] top-[1.20625rem] h-[0.53125rem] w-[0.53125rem] border-b-[0.5px] border-r-[0.5px] border-main bg-white"
                   style={{ transform: [{ scaleX: 0.577 }, { rotate: "45deg" }] }}
                 />
                 <Text className="text-2xs font-medium text-main">

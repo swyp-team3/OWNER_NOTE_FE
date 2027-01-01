@@ -1,4 +1,5 @@
 import { Image } from "react-native";
+import { useScale } from "./scale";
 
 // 피그마 DesignSystem의 아이콘 원본. 그곳에 없는 clipboard, message-square, phone, x만 Feather다.
 const ICONS = {
@@ -35,6 +36,7 @@ export const SHADOW = {
   sheet: { boxShadow: "0 6px 18px rgba(16,16,67,0.24)" },
 };
 
-export const Icon = ({ name, size = 20, color = COLOR.dark }: { name: IconName; size?: number; color?: string }) => (
-  <Image source={ICONS[name]} style={{ width: size, height: size, tintColor: color }} accessible={false} />
-);
+export const Icon = ({ name, size = 20, color = COLOR.dark }: { name: IconName; size?: number; color?: string }) => {
+  const side = size * useScale();
+  return <Image source={ICONS[name]} style={{ width: side, height: side, tintColor: color }} accessible={false} />;
+};

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon, SHADOW } from "./icon";
+import { useScale } from "./scale";
 import { Text } from "./text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
@@ -40,7 +41,7 @@ export function Sheet({ open, onClose, title, text, form = false, pinned = false
 
   const inside = (
     <>
-      <View className={`h-1 w-10 self-center rounded-sm ${bare === "finish" ? "mb-[22px] bg-[#d0d0d0]" : form ? "mb-5 bg-[#d0d0d0]" : "bg-neutral-300"}`} />
+      <View className={`h-1 w-10 self-center rounded-sm ${bare === "finish" ? "mb-[1.375rem] bg-[#d0d0d0]" : form ? "mb-5 bg-[#d0d0d0]" : "bg-neutral-300"}`} />
       {bare === "date" ? null : <View className="flex-row items-start gap-2">
         <View className={`flex-1 ${bare ? "gap-1" : "gap-0.5"}`}>
           <Text className={bare ? "text-lg font-semibold text-neutral-900" : `text-xl font-semibold ${form ? "text-neutral-700" : "text-neutral-950"}`} accessibilityRole="header">
@@ -48,7 +49,7 @@ export function Sheet({ open, onClose, title, text, form = false, pinned = false
           </Text>
           {text ? <Text className="text-sm text-neutral-600">{text}</Text> : null}
         </View>
-        {bare || form ? null : <Pressable className="-mr-2.5 -mt-[7px] h-11 w-11 items-center justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose}>
+        {bare || form ? null : <Pressable className="-mr-2.5 -mt-[0.4375rem] h-11 w-11 items-center justify-center active:opacity-50" accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose}>
           <Icon name="x" size={24} color="#3e444e" />
         </Pressable>}
       </View>}
@@ -112,6 +113,7 @@ const useSheets = create(() => 0);
 /** 화면 쪽 알림은 열린 창 아래에 깔리므로 창 바로 위에도 하나 둔다. 둘째 줄은 작은 글자로 나온다. */
 export function ToastHost({ inSheet = false }: { inSheet?: boolean }) {
   const insets = useSafeAreaInsets();
+  const scale = useScale();
   const toast = useApp((s) => s.toast);
   const hide = useApp((s) => s.hideToast);
   useEffect(() => {
@@ -128,15 +130,15 @@ export function ToastHost({ inSheet = false }: { inSheet?: boolean }) {
   if (!toast || (!inSheet && sheets)) return null;
   const [first, ...rest] = toast.text.split("\n");
   return (
-    <View className={inSheet ? "mx-4 mb-3" : "absolute inset-x-5"} style={inSheet ? undefined : { top: insets.top + 60 }} pointerEvents="box-none">
-      <View className="min-h-[48px] flex-row items-center justify-between gap-3 rounded-xl bg-neutral-950 pl-4" accessibilityLiveRegion="polite">
+    <View className={inSheet ? "mx-4 mb-3" : "absolute inset-x-5"} style={inSheet ? undefined : { top: insets.top + 60 * scale }} pointerEvents="box-none">
+      <View className="min-h-[3rem] flex-row items-center justify-between gap-3 rounded-xl bg-neutral-950 pl-4" accessibilityLiveRegion="polite">
         <View className="shrink gap-0.5 py-3">
           <Text className={`text-sm text-white ${rest.length ? "font-semibold" : ""}`}>{first}</Text>
           {rest.length ? <Text className="text-xs text-neutral-300">{rest.join("\n")}</Text> : null}
         </View>
         {toast.undo ? (
           <Pressable
-            className="min-h-[48px] justify-center px-4 active:opacity-60"
+            className="min-h-[3rem] justify-center px-4 active:opacity-60"
             accessibilityRole="button"
             onPress={() => {
               toast.undo?.();

@@ -64,7 +64,7 @@ export function Tile({ label, onPress, tone = "gray", icon, low = false, checked
   const [box, ink] = disabled ? ["bg-neutral-200", "text-neutral-400"] : TILE[tone];
   return (
     <Pressable
-      className={`flex-row items-center justify-center gap-2 px-4 py-1 active:scale-[0.97] ${low ? "min-h-[36px] rounded-md" : "min-h-[48px] rounded-lg"} ${box}`}
+      className={`flex-row items-center justify-center gap-2 px-4 py-1 active:scale-[0.97] ${low ? "min-h-[2.25rem] rounded-md" : "min-h-[3rem] rounded-lg"} ${box}`}
       accessibilityRole={checked === undefined ? "button" : "radio"}
       accessibilityState={{ disabled, checked }}
       accessibilityLabel={accessibilityLabel ?? label}
@@ -98,7 +98,7 @@ export function Tags<T extends string>({ items, value, weak = false, page = fals
         return (
           <Pressable
             key={key}
-            className={`items-center justify-center rounded-full active:opacity-60 ${weak ? "h-[30px] px-2.5" : "h-9 px-3.5"} ${on ? "bg-neutral-800" : page ? "bg-neutral-200" : "bg-neutral-100"}`}
+            className={`items-center justify-center rounded-full active:opacity-60 ${weak ? "h-[1.875rem] px-2.5" : "h-9 px-3.5"} ${on ? "bg-neutral-800" : page ? "bg-neutral-200" : "bg-neutral-100"}`}
             hitSlop={{ top: weak ? 7 : 4, bottom: weak ? 7 : 4 }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
@@ -164,7 +164,7 @@ export function Amounts({ deal, onFix }: { deal: Deal; onFix?: (index: number) =
         return onFix ? (
           <Pressable
             key={`p${i}`}
-            className="min-h-[36px] justify-center active:opacity-50"
+            className="min-h-[2.25rem] justify-center active:opacity-50"
             accessibilityRole="button"
             accessibilityLabel={`${label} ${monthDay(p.date)} ${formatWon(p.amount)} 수정`}
             onPress={() => onFix(i)}
@@ -272,7 +272,7 @@ function PaymentBody({ deal, index, onClose, onPaid, onDelete }: PaymentProps & 
             />
           </View>
           <Pressable
-            className="h-12 w-[107px] items-center justify-center rounded-lg bg-neutral-100 active:scale-[0.97] active:bg-neutral-200"
+            className="h-12 w-[6.6875rem] items-center justify-center rounded-lg bg-neutral-100 active:scale-[0.97] active:bg-neutral-200"
             accessibilityRole="button"
             accessibilityLabel={`전액 ${formatWon(target)} 넣기`}
             onPress={() => {

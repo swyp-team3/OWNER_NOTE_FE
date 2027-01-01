@@ -60,7 +60,7 @@ export default function Alerts() {
                       <Pressable className="flex-row gap-2 active:opacity-50" accessibilityRole="button" onPress={() => router.push(`/deal/${a.dealId}`)}>
                         <Art name={a.art} size={24} />
                         <View className={`flex-1 ${now ? "gap-1" : "gap-2"}`}>
-                          <View className="flex-row items-start gap-[38px]">
+                          <View className="flex-row items-start gap-[2.375rem]">
                             <View className="flex-1 flex-row items-start gap-1.5">
                               <Text className={`shrink text-base ${now ? "text-black" : "text-neutral-900"}`}>{a.title}</Text>
                               {!readAt || a.at > readAt ? <View className="-mr-3 mt-1 h-1.5 w-1.5 rounded-full bg-main" accessibilityLabel="안 읽음" /> : null}
@@ -70,7 +70,7 @@ export default function Alerts() {
                           </View>
                           <View className="flex-row items-center gap-1">
                             <Text className="shrink text-xs text-neutral-500">{a.text[0]}</Text>
-                            <View className="h-[3px] w-[3px] rounded-full bg-neutral-500" />
+                            <View className="h-[0.1875rem] w-[0.1875rem] rounded-full bg-neutral-500" />
                             <Text className="text-xs text-neutral-500">{a.text[1]}</Text>
                           </View>
                         </View>

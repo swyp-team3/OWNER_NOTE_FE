@@ -58,7 +58,7 @@ export default function CustomerDetail() {
         {deals.map((d, i) => (
           <View key={d.id} className="gap-3">
             {i ? <Line /> : null}
-            <Pressable className="min-h-[44px] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={() => openDeal(d)}>
+            <Pressable className="min-h-[2.75rem] flex-row items-center gap-3 active:opacity-50" accessibilityRole="button" onPress={() => openDeal(d)}>
               <View className="flex-1 gap-0.5">
                 <Text className="text-base font-semibold text-neutral-900">{d.title || "제목 없는 견적"}</Text>
                 <Text className="text-xs text-neutral-500">

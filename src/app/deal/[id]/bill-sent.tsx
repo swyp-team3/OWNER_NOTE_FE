@@ -44,7 +44,7 @@ export default function BillSent() {
             <Text className="text-sm font-semibold text-main">입금 확인</Text>
           </View>
         </View>
-        <View className="mt-[50px] w-[131px]">
+        <View className="mt-[3.125rem] w-[8.1875rem]">
           <Tile tone="home" label="홈으로" onPress={home} />
         </View>
       </View>

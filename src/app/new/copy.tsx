@@ -57,7 +57,7 @@ export default function CopyDeal() {
             return (
               <Pressable
                 key={d.id}
-                className={`min-h-[66px] flex-row items-center gap-3 rounded-xl px-4 py-3 active:opacity-70 ${on ? "border border-neutral-300 bg-white" : "border border-neutral-50 bg-neutral-50"}`}
+                className={`min-h-[4.125rem] flex-row items-center gap-3 rounded-xl px-4 py-3 active:opacity-70 ${on ? "border border-neutral-300 bg-white" : "border border-neutral-50 bg-neutral-50"}`}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
                 onPress={() => setPicked(d.id)}

@@ -26,7 +26,7 @@ export default function Customers() {
           {items.map((c, i) => (
             <Pressable
               key={c.key}
-              className={`min-h-[76px] flex-row items-center gap-3 py-2 active:opacity-50 ${i ? "border-t border-neutral-200" : ""}`}
+              className={`min-h-[4.75rem] flex-row items-center gap-3 py-2 active:opacity-50 ${i ? "border-t border-neutral-200" : ""}`}
               accessibilityRole="button"
               onPress={() => router.push(`/settings/customer/${encodeURIComponent(c.key)}`)}
             >

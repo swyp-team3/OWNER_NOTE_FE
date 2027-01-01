@@ -24,7 +24,7 @@ export default function Prices() {
           {items.map((p, i) => (
             <Pressable
               key={p.name}
-              className={`min-h-[64px] flex-row items-center gap-3 active:opacity-50 ${i ? "border-t border-neutral-200" : ""}`}
+              className={`min-h-[4rem] flex-row items-center gap-3 active:opacity-50 ${i ? "border-t border-neutral-200" : ""}`}
               accessibilityRole="button"
               onPress={() => setEditing(p)}
             >

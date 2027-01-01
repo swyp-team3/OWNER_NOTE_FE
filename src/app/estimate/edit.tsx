@@ -139,7 +139,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
             <Text className="flex-1 text-xl font-semibold text-neutral-950" accessibilityLabel={`합계 ${amounts ? formatWon(amounts.total) : "계산할 수 없음"}`}>
               {amounts ? formatWon(amounts.total) : "계산할 수 없음"}
             </Text>
-            <View className="w-[176px]">
+            <View className="w-[11rem]">
               <Button label={sent ? "수정 내용 저장" : "미리보기"} onPress={save} />
             </View>
           </View>
@@ -162,7 +162,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
         <Panel>
           <View className="flex-row items-center justify-between">
             <Title text="견적 품목" note={`${form.lines.length}개`} />
-            <Pressable className="-my-3 -mr-2 min-h-[44px] flex-row items-center gap-1 px-2 active:opacity-50" accessibilityRole="button" accessibilityLabel="품목 추가" onPress={() => setItem({ index: null })}>
+            <Pressable className="-my-3 -mr-2 min-h-[2.75rem] flex-row items-center gap-1 px-2 active:opacity-50" accessibilityRole="button" accessibilityLabel="품목 추가" onPress={() => setItem({ index: null })}>
               <Icon name="plus" size={16} color={COLOR.main} />
               <Text className="text-sm font-medium text-main">품목 추가</Text>
             </Pressable>
@@ -235,7 +235,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
           ) : null}
           <Line />
           <Pressable
-            className="min-h-[44px] flex-row items-center justify-between gap-3 active:opacity-50"
+            className="min-h-[2.75rem] flex-row items-center justify-between gap-3 active:opacity-50"
             accessibilityRole="button"
             accessibilityLabel={`입금 예정일 ${form.dueDate ? `${longDate(form.dueDate)} 변경` : "미정 입력"}`}
             onPress={dueDate.show}

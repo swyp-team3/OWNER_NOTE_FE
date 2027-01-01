@@ -12,20 +12,20 @@ export function ProgressBar({ deal }: { deal: Deal }) {
   // 점선이 화면 폭만큼 길어지므로 칸 수를 넉넉히 두고 넘치는 것은 자른다.
   const dashes = Math.ceil((useWindowDimensions().width - 104) / 40);
   return (
-    <View className="flex-row py-[9px]" accessible accessibilityLabel={`진행 단계 ${STEP_LABELS[now] ?? "입금 완료"}`}>
+    <View className="flex-row py-[0.5625rem]" accessible accessibilityLabel={`진행 단계 ${STEP_LABELS[now] ?? "입금 완료"}`}>
       {STEP_LABELS.map((label, i) => {
         const last = i === STEP_LABELS.length - 1;
         return (
           <View key={label} className={last ? "w-10" : "flex-1"}>
             {last ? null : (
-              <View className={`absolute -right-[6.8px] top-[9.5px] h-px flex-row gap-1 overflow-hidden ${i === now ? "left-[33px]" : "left-[27px]"}`}>
+              <View className={`absolute -right-[0.425rem] top-[0.59375rem] h-px flex-row gap-1 overflow-hidden ${i === now ? "left-[2.0625rem]" : "left-[1.6875rem]"}`}>
                 {Array.from({ length: dashes }, (_, n) => (
                   <View key={n} className={`h-px w-1 shrink-0 ${i < now ? "bg-main" : "bg-neutral-200"}`} />
                 ))}
               </View>
             )}
             <View className="w-10 items-center gap-1">
-              <View className={`h-[18px] w-[18px] items-center justify-center rounded-full ${i === now ? "bg-main-halo" : ""}`}>
+              <View className={`h-[1.125rem] w-[1.125rem] items-center justify-center rounded-full ${i === now ? "bg-main-halo" : ""}`}>
                 <View className={`h-2 w-2 rounded-full ${i <= now ? "bg-main" : "border-2 border-neutral-200 bg-white"}`} />
               </View>
               <Text className={`text-2xs ${i === now ? "font-semibold text-main" : i < now ? "text-neutral-600" : "text-neutral-500"}`}>{label}</Text>
@@ -50,7 +50,7 @@ export function StageCard({ deal, badge, amount, arrow, action, below }: Props) 
           {arrow ? <Icon name="chevron-right" size={16} /> : null}
         </View>
         {amount ? (
-          <View className={`gap-1.5 ${action ? "pr-[94px]" : ""}`}>
+          <View className={`gap-1.5 ${action ? "pr-[5.875rem]" : ""}`}>
             <Text className="text-base font-semibold text-neutral-900">{deal.title}</Text>
             <View className="flex-row items-center gap-2">
               {who ? (

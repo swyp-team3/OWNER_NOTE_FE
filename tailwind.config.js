@@ -5,16 +5,17 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
-      // 피그마 DesignSystem Typography: 크기, 줄 높이, 자간. 2xs는 Caption(11)
+      // 피그마 DesignSystem Typography: 크기, 줄 높이, 자간(피그마 값 나누기 16). 2xs는 Caption(11).
+      // 넓은 폰에서 함께 커지도록 px 대신 rem을 쓴다(src/components/scale.ts). px는 테두리에만 쓴다.
       fontSize: {
-        "2xs": ["11px", { lineHeight: "16px", letterSpacing: "-0.22px" }],
-        xs: ["12px", { lineHeight: "18px", letterSpacing: "-0.24px" }],
-        sm: ["14px", { lineHeight: "20px", letterSpacing: "-0.28px" }],
-        base: ["16px", { lineHeight: "24px", letterSpacing: "0px" }],
-        lg: ["18px", { lineHeight: "28px", letterSpacing: "0px" }],
-        xl: ["20px", { lineHeight: "30px", letterSpacing: "0px" }],
-        "2xl": ["24px", { lineHeight: "36px", letterSpacing: "0px" }],
-        "3xl": ["28px", { lineHeight: "42px", letterSpacing: "0px" }],
+        "2xs": ["0.6875rem", { lineHeight: "1rem", letterSpacing: "-0.01375rem" }],
+        xs: ["0.75rem", { lineHeight: "1.125rem", letterSpacing: "-0.015rem" }],
+        sm: ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "-0.0175rem" }],
+        base: ["1rem", { lineHeight: "1.5rem", letterSpacing: "0rem" }],
+        lg: ["1.125rem", { lineHeight: "1.75rem", letterSpacing: "0rem" }],
+        xl: ["1.25rem", { lineHeight: "1.875rem", letterSpacing: "0rem" }],
+        "2xl": ["1.5rem", { lineHeight: "2.25rem", letterSpacing: "0rem" }],
+        "3xl": ["1.75rem", { lineHeight: "2.625rem", letterSpacing: "0rem" }],
       },
       // 피그마 파일의 색 값 그대로(2026-12-28 API). 색은 여기와 components/icon.tsx의 COLOR에서만 고친다.
       colors: {

@@ -52,7 +52,7 @@ export default function NewEstimate() {
           {WAYS.map(({ href, art, title, text }) => (
             <Pressable
               key={href}
-              className="min-h-[72px] flex-row items-center gap-3 rounded-lg bg-neutral-50 p-3 active:bg-neutral-100"
+              className="min-h-[4.5rem] flex-row items-center gap-3 rounded-lg bg-neutral-50 p-3 active:bg-neutral-100"
               accessibilityRole="button"
               onPress={() => router.push(href)}
             >

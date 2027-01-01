@@ -93,7 +93,7 @@ export default function Review() {
       footer={
         <View className="-mt-4 flex-row gap-2 pt-4">
           <CtaBack line />
-          <View className={pasted ? "w-[136px]" : "w-[120px]"}>
+          <View className={pasted ? "w-[8.5rem]" : "w-[7.5rem]"}>
             <Button label={againLabel} kind="plain" onPress={() => (JSON.stringify(form) === first ? again() : redo.show())} />
           </View>
           <View className="flex-1">
@@ -105,7 +105,7 @@ export default function Review() {
       <View className="-mb-2 gap-4">
         <MakeSteps now={1} />
         <View className="flex-row items-center gap-3 rounded-xl bg-white p-4" style={SHADOW.card}>
-          <View className="h-[52px] w-[52px] items-center justify-center rounded-xl bg-main-soft">
+          <View className="h-[3.25rem] w-[3.25rem] items-center justify-center rounded-xl bg-main-soft">
             <Art name="quote" size={36} />
           </View>
           <View className="flex-1 gap-0.5">
@@ -130,12 +130,12 @@ export default function Review() {
             onPress={date.show}
           />
           {form.vagueTime ? (
-            <Pressable className="min-h-[44px] justify-center self-start rounded-lg bg-neutral-800 px-4 py-2 active:opacity-70" accessibilityRole="button" onPress={date.show}>
-              <View className="absolute left-7 top-[-5px] h-3 w-3 rotate-45 bg-neutral-800" />
+            <Pressable className="min-h-[2.75rem] justify-center self-start rounded-lg bg-neutral-800 px-4 py-2 active:opacity-70" accessibilityRole="button" onPress={date.show}>
+              <View className="absolute left-7 top-[-0.3125rem] h-3 w-3 rotate-45 bg-neutral-800" />
               <Text className="text-sm text-white">오전인지 오후인지 알 수 없어요. 눌러서 골라 주세요</Text>
             </Pressable>
           ) : null}
-          <Field label="주소" placeholder="주소를 입력해 주세요" maxLength={MAX_LENGTH.address} multiline className="min-h-[70px] min-w-0 flex-1 px-0 py-[11px] text-base text-neutral-950" {...field("address")} />
+          <Field label="주소" placeholder="주소를 입력해 주세요" maxLength={MAX_LENGTH.address} multiline className="min-h-[4.375rem] min-w-0 flex-1 px-0 py-[0.6875rem] text-base text-neutral-950" {...field("address")} />
         </View>
         <View className={BOX} style={SHADOW.card}>
           <View className="flex-row items-center gap-1" accessible accessibilityRole="header" accessibilityLabel={`견적 품목 ${form.lines.length}개`}>
@@ -147,7 +147,7 @@ export default function Review() {
               {form.lines.map((line, i) => (
                 <Pressable
                   key={i}
-                  className="min-h-[70px] flex-row items-center gap-1 rounded-lg bg-neutral-50 p-3 active:bg-neutral-100"
+                  className="min-h-[4.375rem] flex-row items-center gap-1 rounded-lg bg-neutral-50 p-3 active:bg-neutral-100"
                   accessibilityRole="button"
                   onPress={() => setItem({ index: i })}
                 >

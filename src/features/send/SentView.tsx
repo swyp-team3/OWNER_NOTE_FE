@@ -37,7 +37,7 @@ export function SentView({ title, text, deal, steps, children }: { title: string
     >
       <View className="-mb-2 grow justify-center gap-4">
         <View className="items-center gap-4">
-          <View className="h-[72px] w-[72px] items-center justify-center rounded-full bg-main">
+          <View className="h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-main">
             <Icon name="check" size={36} color={COLOR.white} />
           </View>
           <View className="gap-1">

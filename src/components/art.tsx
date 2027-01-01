@@ -1,4 +1,5 @@
 import { Image } from "react-native";
+import { useScale } from "./scale";
 
 // 피그마 DesignSystem의 그림 원본. 바꿀 때는 assets/art의 파일만 갈아 끼운다.
 const ARTS = {
@@ -25,6 +26,7 @@ const ARTS = {
 };
 export type ArtName = keyof typeof ARTS;
 
-export const Art = ({ name, size = 28 }: { name: ArtName; size?: number }) => (
-  <Image source={ARTS[name]} style={{ width: size, height: size }} accessible={false} />
-);
+export const Art = ({ name, size = 28 }: { name: ArtName; size?: number }) => {
+  const side = size * useScale();
+  return <Image source={ARTS[name]} style={{ width: side, height: side }} accessible={false} />;
+};

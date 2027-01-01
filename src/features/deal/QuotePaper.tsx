@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
+import { useScale } from "../../components/scale";
 import { Text } from "../../components/text";
 import { shortDate } from "../../lib/deal/date";
 import { formatNumber, formatWon, fullName, koreanAmount, type Deal } from "../../lib/deal/deal";
@@ -11,11 +12,13 @@ const fit = (values: (string | number)[], min: number) => Math.max(min, ...value
 
 type CellProps = { children: ReactNode; w?: number; look?: "head" | "label"; align?: "center" | "right"; bold?: boolean; last?: boolean };
 
+/** w는 글자 12 기준의 너비 */
 function Cell({ children, w, look, align, bold = look === "head", last = false }: CellProps) {
+  const scale = useScale();
   return (
     <View
       className={`justify-center px-1 py-2 ${look === "head" ? "bg-neutral-200" : look === "label" ? "bg-neutral-100" : ""} ${last ? "" : "border-r border-neutral-300"}`}
-      style={w ? { width: w } : { flex: 1 }}
+      style={w ? { width: w * scale } : { flex: 1 }}
     >
       <Text className={`text-xs text-neutral-900 ${align === "center" ? "text-center" : align === "right" ? "text-right" : "px-1"} ${bold ? "font-bold" : ""}`}>{children}</Text>
     </View>
@@ -31,6 +34,7 @@ type PaperProps = { deal: Deal; business: BusinessInfo | null; kind?: "quote" | 
 
 /** 고객이 보는 견적서(7, 10)와 청구서(16-c, 17-a) 종이. 비어 있는 선택 칸은 줄을 숨긴다. */
 export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: PaperProps) {
+  const scale = useScale();
   const [box, setBox] = useState(0); // 품목표가 들어갈 너비
   const { bill, from, rows, supply, vat, due, issued, vatNote, terms, work, account, note, quoteSum } = paperData(deal, business, kind);
 
@@ -45,8 +49,8 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
   };
   const numbers = (bill ? 0 : w.unit) + w.count + w.price + w.supply + w.vat;
   // 품명 칸이 좁아지면 품명을 윗줄로 올려, 세액과 총 합계가 화면 밖으로 나가지 않게 한다. 그래도 넘치는 금액만 옆으로 민다.
-  const tall = box > 0 && w.no + numbers + 90 > box;
-  const minWidth = tall ? numbers + 2 : 0;
+  const tall = box > 0 && (w.no + numbers + 90) * scale > box;
+  const minWidth = tall ? numbers * scale + 2 : 0;
 
   const total = (label: string, value: string, strong = false) => (
     <Tr key={label}>
@@ -61,7 +65,7 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
 
   return (
     <View className="-mx-3 gap-3 border border-neutral-800 bg-white p-2">
-      <Text className="py-1 text-center text-2xl font-bold tracking-[12px] text-neutral-900">{bill ? "청구서" : "견적서"}</Text>
+      <Text className="py-1 text-center text-2xl font-bold tracking-[0.75rem] text-neutral-900">{bill ? "청구서" : "견적서"}</Text>
       <View className="flex-row items-end justify-between gap-2">
         <View className="shrink">
           <Text className="text-base font-bold text-neutral-900">{fullName(deal) || "고객"} 귀하</Text>

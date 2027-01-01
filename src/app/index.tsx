@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { Image, Pressable, View } from "react-native";
 import { Art, type ArtName } from "../components/art";
 import { COLOR, Icon, SHADOW } from "../components/icon";
+import { useScale } from "../components/scale";
 import { Text } from "../components/text";
 import { Badge, Button, Screen } from "../components/ui";
 import { useToday } from "../components/useToday";
@@ -78,7 +79,7 @@ export default function Home() {
               <View className="flex-row items-center gap-3">
                 {TILES.map(({ key, label, art }, i) => (
                   <Fragment key={key}>
-                    {i ? <View className="h-[76px] w-px bg-neutral-200" /> : null}
+                    {i ? <View className="h-[4.75rem] w-px bg-neutral-200" /> : null}
                     <Pressable
                       className="flex-1 items-center gap-1 rounded-lg py-2 active:rounded-md active:bg-neutral-100"
                       accessibilityRole="button"
@@ -182,14 +183,15 @@ export default function Home() {
 }
 
 function VoiceBanner() {
+  const scale = useScale();
   return (
-    <View className="min-h-[80px] flex-row items-end justify-between gap-2 rounded-lg bg-neutral-950 p-4">
+    <View className="min-h-[5rem] flex-row items-end justify-between gap-2 rounded-lg bg-neutral-950 p-4">
       <View className="absolute inset-0 overflow-hidden rounded-lg" pointerEvents="none">
-        <Image source={require("../../assets/art/banner.png")} style={{ position: "absolute", right: 0, top: 0, width: 203.67, height: 218 }} />
+        <Image source={require("../../assets/art/banner.png")} style={{ position: "absolute", right: 0, top: 0, width: 203.67 * scale, height: 218 * scale }} />
       </View>
       <Text className="shrink text-base font-semibold text-white">음성으로{"\n"}견적서를 작성해보세요!</Text>
       <Pressable
-        className="min-h-[36px] flex-row items-center justify-center gap-2 rounded-md bg-main px-4 active:scale-[0.97] active:bg-main-pressed"
+        className="min-h-[2.25rem] flex-row items-center justify-center gap-2 rounded-md bg-main px-4 active:scale-[0.97] active:bg-main-pressed"
         accessibilityRole="button"
         hitSlop={{ top: 0, bottom: 8 }}
         onPress={speak}
@@ -199,14 +201,14 @@ function VoiceBanner() {
       </Pressable>
       {/* 누르는 곳은 44이고 아래쪽 끝이 음성 견적 버튼의 위쪽 끝과 만난다. */}
       <Pressable
-        className="absolute -right-[5px] -top-4 h-11 w-11 items-center pt-[19px] active:opacity-60"
+        className="absolute -right-[0.3125rem] -top-4 h-11 w-11 items-center pt-[1.1875rem] active:opacity-60"
         accessibilityRole="button"
         accessibilityLabel="음성 견적 안내 숨기기"
         onPress={() => useApp.setState({ voiceHidden: true })}
       >
         <View className="ml-px h-5 w-5 items-center justify-center rounded-full bg-neutral-700/60" style={{ boxShadow: "0 8px 24px rgba(16,16,67,0.24)" }}>
-          <View className="absolute h-[10.5px] w-0.5 rotate-45 rounded-full bg-neutral-100" />
-          <View className="absolute h-[10.5px] w-0.5 -rotate-45 rounded-full bg-neutral-100" />
+          <View className="absolute h-[0.65625rem] w-0.5 rotate-45 rounded-full bg-neutral-100" />
+          <View className="absolute h-[0.65625rem] w-0.5 -rotate-45 rounded-full bg-neutral-100" />
         </View>
       </Pressable>
     </View>

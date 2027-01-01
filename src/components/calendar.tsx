@@ -88,7 +88,7 @@ export function Calendar({ value, onChange, sheet = false, min = "", max = "9999
     );
   return (
     <View>
-      <View className="h-10 flex-row items-end justify-between pb-[3px]">
+      <View className="h-10 flex-row items-end justify-between pb-[0.1875rem]">
         <Text className="text-base font-semibold text-neutral-700">
           {year}년 {month}월
         </Text>
@@ -100,19 +100,19 @@ export function Calendar({ value, onChange, sheet = false, min = "", max = "9999
       <View className="gap-1 py-2">
         <View className="flex-row justify-between">
           {DAYS.map((day) => (
-            <Text key={day} className="w-[38px] shrink text-center text-sm font-medium text-neutral-400">
+            <Text key={day} className="w-[2.375rem] shrink text-center text-sm font-medium text-neutral-400">
               {day}
             </Text>
           ))}
         </View>
-        <View className="gap-[7px] pt-[3px]">
+        <View className="gap-[0.4375rem] pt-[0.1875rem]">
           {Array.from({ length: cells.length / 7 }, (_, week) => (
-            <View key={week} className={`flex-row items-center justify-between ${week ? "h-11" : "h-[38px]"}`}>
+            <View key={week} className={`flex-row items-center justify-between ${week ? "h-11" : "h-[2.375rem]"}`}>
               {cells.slice(week * 7, week * 7 + 7).map((date, i) =>
                 date ? (
                   <Pressable
                     key={date}
-                    className={`h-[38px] w-[38px] shrink items-center justify-center rounded-full active:opacity-50 ${date === value ? "bg-main-line" : ""} ${blocked(date) ? "opacity-30" : ""}`}
+                    className={`h-[2.375rem] w-[2.375rem] shrink items-center justify-center rounded-full active:opacity-50 ${date === value ? "bg-main-line" : ""} ${blocked(date) ? "opacity-30" : ""}`}
                     hitSlop={3}
                     disabled={blocked(date)}
                     accessibilityRole="button"
@@ -123,7 +123,7 @@ export function Calendar({ value, onChange, sheet = false, min = "", max = "9999
                     <Text className={`text-xl ${date === today ? "font-semibold text-main" : "text-neutral-700"}`}>{Number(date.slice(8))}</Text>
                   </Pressable>
                 ) : (
-                  <View key={i} className="h-[38px] w-[38px] shrink" />
+                  <View key={i} className="h-[2.375rem] w-[2.375rem] shrink" />
                 ),
               )}
             </View>

@@ -74,7 +74,7 @@ export default function Bill() {
                   deal[key].map((a, i) => (
                     <Pressable
                       key={`${key}${i}`}
-                      className="min-h-[24px] flex-row items-center justify-between gap-2 active:opacity-50"
+                      className="min-h-[1.5rem] flex-row items-center justify-between gap-2 active:opacity-50"
                       accessibilityRole="button"
                       accessibilityLabel={`${name} ${a.name} ${formatWon(a.amount)} 수정`}
                       onPress={() => setAdjusting({ kind: key, index: i })}
@@ -94,7 +94,7 @@ export default function Bill() {
             {deal.payments.length ? (
               <Group icon="credit-card" name="입금완료 금액">
                 {deal.payments.map((p, i) => (
-                  <View key={i} className="min-h-[24px] flex-row items-center justify-between gap-2">
+                  <View key={i} className="min-h-[1.5rem] flex-row items-center justify-between gap-2">
                     <View className="shrink flex-row flex-wrap items-center gap-x-1.5">
                       <Text className="text-sm text-neutral-700">{p.deposit ? "계약금 수령" : "입금"}</Text>
                       <Text className="text-xs text-neutral-400">
@@ -228,7 +228,7 @@ function AdjustBody({ deal, kind, index, onKind, onClose }: { deal: Deal; kind: 
       {taxed ? (
         <View className="gap-2">
           <Pressable
-            className="min-h-[44px] flex-row items-center gap-2 active:opacity-60"
+            className="min-h-[2.75rem] flex-row items-center gap-2 active:opacity-60"
             accessibilityRole="checkbox"
             accessibilityState={{ checked: vatIncluded }}
             onPress={() => setVatIncluded(!vatIncluded)}

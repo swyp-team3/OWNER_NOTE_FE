@@ -22,7 +22,7 @@ export default function Login() {
       </View>
       <Social art="kakao" size={18} label="카카오로 계속하기" box="bg-[#fee500]" ink="text-black/[0.85]" onPress={() => login("카카오")} />
       {Platform.OS === "android" ? null : <Social art="apple" size={21.33} label="Apple로 계속하기" box="bg-black" ink="text-white" onPress={() => login("Apple")} />}
-      <Pressable className="mt-2 min-h-[36px] items-center justify-center rounded-md px-4 py-1 active:bg-neutral-100" accessibilityRole="button" hitSlop={4} onPress={() => login(GUEST)}>
+      <Pressable className="mt-2 min-h-[2.25rem] items-center justify-center rounded-md px-4 py-1 active:bg-neutral-100" accessibilityRole="button" hitSlop={4} onPress={() => login(GUEST)}>
         <Text className="text-sm font-medium text-neutral-600 underline">로그인 없이 둘러보기</Text>
       </Pressable>
       <Text className="mt-auto text-center text-xs text-neutral-500">
@@ -34,7 +34,7 @@ export default function Login() {
 
 function Social({ art, size, label, box, ink, onPress }: { art: ArtName; size: number; label: string; box: string; ink: string; onPress: () => void }) {
   return (
-    <Pressable className={`min-h-[48px] flex-row items-center justify-center gap-3 rounded-md p-3 active:scale-[0.97] active:opacity-80 ${box}`} accessibilityRole="button" onPress={onPress}>
+    <Pressable className={`min-h-[3rem] flex-row items-center justify-center gap-3 rounded-md p-3 active:scale-[0.97] active:opacity-80 ${box}`} accessibilityRole="button" onPress={onPress}>
       <Art name={art} size={size} />
       <Text className={`text-base font-medium ${ink}`}>{label}</Text>
     </Pressable>

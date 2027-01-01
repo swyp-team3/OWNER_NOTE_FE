@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SHADOW } from "../../components/icon";
+import { useScale } from "../../components/scale";
 
 /** 견적서 쓰기 화면의 흰 카드. 안쪽 여백과 간격은 화면마다 달라 className으로 준다. */
 export const Panel = ({ children, className = "gap-3 p-4" }: { children: ReactNode; className?: string }) => (
@@ -24,7 +25,7 @@ export function BottomBar({ children }: { children: ReactNode }) {
 /** 왼쪽 버튼의 너비가 정해진 두 버튼 */
 export const Duo = ({ children, left = 120 }: { children: [ReactNode, ReactNode]; left?: number }) => (
   <View className="flex-row gap-2">
-    <View style={{ width: left }}>{children[0]}</View>
+    <View style={{ width: left * useScale() }}>{children[0]}</View>
     <View className="flex-1">{children[1]}</View>
   </View>
 );

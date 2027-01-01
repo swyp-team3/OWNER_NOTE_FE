@@ -53,7 +53,7 @@ export function SendPage({ title, deal, paper, message, onMessage, onSent, child
       footer={
         <View className="gap-2.5">
           <Pressable
-            className={`min-h-[48px] flex-row items-center justify-center gap-3 rounded-md bg-[#fee500] p-3 active:scale-[0.97] active:opacity-80 ${empty ? "opacity-40" : ""}`}
+            className={`min-h-[3rem] flex-row items-center justify-center gap-3 rounded-md bg-[#fee500] p-3 active:scale-[0.97] active:opacity-80 ${empty ? "opacity-40" : ""}`}
             accessibilityRole="button"
             accessibilityState={{ disabled: empty }}
             disabled={empty}
@@ -79,7 +79,7 @@ export function SendPage({ title, deal, paper, message, onMessage, onSent, child
           <View className="gap-1.5">
             <Copy label="안내 메시지" text={message} />
             <TextInput
-              className="min-h-[122px] rounded-xl border border-neutral-200 bg-white p-3 text-base text-neutral-700"
+              className="min-h-[7.625rem] rounded-xl border border-neutral-200 bg-white p-3 text-base text-neutral-700"
               accessibilityLabel="안내 메시지"
               multiline
               scrollEnabled={false}

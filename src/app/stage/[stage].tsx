@@ -1,7 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { Text } from "../../components/text";
-import { Badge, Button, Empty, Pair, Screen, TextTabs } from "../../components/ui";
+import { Badge, Button, Empty, Screen, TextTabs } from "../../components/ui";
 import { useFinishList } from "../../features/deal/FinishSheet";
 import { openDeal, useDue } from "../../features/deal/parts";
 import { StageCard } from "../../features/deal/StageCard";
@@ -45,7 +45,7 @@ export default function StageList() {
           below={
             <Button
               mid
-              kind="plain"
+              kind="soft"
               label="작업 확정"
               onPress={() => {
                 updateWithUndo(deal.id, () => ({ stage: "working" }), "작업 중으로 옮겼어요");
@@ -63,10 +63,12 @@ export default function StageList() {
           deal={deal}
           badge={<Badge text={deal.workDate ? deal.workDate.replace(/-/g, ".") : "일정 미정"} />}
           below={
-            <Pair>
+            <View className="flex-row gap-2">
               <Button mid kind="plain" label="거래 상세" accessibilityLabel={`${deal.title} 거래 상세`} onPress={() => openDeal(deal)} />
-              <Button mid kind="dark" label="작업 완료하기" onPress={() => work.finish(deal)} />
-            </Pair>
+              <View className="flex-1">
+                <Button mid kind="soft" label="작업 완료하기" onPress={() => work.finish(deal)} />
+              </View>
+            </View>
           }
         />
       );

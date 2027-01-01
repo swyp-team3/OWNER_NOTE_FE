@@ -61,12 +61,12 @@ function Body({ index, check = false, onClose }: { index: number | null; check?:
         onChangeText={setName}
       />
       <View className="flex-row gap-2">
-        <View className="w-[148px] gap-1.5">
+        <View className="w-[9.25rem] gap-1.5">
           <Label text="수량" />
           <View className="h-12 flex-row items-center rounded-lg bg-neutral-100 px-1">
             <Step label="수량 줄이기" icon="minus" disabled={quantity <= 1} onPress={() => step(-1)} />
             <TextInput
-              className="h-12 min-w-0 flex-1 p-0 text-center text-[16px] text-neutral-950"
+              className="h-12 min-w-0 flex-1 p-0 text-center text-[1rem] text-neutral-950"
               style={fontOf("font-semibold")}
               accessibilityLabel="수량"
               keyboardType="decimal-pad"
