@@ -294,7 +294,7 @@ export default function DealDetail() {
         open={confirm.open}
         onClose={confirm.hide}
         title="고객과 견적을 확정했나요?"
-        text={again ? "전화나 문자로 고친 내용을 확인받았다면 직접 확정할 수 있어요." : "전화나 문자로 확정했다면 직접 확정할 수 있어요. 확정하면 견적 확정 목록에 들어가요."}
+        text={again ? "전화나 문자로 고친 내용을 확인받았다면\n직접 확정할 수 있어요." : "전화나 문자로 확정했다면 직접 확정할 수 있어요.\n확정하면 견적 확정 목록에 들어가요."}
       >
         <View className="rounded-xl bg-neutral-100 p-3">
           <Row label={dealName(deal)} value={formatWon(total)} />

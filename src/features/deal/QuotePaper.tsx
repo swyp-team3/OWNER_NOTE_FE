@@ -18,7 +18,7 @@ function Cell({ children, w, look, align, bold = look === "head", last = false }
   return (
     <View
       className={`justify-center px-1 py-2 ${look === "head" ? "bg-neutral-200" : look === "label" ? "bg-neutral-100" : ""} ${last ? "" : "border-r border-neutral-300"}`}
-      style={w ? { width: w * scale } : { flex: 1 }}
+      style={w ? { width: w * scale } : { flex: 1, flexShrink: 1 }}
     >
       <Text className={`text-xs text-neutral-900 ${align === "center" ? "text-center" : align === "right" ? "text-right" : "px-1"} ${bold ? "font-bold" : ""}`}>{children}</Text>
     </View>
@@ -116,7 +116,8 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
       </Table>
 
       <ScrollView horizontal contentContainerStyle={{ minWidth: "100%" }} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>
-        <View style={{ width: box ? Math.max(box, minWidth) : "100%" }}>
+        {/* 너비를 모를 때 그리면 폰은 그때 잰 품명 너비를 계속 써서 세액이 밖으로 밀린다 */}
+        {box ? <View style={{ width: Math.max(box, minWidth) }}>
           <Table>
             {tall ? (
               <Tr top={false}>
@@ -218,7 +219,7 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
               total(`총 합계 (${vatNote})`, formatWon(quoteSum), true)
             )}
           </Table>
-        </View>
+        </View> : null}
       </ScrollView>
 
       <Table>
