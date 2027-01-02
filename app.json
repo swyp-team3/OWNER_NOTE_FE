@@ -8,10 +8,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.swyp.workandpay"
+      "bundleIdentifier": "com.swyp.workand"
     },
     "android": {
-      "package": "com.swyp.workandpay",
+      "package": "com.swyp.workand",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
