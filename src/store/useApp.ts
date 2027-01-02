@@ -98,7 +98,7 @@ const storage: PersistStorage<State> = {
 };
 let toastId = 0;
 
-function toFields({ dealId: _, spokenAmount: __, vagueTime: ___, lines, ...rest }: EstimateForm) {
+function toFields({ dealId: _, spokenAmount: __, lines, ...rest }: EstimateForm) {
   return { ...rest, customerName: rest.customerName.trim(), title: rest.title.trim(), company: rest.company.trim(), lines: pricedLines(lines) };
 }
 

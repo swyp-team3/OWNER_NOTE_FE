@@ -103,6 +103,6 @@ test('입금 예정일은 작업 당일로 둔 때만 작업일을 따라가고,
 });
 
 test('작성 중인 견적은 금액이 빈 품목까지 쓰던 그대로 이어 쓴다', () => {
-  const form = { ...emptyForm('none'), customerName: '김민수', vagueTime: '2:00', lines: [{ name: '에어컨 청소', quantity: 2, unit: '대', unitPrice: null }] };
+  const form = { ...emptyForm('none'), customerName: '김민수', lines: [{ name: '에어컨 청소', quantity: 2, unit: '대', unitPrice: null }] };
   assert.deepEqual(dealToForm({ id: 'a1', lines: [], form }), { ...form, dealId: 'a1' });
 });

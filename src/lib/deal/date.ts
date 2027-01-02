@@ -31,23 +31,6 @@ export function longDate(date: string): string {
 /** 12월 22일 */
 export const monthDay = (date: string) => longDate(date).split(' (')[0];
 
-/** 오후 2:00 */
-export function timeLabel(time: string): string {
-  const [hour, minute] = time.split(':').map(Number);
-  return `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}:${String(minute).padStart(2, '0')}`;
-}
-
-/** '2:00'이 오전일 때와 오후일 때. ['02:00', '14:00'] */
-export function bothTimes(vague: string): string[] {
-  const [hour, minute] = vague.split(':');
-  return [0, 12].map((half) => `${String((Number(hour) % 12) + half).padStart(2, '0')}:${minute}`);
-}
-
-export function workLabel(date: string | null, time: string | null, long = false): string {
-  if (!date) return time ? `날짜 미정 ${timeLabel(time)}` : '';
-  return `${long ? longDate(date) : shortDate(date, true)}${time ? ` ${timeLabel(time)}` : ''}`;
-}
-
 /** 그 주의 일요일 */
 export const weekEnd = (date: string) => addDays(date, (7 - utc(date).getUTCDay()) % 7);
 

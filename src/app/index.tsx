@@ -111,7 +111,7 @@ export default function Home() {
             <View className="gap-1 px-4">
               <Text className="text-center text-lg font-semibold text-neutral-700">아직 진행 중인 거래가 없어요</Text>
               <Text className="text-center text-sm text-neutral-500">
-                말로 견적서를 작성해 보세요.{"\n"}예) “내일 오후 2시 강남 ○○아파트{"\n"}에어컨 두 대 청소, 16만 원”
+                말로 견적서를 작성해 보세요.{"\n"}예) “내일 강남 ○○아파트{"\n"}에어컨 두 대 청소, 16만 원”
               </Text>
             </View>
             <View className="gap-2 pt-4">

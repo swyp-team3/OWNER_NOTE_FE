@@ -9,7 +9,7 @@ import { Button, Field, PickField, Screen } from "../../components/ui";
 import { useCustomers } from "../../features/deal/useCustomers";
 import { followDue, MAX_LENGTH, readWon } from "../../features/estimate/form";
 import { nextToWrite } from "../../features/estimate/organize";
-import { shortDate, workLabel } from "../../lib/deal/date";
+import { longDate, shortDate } from "../../lib/deal/date";
 import { formatNumber } from "../../lib/deal/deal";
 import { todayInSeoul } from "../../lib/receivable/receivable";
 import { useApp } from "../../store/useApp";
@@ -27,7 +27,6 @@ export default function Quick() {
   const [picked, setPicked] = useState<Picked | null>(given);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState<string | null>(null);
-  const [time, setTime] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [tried, setTried] = useState(false);
   const calendar = useOpen();
@@ -44,7 +43,6 @@ export default function Quick() {
       ...(picked && { phone: picked.phone, address: picked.address, customerType: picked.customerType }),
       title: work,
       workDate: date,
-      workTime: time,
       dueDate: followDue(date, date, date, todayInSeoul()),
       lines: [{ name: work || "작업", quantity: 1, unit: "", unitPrice: price }],
       spokenAmount: price,
@@ -110,7 +108,7 @@ export default function Quick() {
           ) : null}
         </View>
         <Field label="작업 내용 (선택)" placeholder="예) 에어컨 청소 2대" maxLength={MAX_LENGTH.title} value={title} onChangeText={setTitle} />
-        <PickField label="작업 날짜 (선택)" value={workLabel(date, time, true)} placeholder="날짜 선택" onPress={calendar.show} />
+        <PickField label="작업 날짜 (선택)" value={date ? longDate(date) : ""} placeholder="날짜 선택" onPress={calendar.show} />
         <Field
           label="금액"
           need="필수"
@@ -129,14 +127,9 @@ export default function Quick() {
         open={calendar.open}
         onClose={calendar.hide}
         title="작업 날짜"
-        withTime
         date={date}
-        time={time}
         clearLabel="날짜 지우기"
-        onSave={(d, t) => {
-          setDate(d);
-          setTime(t);
-        }}
+        onSave={setDate}
       />
     </Screen>
   );

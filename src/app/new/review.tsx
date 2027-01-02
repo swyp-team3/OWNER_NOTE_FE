@@ -12,7 +12,7 @@ import { Button, Card, Field, Line, MakeSteps, Pair, PickField, Screen } from ".
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
 import { followDue, formatPhone, MAX_LENGTH } from "../../features/estimate/form";
 import { nextToWrite } from "../../features/estimate/organize";
-import { bothTimes, timeLabel, workLabel } from "../../lib/deal/date";
+import { longDate } from "../../lib/deal/date";
 import { formatWon } from "../../lib/deal/deal";
 import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
@@ -31,7 +31,6 @@ export default function Review() {
   const date = useOpen();
   const words = useOpen();
   const redo = useOpen();
-  const half = useOpen();
   const first = useApp((s) => s.organized);
   const today = useToday();
   const navigation = useNavigation();
@@ -50,23 +49,10 @@ export default function Review() {
     const next = nextToWrite();
     router.replace(next === "/estimate/edit" ? next : "/business?mode=first&from=review");
   };
-  const pickHalf = (i: 0 | 1) => {
-    const workTime = bothTimes(form.vagueTime ?? "0:00")[i];
-    return (
-      <Button
-        label={timeLabel(workTime)}
-        onPress={() => {
-          half.hide();
-          editForm({ workTime, vagueTime: null });
-          make();
-        }}
-      />
-    );
-  };
   const missing = [
     !form.customerName.trim() && "이름",
     !form.phone.trim() && "연락처",
-    !form.workDate ? "작업 일시" : form.vagueTime && "오전·오후",
+    !form.workDate && "작업 날짜",
     !form.address.trim() && "주소",
     !form.lines.length ? "품목" : form.lines.some((l) => l.unitPrice === null) && "금액",
   ].filter((name): name is string => Boolean(name));
@@ -97,7 +83,7 @@ export default function Review() {
             <Button label={againLabel} kind="plain" onPress={() => (JSON.stringify(form) === first ? again() : redo.show())} />
           </View>
           <View className="flex-1">
-            <Button label="견적서 만들기" onPress={form.vagueTime ? half.show : make} />
+            <Button label="견적서 만들기" onPress={make} />
           </View>
         </View>
       }
@@ -124,17 +110,11 @@ export default function Review() {
           <Field label="이름" placeholder="이름을 입력해 주세요" maxLength={MAX_LENGTH.name} {...field("customerName")} />
           <Field label="연락처" placeholder="연락처를 입력해 주세요" maxLength={MAX_LENGTH.phone} keyboardType="phone-pad" {...field("phone")} />
           <PickField
-            label="작업 일시"
-            value={[workLabel(form.workDate, form.workTime, true), form.vagueTime].filter(Boolean).join(" ")}
+            label="작업 날짜"
+            value={form.workDate ? longDate(form.workDate) : ""}
             placeholder="날짜를 선택해 주세요"
             onPress={date.show}
           />
-          {form.vagueTime ? (
-            <Pressable className="min-h-[2.75rem] justify-center self-start rounded-lg bg-neutral-800 px-4 py-2 active:opacity-70" accessibilityRole="button" onPress={date.show}>
-              <View className="absolute left-7 top-[-0.3125rem] h-3 w-3 rotate-45 bg-neutral-800" />
-              <Text className="text-sm text-white">오전인지 오후인지 알 수 없어요. 눌러서 골라 주세요</Text>
-            </Pressable>
-          ) : null}
           <Field label="주소" placeholder="주소를 입력해 주세요" maxLength={MAX_LENGTH.address} multiline className="min-h-[4.375rem] min-w-0 flex-1 px-0 py-[0.6875rem] text-base text-neutral-950" {...field("address")} />
         </View>
         <View className={BOX} style={SHADOW.card}>
@@ -186,30 +166,12 @@ export default function Review() {
       <DateSheet
         open={date.open}
         onClose={date.hide}
-        title="작업 일시"
-        withTime
+        title="작업 날짜"
         date={form.workDate}
-        time={form.workTime}
-        picks={form.vagueTime ? bothTimes(form.vagueTime) : undefined}
         clearLabel="날짜 지우기"
-        onSave={(workDate, workTime) => editForm({ workDate, workTime, vagueTime: workDate && !workTime ? form.vagueTime : null, dueDate: followDue(form.dueDate, form.workDate, workDate, today) })}
+        onSave={(workDate) => editForm({ workDate, dueDate: followDue(form.dueDate, form.workDate, workDate, today) })}
       />
       <ItemSheet target={item} onClose={() => setItem(null)} />
-      <Dialog open={half.open} onClose={half.hide} title="오전인지 오후인지 골라 주세요" text={`${form.vagueTime ?? ""}이 오전인지 오후인지 알 수 없어요.`}>
-        <Pair>
-          {pickHalf(0)}
-          {pickHalf(1)}
-        </Pair>
-        <Button
-          label="시간은 나중에 정하기"
-          kind="plain"
-          onPress={() => {
-            half.hide();
-            editForm({ vagueTime: null });
-            make();
-          }}
-        />
-      </Dialog>
       <Dialog open={redo.open} onClose={redo.hide} title="고친 내용이 사라져요" text={`${againLabel}를 누르면 지금 고친 내용이 지워지고 처음부터 다시 정리해요.`}>
         <Pair>
           <Button label="취소" kind="plain" onPress={redo.hide} />

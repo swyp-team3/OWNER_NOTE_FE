@@ -240,7 +240,7 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
           </Tr>
         ) : (
           <>
-            <Wide top={false} label="작업 일시" value={work} />
+            <Wide top={false} label="작업일" value={work} />
             {deal.address ? <Wide label="작업 장소" value={deal.address} /> : null}
             <Wide label="결제 조건" value={terms} />
           </>

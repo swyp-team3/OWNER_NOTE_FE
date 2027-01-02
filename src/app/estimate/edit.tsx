@@ -12,7 +12,7 @@ import { dealToForm, depositSplit, formAmounts, formErrors, readWon, VAT_LABEL, 
 import { CUSTOMER_TYPES, CustomerSheet, NoteSheet, WorkSheet } from "../../features/estimate/InfoSheets";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
 import { BottomBar, Panel } from "../../features/estimate/parts";
-import { longDate, workLabel } from "../../lib/deal/date";
+import { longDate } from "../../lib/deal/date";
 import { formatNumber, formatWon, type Deposit } from "../../lib/deal/deal";
 import { lineAmount, sharedVat } from "../../lib/quote/calculateQuote";
 import { useApp, useDeal } from "../../store/useApp";
@@ -97,12 +97,6 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
       else depositInput.current?.focus();
       return;
     }
-    // 정리 결과 확인에서 나갔다가 이어 쓰면 오전·오후를 아직 고르지 않은 채로 온다.
-    if (form.vagueTime) {
-      say(`작업 시간 ${form.vagueTime}이 오전인지 오후인지 골라 주세요`);
-      workInfo.show();
-      return;
-    }
     go(() => {
       const id = saveForm();
       if (sent) router.dismissTo(`/deal/${id}?tell=1`);
@@ -121,7 +115,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
 
   const customer = [form.customerName || (form.customerType === "business" && form.company) || "고객님", CUSTOMER_TYPES.find(({ key }) => key === form.customerType)?.label].join(" · ");
   const known = form.customerName || form.company || form.phone || form.address;
-  const work = workLabel(form.workDate, form.workTime, true);
+  const work = form.workDate ? longDate(form.workDate) : "";
 
   const contact = [form.customerType === "business" && form.customerName && form.company, form.phone, form.address].filter(Boolean).join("\n");
 
@@ -154,7 +148,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
           </Summary>
           <Line />
           <Summary label="작업" title={form.title} empty="견적 제목 입력" onPress={workInfo.show}>
-            <Text className="text-sm text-neutral-600">{work || "작업 일시 미정"}</Text>
+            <Text className="text-sm text-neutral-600">{work || "작업일 미정"}</Text>
             {errors?.title ? <ErrorText text={errors.title} /> : null}
           </Summary>
         </Panel>

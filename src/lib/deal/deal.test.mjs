@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, addMonths, bothTimes, monthCells, shortDate, stamp, timeLabel, weekday, weekEnd } from './date.ts';
+import { addDays, addMonths, monthCells, shortDate, stamp, weekday, weekEnd } from './date.ts';
 import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES, needsAccept, dealMonth, reviseQuote, changeDeal, isToday } from './deal.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
@@ -49,8 +49,6 @@ test('날짜 표시', () => {
   assert.equal(weekday('2026-12-22'), '화');
   assert.equal(shortDate('2026-12-02', true), '12/2 (수)');
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
-  assert.equal(timeLabel('00:30'), '오전 12:30');
-  assert.equal(timeLabel('14:00'), '오후 2:00');
   assert.equal(stamp('2026-12-21T15:30:00Z'), '12/22 00:30');
   const cells = monthCells(2026, 12);
   assert.equal(cells.length % 7, 0);
@@ -77,9 +75,8 @@ test('거래 상태는 8가지이고, 고객 이름이 없으면 제목만 보�
   assert.equal(dealName({ ...who, customerName: '', company: '' }), '간판');
 });
 
-test('이번 주는 일요일까지, 오전·오후를 모르는 시간은 둘 다 고르게 한다', () => {
+test('이번 주는 일요일까지', () => {
   assert.deepEqual(['2026-12-21', '2026-12-26', '2026-12-27', '2026-12-28'].map(weekEnd), ['2026-12-27', '2026-12-27', '2026-12-27', '2027-01-03']);
-  assert.deepEqual([bothTimes('2:00'), bothTimes('12:30')], [['02:00', '14:00'], ['00:30', '12:30']]);
 });
 
 test('받은 돈 표시: 계약금보다 적으면 일부 받음', () => {

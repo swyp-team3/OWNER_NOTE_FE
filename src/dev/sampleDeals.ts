@@ -19,7 +19,6 @@ export function sampleDeals(now: Date = new Date()): Deal[] {
     address: '서울 강남구 ○○로 12',
     title,
     workDate: null,
-    workTime: null,
     lines: [{ name: title, quantity: 1, unit: '식', unitPrice: price }],
     vatMode: 'none',
     deposit: { kind: 'none', amount: 0 },
@@ -51,15 +50,15 @@ export function sampleDeals(now: Date = new Date()): Deal[] {
 
   return [
     make(1, '박지영', '욕실 실리콘 재시공', 350_000, {
-      ...sent(1), viewedAt: at(-1, '14:32'), viewCount: 2, workDate: day(2), workTime: '10:00', dueDate: day(2),
+      ...sent(1), viewedAt: at(-1, '14:32'), viewCount: 2, workDate: day(2), dueDate: day(2),
       lines: [{ name: '욕실 실리콘 제거·재시공', quantity: 1, unit: '식', unitPrice: 300_000 }, { name: '곰팡이 방지 처리', quantity: 1, unit: '식', unitPrice: 50_000 }],
     }),
     make(2, '정다은', '입주 청소', 420_000, { ...sent(2), sentVia: 'sms', workDate: day(5) }),
     make(3, '김민수', '에어컨 청소 2대', 0, {
-      ...accepted(3), workDate: day(1), workTime: '14:00', dueDate: day(1), vatMode: 'separate', deposit: { kind: '30', amount: 0 }, note: '실외기 청소는 포함되지 않습니다.\n주차 공간이 있으면 미리 알려 주세요.',
+      ...accepted(3), workDate: day(1), dueDate: day(1), vatMode: 'separate', deposit: { kind: '30', amount: 0 }, note: '실외기 청소는 포함되지 않습니다.\n주차 공간이 있으면 미리 알려 주세요.',
       lines: [{ name: '에어컨 청소 (벽걸이)', quantity: 1, unit: '대', unitPrice: 80_000 }, { name: '에어컨 청소 (스탠드)', quantity: 1, unit: '대', unitPrice: 80_000 }],
     }),
-    make(4, '최유진', '싱크대 배수구 수리', 90_000, { ...accepted(4), stage: 'working', workDate: today, workTime: '11:00', dueDate: day(7) }),
+    make(4, '최유진', '싱크대 배수구 수리', 90_000, { ...accepted(4), stage: 'working', workDate: today, dueDate: day(7) }),
     make(5, '오태민', '도배 일부 보수', 200_000, { ...accepted(5), stage: 'done', workDate: day(-1), doneAt: at(-1, '17:00') }),
     make(6, '정해인', '거실 조명 교체', 600_000, { ...accepted(6), stage: 'working', workDate: day(3), deposit: { kind: '50', amount: 0 } }),
     make(7, '', '사무실 책상 조립', 150_000, sent(7)),

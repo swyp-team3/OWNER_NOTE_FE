@@ -8,7 +8,7 @@ import { ContactButtons } from "../../features/deal/parts";
 import { QuotePaper } from "../../features/deal/QuotePaper";
 import { depositSplit } from "../../features/estimate/form";
 import { copyText } from "../../features/send/share";
-import { shortDate, stampDay, workLabel } from "../../lib/deal/date";
+import { shortDate, stampDay } from "../../lib/deal/date";
 import { needsAccept, formatWon, quoteTotal, remaining } from "../../lib/deal/deal";
 import { useApp, useBusinessOf, useDeal } from "../../store/useApp";
 
@@ -140,7 +140,7 @@ export default function CustomerView() {
       <Dialog open={ask.open} onClose={ask.hide} title="이 견적을 수락할까요?" text="수락하면 견적이 확정되고, 이 내용으로 작업이 진행돼요.">
         <View className="gap-2 rounded-md bg-neutral-100 p-3">
           <Row label={deal.title} value={formatWon(total)} />
-          <Row label="작업 일시" value={workLabel(deal.workDate, deal.workTime) || "일정 협의"} />
+          <Row label="작업일" value={deal.workDate ? shortDate(deal.workDate, true) : "일정 협의"} />
         </View>
         <Pair>
           <Button label="취소" kind="plain" onPress={ask.hide} />

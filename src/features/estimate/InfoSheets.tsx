@@ -6,7 +6,7 @@ import { Sheet, useOpen } from "../../components/overlay";
 import { Text } from "../../components/text";
 import { Button, Field, Label, PickField } from "../../components/ui";
 import { useToday } from "../../components/useToday";
-import { bothTimes, workLabel } from "../../lib/deal/date";
+import { longDate } from "../../lib/deal/date";
 import { useApp } from "../../store/useApp";
 import { followDue, formatBizNumber, formatPhone, MAX_LENGTH, type EstimateForm } from "./form";
 
@@ -96,7 +96,7 @@ function WorkBody({ form, error, onClose }: Props & { error?: string }) {
   const editForm = useApp((s) => s.editForm);
   const today = useToday();
   const [title, setTitle] = useState(form.title);
-  const [work, setWork] = useState({ workDate: form.workDate, workTime: form.workTime });
+  const [workDate, setWorkDate] = useState(form.workDate);
   const date = useOpen();
   return (
     <>
@@ -111,25 +111,22 @@ function WorkBody({ form, error, onClose }: Props & { error?: string }) {
         hint="견적 목록과 고객 화면에 보이는 이름이에요"
         onChangeText={setTitle}
       />
-      <PickField label="작업 일시" need="선택" value={workLabel(work.workDate, work.workTime, true)} placeholder="날짜 선택" onPress={date.show} />
+      <PickField label="작업 날짜" need="선택" value={workDate ? longDate(workDate) : ""} placeholder="날짜 선택" onPress={date.show} />
       <Button
         label="저장"
         onPress={() => {
-          const moved = work.workDate !== form.workDate;
-          editForm({ title, ...work, vagueTime: null, ...(moved && { dueDate: followDue(form.dueDate, form.workDate, work.workDate, today) }) });
+          const moved = workDate !== form.workDate;
+          editForm({ title, workDate, ...(moved && { dueDate: followDue(form.dueDate, form.workDate, workDate, today) }) });
           onClose();
         }}
       />
       <DateSheet
         open={date.open}
         onClose={date.hide}
-        title="작업 일시"
-        withTime
-        date={work.workDate}
-        time={work.workTime}
-        picks={form.vagueTime && !work.workTime ? bothTimes(form.vagueTime) : undefined}
+        title="작업 날짜"
+        date={workDate}
         clearLabel="날짜 지우기"
-        onSave={(workDate, workTime) => setWork({ workDate, workTime })}
+        onSave={setWorkDate}
       />
     </>
   );

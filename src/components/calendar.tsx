@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Icon } from "./icon";
 import { Text } from "./text";
-import { longDate, monthCells, timeLabel } from "../lib/deal/date";
+import { longDate, monthCells, monthDay } from "../lib/deal/date";
 import { Sheet } from "./overlay";
-import { Button, Label } from "./ui";
+import { Button } from "./ui";
 import { useToday } from "./useToday";
 
 type Range = { min?: string; max?: string }; // 이 날짜 밖은 고를 수 없다
@@ -134,20 +134,13 @@ export function Calendar({ value, onChange, sheet = false, min = "", max = "9999
   );
 }
 
-const TIMES = Array.from({ length: 34 }, (_, i) => `${String(6 + (i >> 1)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
-
 type DateSheetProps = Range & {
   open: boolean;
   onClose: () => void;
   title: string;
   date: string | null;
-  time?: string | null;
-  /** 먼저 보여 줄 시간 */
-  picks?: string[];
-  /** 시간도 함께 고른다 */
-  withTime?: boolean;
   clearLabel?: string;
-  onSave: (date: string | null, time: string | null) => void;
+  onSave: (date: string | null) => void;
 };
 
 export function DateSheet(props: DateSheetProps) {
@@ -158,43 +151,18 @@ export function DateSheet(props: DateSheetProps) {
   );
 }
 
-function DateBody({ date: first, time: firstTime = null, withTime = false, picks = [], clearLabel, min, max, onSave, onClose }: DateSheetProps) {
+function DateBody({ date: first, clearLabel, min, max, onSave, onClose }: DateSheetProps) {
   const [date, setDate] = useState(first);
-  const [time, setTime] = useState(firstTime);
-  const save = (d: string | null, t: string | null) => {
-    onSave(d, t);
+  const save = (d: string | null) => {
+    onSave(d);
     onClose();
   };
-  const times = [...new Set([...picks, ...(firstTime ? [firstTime] : []), ...TIMES])];
   return (
     <>
       <Calendar sheet value={date} onChange={setDate} min={min} max={max} />
-      {withTime ? (
-        <View className="gap-1.5">
-          <Label text="시간" need="선택" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-            {[null, ...times].map((t) => (
-              <Pressable
-                key={t ?? "none"}
-                className={`h-9 justify-center rounded-full border active:opacity-60 ${t === time ? "border-neutral-800 bg-neutral-800 px-3" : "border-neutral-100 bg-neutral-100 px-3"}`}
-                hitSlop={4}
-                accessibilityRole="button"
-                accessibilityState={{ selected: t === time }}
-                onPress={() => setTime(t)}
-              >
-                <Text className={`text-sm font-medium ${t === time ? "text-white" : "text-neutral-500"}`}>{t ? timeLabel(t) : "미정"}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
       <View className="gap-2 px-4 pt-4">
-      <Button
-        label={date ? `${longDate(date).replace(/ \(.\)/, "")}${withTime && time ? ` ${timeLabel(time)}` : ""} 선택` : withTime && time ? `날짜 없이 ${timeLabel(time)} 선택` : "날짜를 골라 주세요"}
-        disabled={!date && !(withTime && time)}
-        onPress={() => save(date, time)}
-      />
-      {clearLabel && (first || firstTime) ? <Button label={clearLabel} kind="plain" onPress={() => save(null, null)} /> : null}
+      <Button label={date ? `${monthDay(date)} 선택` : "날짜를 골라 주세요"} disabled={!date} onPress={() => save(date)} />
+      {clearLabel && first ? <Button label={clearLabel} kind="plain" onPress={() => save(null)} /> : null}
       </View>
     </>
   );

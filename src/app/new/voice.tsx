@@ -30,7 +30,7 @@ const MESSAGE: Record<VoicePhase, string> = {
   error: `음성 인식에 문제가 생겼어요.\n${TYPE}`,
 };
 
-const ITEMS = ["고객 이름", "날짜와 시간", "주소", "작업 내용", "수량", "금액"];
+const ITEMS = ["고객 이름", "작업 날짜", "주소", "작업 내용", "수량", "금액"];
 const toDirect = () => router.replace(startBlank());
 
 // 2-a 음성 견적, 2-e 마이크 권한 없음, 정리 중, 정리 실패

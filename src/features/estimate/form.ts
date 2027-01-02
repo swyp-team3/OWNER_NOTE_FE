@@ -26,8 +26,6 @@ export type EstimateForm = {
   address: string;
   title: string;
   workDate: string | null;
-  workTime: string | null;
-  vagueTime: string | null; // 오전인지 오후인지 알 수 없는 시간. 예) 2:00
   lines: LineForm[];
   vatMode: VatMode;
   deposit: Deposit;
@@ -48,8 +46,6 @@ export const emptyForm = (vatMode: VatMode): EstimateForm => ({
   address: '',
   title: '',
   workDate: null,
-  workTime: null,
-  vagueTime: null,
   lines: [],
   vatMode,
   deposit: { kind: 'none', amount: 0 },
@@ -60,7 +56,7 @@ export const emptyForm = (vatMode: VatMode): EstimateForm => ({
 });
 
 export function parsedToForm(parsed: ParsedQuote, vatMode: VatMode): EstimateForm {
-  const { customerName, phone, address, title, workDate, workTime, vagueTime, lines, deposit } = parsed;
+  const { customerName, phone, address, title, workDate, lines, deposit } = parsed;
   return {
     ...emptyForm(parsed.vatMode ?? vatMode),
     customerName: customerName.slice(0, MAX_LENGTH.name),
@@ -68,8 +64,6 @@ export function parsedToForm(parsed: ParsedQuote, vatMode: VatMode): EstimateFor
     address: address.slice(0, MAX_LENGTH.address),
     title: title.slice(0, MAX_LENGTH.title),
     workDate,
-    workTime,
-    vagueTime,
     lines: lines.map((line) => ({ ...line, name: line.name.slice(0, MAX_LENGTH.item), unit: '' })),
     deposit: deposit === null ? { kind: 'none', amount: 0 } : { kind: 'custom', amount: deposit },
     spokenAmount: parsed.amount,
@@ -98,7 +92,7 @@ export function fillSavedPrices(form: EstimateForm, prices: readonly { name: str
 
 export function dealToForm(deal: Deal, copy = false): EstimateForm {
   if (deal.form && !copy) return { ...deal.form, dealId: deal.id };
-  const { customerName, phone, customerType, company, companyNumber, address, title, workDate, workTime, vatMode, deposit, business, dueDate, note } = deal;
+  const { customerName, phone, customerType, company, companyNumber, address, title, workDate, vatMode, deposit, business, dueDate, note } = deal;
   return {
     dealId: copy ? null : deal.id,
     customerName,
@@ -109,8 +103,6 @@ export function dealToForm(deal: Deal, copy = false): EstimateForm {
     address,
     title,
     workDate: copy ? null : workDate,
-    workTime: copy ? null : workTime,
-    vagueTime: null,
     lines: deal.lines.map((line) => ({ ...line })),
     vatMode,
     deposit: { ...deposit },

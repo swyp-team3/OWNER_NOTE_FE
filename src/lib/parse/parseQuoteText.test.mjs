@@ -19,7 +19,6 @@ test('와이어프레임 2번의 말하기 예시', () => {
   const r = parse('내일 오후 두 시에 강남 래미안 101동 1203호, 김민수 고객님 댁 에어컨 두 대 청소하고 십육만 원이요');
   assert.equal(r.customerName, '김민수');
   assert.equal(r.workDate, '2026-12-22');
-  assert.equal(r.workTime, '14:00');
   assert.equal(r.address, '강남 래미안 101동 1203호');
   assert.equal(r.amount, 160_000);
   assert.deepEqual(r.lines, [{ name: '에어컨 청소', quantity: 2, unitPrice: 80_000 }]);
@@ -36,7 +35,6 @@ test('와이어프레임 2-b번의 카톡 붙여넣기 예시', () => {
   assert.equal(r.customerName, '김민수');
   assert.equal(r.phone, '010-9876-5432');
   assert.equal(r.workDate, '2026-12-22');
-  assert.equal(r.workTime, '14:00');
   assert.equal(r.address, '강남구 ○○로 12, 래미안 101동 1203호');
   assert.deepEqual(r.lines, [
     { name: '에어컨 청소 (벽걸이)', quantity: 1, unitPrice: null },
@@ -49,7 +47,6 @@ test('한 대당 금액과 날짜 표현', () => {
   const r = parse('이준호 사장님 12월 24일 오전 10시 간판 교체 세 개 개당 20만원');
   assert.equal(r.customerName, '이준호');
   assert.equal(r.workDate, '2026-12-24');
-  assert.equal(r.workTime, '10:00');
   assert.equal(r.amount, 600_000);
   assert.deepEqual(r.lines, [{ name: '간판 교체', quantity: 3, unitPrice: 200_000 }]);
   assert.equal(parse('다음 주 수요일 청소').workDate, '2026-12-30');
@@ -60,7 +57,7 @@ test('한 대당 금액과 날짜 표현', () => {
 
 test('말하지 않은 칸은 비운다', () => {
   assert.deepEqual(parse(''), {
-    customerName: '', phone: '', workDate: null, workTime: null, vagueTime: null, address: '', title: '', lines: [], hasQuantity: false, amount: null, deposit: null, vatMode: null,
+    customerName: '', phone: '', workDate: null, address: '', title: '', lines: [], hasQuantity: false, amount: null, deposit: null, vatMode: null,
   });
   const r = parse('로고 디자인 30만원');
   assert.equal(r.customerName, '');
@@ -99,7 +96,6 @@ test('날짜 바로 뒤의 금액', () => {
 test('시각 바로 뒤 에어컨의 에를 조사로 떼지 않는다', () => {
   const q = parseQuoteText('김민수 고객님, 내일 오후 2시 에어컨 두 대 청소, 16만 원', '2026-12-23');
   assert.equal(q.title, '에어컨 청소 2대');
-  assert.equal(q.workTime, '14:00');
   assert.equal(parseQuoteText('내일 두 시에 에어컨 청소', '2026-12-23').title, '에어컨 청소');
 });
 
@@ -131,13 +127,11 @@ test('금액을 범위로 말하면 비운다', () => {
   assert.equal(parse('안녕하세요~ 김민수 고객님~ 이번 주 금요일 문 수리 10만원~').customerName, '김민수');
 });
 
-test('오전인지 오후인지 말하지 않으면 정하지 않고 말한 시간만 따로 둔다', () => {
-  const r = parse('내일 두 시에 에어컨 청소');
-  assert.deepEqual([r.workDate, r.workTime, r.vagueTime, r.title], ['2026-12-22', null, '2:00', '에어컨 청소']);
-  assert.deepEqual([parse('내일 10시 30분 에어컨 청소').workTime, parse('내일 10시 30분 에어컨 청소').vagueTime], [null, '10:30']);
-  assert.equal(parse('내일 오후 두 시에 에어컨 청소').vagueTime, null);
-  assert.equal(parse('내일 14시 에어컨 청소').workTime, '14:00');
-  assert.equal(parse('내일 오전 10시 30분 에어컨 청소').workTime, '10:30');
+test('말한 시간은 기록하지 않고 제목에도 섞지 않는다', () => {
+  for (const text of ['내일 두 시에 에어컨 청소', '내일 10시 30분 에어컨 청소', '내일 오후 두 시에 에어컨 청소', '내일 14시 에어컨 청소', '내일 오전 10시 30분 에어컨 청소', '내일 오후 2시 반쯤 에어컨 청소']) {
+    const r = parse(text);
+    assert.deepEqual([r.workDate, r.title, 'workTime' in r], ['2026-12-22', '에어컨 청소', false], text);
+  }
   assert.equal(parse('내일 낮 12시').workDate, '2026-12-22');
 });
 
@@ -155,9 +149,9 @@ test('소수 수량, 동·호수 없는 건물, 할인', () => {
 test('카톡 점검 예문 10개', () => {
   const row = (r) => r.lines.map((l) => [l.name, l.quantity, l.unitPrice]);
   const cases = [
-    ['내일 오후 2시 강남구 역삼동 래미안 101동 1203호 김민수 고객님 에어컨 두 대 청소 16만원이요', { customerName: '김민수', workDate: '2026-12-29', workTime: '14:00', address: '강남구 역삼동 래미안 101동 1203호', amount: 160_000 }, [['에어컨 청소', 2, 80_000]]],
-    ['안녕하세요 숨고 보고 연락드려요. 32평 입주청소 얼마인가요? 1월 9일 이사라 8일 오전에 가능하실까요? 주소는 수원시 영통구 매탄로 12입니다', { workDate: '2027-01-08', workTime: null, address: '수원시 영통구 매탄로 12', title: '입주청소 32평', amount: null }, [['입주청소', 32, null]]],
-    ['사장님 화장실 수전 교체랑 세면대 배수관 교체 같이 하면 얼마예요? 수전은 저희가 사놨어요. 다음주 화요일 오후 3시쯤이요', { customerName: '', workDate: '2027-01-05', workTime: '15:00', amount: null }, [['화장실 수전 교체', 1, null], ['세면대 배수관 교체', 1, null]]],
+    ['내일 오후 2시 강남구 역삼동 래미안 101동 1203호 김민수 고객님 에어컨 두 대 청소 16만원이요', { customerName: '김민수', workDate: '2026-12-29', address: '강남구 역삼동 래미안 101동 1203호', amount: 160_000 }, [['에어컨 청소', 2, 80_000]]],
+    ['안녕하세요 숨고 보고 연락드려요. 32평 입주청소 얼마인가요? 1월 9일 이사라 8일 오전에 가능하실까요? 주소는 수원시 영통구 매탄로 12입니다', { workDate: '2027-01-08', address: '수원시 영통구 매탄로 12', title: '입주청소 32평', amount: null }, [['입주청소', 32, null]]],
+    ['사장님 화장실 수전 교체랑 세면대 배수관 교체 같이 하면 얼마예요? 수전은 저희가 사놨어요. 다음주 화요일 오후 3시쯤이요', { customerName: '', workDate: '2027-01-05', amount: null }, [['화장실 수전 교체', 1, null], ['세면대 배수관 교체', 1, null]]],
     ['벽걸이 2대 스탠드 1대 청소 부탁드립니다. 벽걸이 8만원 스탠드 13만원 맞죠? 010-1234-5678 박지영입니다', { customerName: '박지영', phone: '010-1234-5678', amount: 290_000 }, [['벽걸이', 2, 80_000], ['스탠드', 1, 130_000]]],
     ['도배 거실이랑 방 두 개, 실크벽지로 해서 백팔십만 원에 하기로 했고 계약금 오십만 원 먼저 받기로 했어요. 이정우 씨', { customerName: '이정우', deposit: 500_000, amount: 1_800_000 }, [['도배 (거실이랑 방 두 개)', 1, 1_800_000]]],
     ['로고 디자인 시안 3개 해서 80만원, 명함 디자인 15만원 추가요. 1월 15일까지 부탁드려요. 한결카페', { customerName: '한결카페', workDate: '2027-01-15', amount: 950_000 }, [['로고 디자인', 1, 800_000], ['명함 디자인', 1, 150_000]]],

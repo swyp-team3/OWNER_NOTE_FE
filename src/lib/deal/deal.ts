@@ -26,7 +26,6 @@ export type Deal = {
   address: string;
   title: string;
   workDate: string | null; // YYYY-MM-DD
-  workTime: string | null; // HH:MM
   lines: DealLine[];
   vatMode: VatMode;
   deposit: Deposit;

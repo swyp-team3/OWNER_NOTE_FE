@@ -13,7 +13,7 @@ import { useFinishWork } from "../../../features/deal/useFinishWork";
 import { depositSplit, missingBusiness } from "../../../features/estimate/form";
 import { call, text } from "../../../features/send/share";
 import { SendSheet } from "../../../features/send/SendSheet";
-import { longDate, shortDate, stampDay, workLabel } from "../../../lib/deal/date";
+import { longDate, shortDate, stampDay } from "../../../lib/deal/date";
 import { isPrepaid, currentStep, dealName, formatWon, needsAccept, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
 import { lineAmount, taxedVat } from "../../../lib/quote/calculateQuote";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
@@ -98,7 +98,7 @@ export default function DealDetail() {
     },
     {
       label: "작업 · 납품",
-      note: workLabel(deal.workDate, deal.workTime, true) || "작업 일정 미정",
+      note: deal.workDate ? longDate(deal.workDate) : "작업일 미정",
       action: <Button small kind="step" label="작업 완료" onPress={() => work.finish(deal)} />,
       more: deal.workDate ? undefined : <Button small kind="white" label="일정 입력" onPress={workDate.show} />,
     },
@@ -142,7 +142,7 @@ export default function DealDetail() {
           <View className="gap-2">
             <Text className="text-sm font-semibold text-neutral-700">주요 일정</Text>
             <View className="gap-1">
-              <Plan label={deal.doneAt ? "작업일" : "작업 예정일"} value={workLabel(deal.workDate, deal.workTime, true)} onPress={!working ? undefined : deal.workDate ? edit : workDate.show} />
+              <Plan label={deal.doneAt ? "작업일" : "작업 예정일"} value={deal.workDate ? longDate(deal.workDate) : ""} onPress={!working ? undefined : deal.workDate ? edit : workDate.show} />
               {stage !== "paid" || deal.dueDate ? (
                 <Plan label="입금 예정일" value={deal.dueDate ? `${longDate(deal.dueDate)}${stage === "paid" ? "" : ` · ${due(deal).badge}`}` : ""} onPress={stage === "paid" ? undefined : () => setDating(deal)} />
               ) : null}
@@ -373,13 +373,11 @@ export default function DealDetail() {
       <DateSheet
         open={workDate.open}
         onClose={workDate.hide}
-        title="작업 일시"
-        withTime
+        title="작업 날짜"
         date={deal.workDate}
-        time={deal.workTime}
-        onSave={(date, time) => {
-          update(deal.id, () => ({ workDate: date, workTime: time }));
-          say(`작업 일정을 저장했어요 · ${workLabel(date, time)}`);
+        onSave={(date) => {
+          update(deal.id, () => ({ workDate: date }));
+          if (date) say(`작업일을 저장했어요 · ${shortDate(date, true)}`);
         }}
       />
       <PaymentSheet deal={paying} onClose={() => setPaying(null)} onPaid={() => router.setParams({ paid: "1" })} />

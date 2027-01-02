@@ -4,7 +4,7 @@ import { paperData, paperHtml, paperName } from './paper.ts';
 
 const deal = {
   id: 'a', no: 'Q-20261226-001', stage: 'sent', customerName: '김<b>민수', phone: '', customerType: 'business', company: '가/나 상사', companyNumber: '', address: '서울',
-  title: '에어컨 청소', workDate: '2026-12-28', workTime: '14:00', lines: [{ name: '청소', unit: '대', quantity: 2, unitPrice: 80000 }], vatMode: 'separate', deposit: { kind: '30', amount: 0 },
+  title: '에어컨 청소', workDate: '2026-12-28', lines: [{ name: '청소', unit: '대', quantity: 2, unitPrice: 80000 }], vatMode: 'separate', deposit: { kind: '30', amount: 0 },
   business: null, dueDate: null, note: '첫 줄\n둘째 줄', billNote: '', added: [{ name: '부품', note: '', amount: 11000 }], deducted: [], payments: [{ amount: 52800, date: '2026-12-27', method: '현금', deposit: true }],
   createdAt: '2026-12-26T01:00:00.000Z', sentAt: '2026-12-26T02:00:00.000Z', billedAt: '2026-12-28T01:00:00.000Z',
 };
