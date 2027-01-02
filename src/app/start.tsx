@@ -111,7 +111,7 @@ export default function Start() {
         {fillSamples ? (
           <Pressable
             className="absolute left-1 z-10 min-h-[2.75rem] justify-center px-3 active:opacity-50"
-            style={{ top: insets.top + 6 }}
+            style={{ top: insets.top + 11 }}
             accessibilityRole="button"
             onPress={() => {
               fillSamples();
@@ -122,7 +122,7 @@ export default function Start() {
           </Pressable>
         ) : null}
         {page < LAST ? (
-          <Pressable className="absolute right-1 z-10 min-h-[2.75rem] justify-center px-3 active:opacity-50" style={{ top: insets.top + 6 }} accessibilityRole="button" onPress={leave}>
+          <Pressable className="absolute right-1 z-10 min-h-[2.75rem] justify-center px-3 active:opacity-50" style={{ top: insets.top + 11 }} accessibilityRole="button" onPress={leave}>
             <Text className="text-sm font-semibold text-neutral-600">건너뛰기</Text>
           </Pressable>
         ) : null}
@@ -165,7 +165,7 @@ export default function Start() {
                   ],
                 }}
               >
-                <Motion source={source} size={size} on={page === i || (page === LAST && tile !== null)} still={still} />
+                <Motion source={source} size={size} on={page === i || (page === LAST && tile !== null)} shown={page === LAST} still={still} />
               </Animated.View>
             );
           })}
