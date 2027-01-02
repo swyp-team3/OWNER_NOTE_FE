@@ -60,16 +60,14 @@ export default function Quick() {
       footer={
         <View className="-mt-4 gap-4 pb-0.5">
           <CtaBack />
-          <Text className="text-center text-xs text-neutral-500">품목·주소 등은 다음 화면에서 더 넣을 수 있어요</Text>
-          <View className="px-4">
-            <Button label="견적서 만들기" onPress={make} />
-          </View>
+          <Text className="text-center text-sm text-neutral-500">품목·주소 등은 다음 화면에서 더 넣을 수 있어요</Text>
+          <Button label="견적 항목으로 정리" onPress={make} />
         </View>
       }
     >
       <View className="-mb-4 gap-5 pt-2">
         <Text className="text-xl font-semibold text-neutral-900" accessibilityRole="header">
-          꼭 필요한 것만 입력해요
+          필수 내용만 입력해도 돼요
         </Text>
         <View className="z-10">
           <Field
@@ -107,8 +105,6 @@ export default function Quick() {
             </View>
           ) : null}
         </View>
-        <Field label="작업 내용 (선택)" placeholder="예) 에어컨 청소 2대" maxLength={MAX_LENGTH.title} value={title} onChangeText={setTitle} />
-        <PickField label="작업 날짜 (선택)" value={date ? longDate(date) : ""} placeholder="날짜 선택" onPress={calendar.show} />
         <Field
           label="금액"
           need="필수"
@@ -122,6 +118,8 @@ export default function Quick() {
             setAmount(n === null ? "" : formatNumber(n));
           }}
         />
+        <Field label="작업 내용 (선택)" placeholder="예) 에어컨 청소 2대" maxLength={MAX_LENGTH.title} value={title} onChangeText={setTitle} />
+        <PickField label="작업 날짜 (선택)" value={date ? longDate(date) : ""} placeholder="날짜 선택" onPress={calendar.show} />
       </View>
       <DateSheet
         open={calendar.open}

@@ -1,7 +1,7 @@
 import { Image } from "react-native";
 import { useScale } from "./scale";
 
-// 피그마 DesignSystem의 아이콘 원본. 그곳에 없는 clipboard, message-square, phone, x만 Feather다.
+// 피그마 DesignSystem의 아이콘 원본. 그곳에 없는 clipboard, message-square, phone, rotate-ccw, x만 Feather다.
 const ICONS = {
   bell: require("../../assets/icons/bell.png"),
   calendar: require("../../assets/icons/calendar.png"),
@@ -21,6 +21,7 @@ const ICONS = {
   minus: require("../../assets/icons/minus.png"),
   phone: require("../../assets/icons/phone.png"),
   plus: require("../../assets/icons/plus.png"),
+  "rotate-ccw": require("../../assets/icons/rotate-ccw.png"),
   user: require("../../assets/icons/user.png"),
   x: require("../../assets/icons/x.png"),
 };

@@ -1,52 +1,64 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, Image, Linking, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Linking, Modal, Platform, Pressable, View } from "react-native";
 import { Art } from "../../components/art";
-import { COLOR } from "../../components/icon";
+import { COLOR, Icon, type IconName } from "../../components/icon";
 import { useScale } from "../../components/scale";
-import { fontOf, Text } from "../../components/text";
+import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
 import { Button, goBack, Pair, Screen } from "../../components/ui";
 import { useSafeAreaInsets } from "../../components/insets";
 import { organize, startBlank } from "../../features/estimate/organize";
+import { MessageEditor } from "../../features/send/MessageEditor";
 import { useVoiceInput, type VoicePhase } from "../../features/voice/useVoiceInput";
 
-const TYPE = "위 글을 누르고 키보드의 마이크로 말하거나, 직접 적어 주세요.";
-
-const MESSAGE: Record<VoicePhase, string> = {
-  idle: "눌러서 말하기",
-  starting: "준비하고 있어요",
-  listening: "듣고 있어요",
-  finishing: "글로 옮기고 있어요",
-  done: "눌러서 이어 말하기",
-  noSpeech: "말소리를 듣지 못했어요. 다시 눌러 주세요",
-  denied: "마이크 권한이 꺼져 있어요",
-  unsupported: `${Platform.OS === "web" ? "이 브라우저" : "이 폰"}에서는 말하기 버튼을 쓸 수 없어요.\n${TYPE}`,
-  dictationOff: "아이폰 설정의 일반 > 키보드에서 받아쓰기를 켜고 다시 눌러 주세요",
-  modelDownloading: `한국어 음성 파일을 내려받고 있어요. 처음 한 번만 받고, 와이파이가 좋아요.\n${TYPE}`,
-  modelRequested: "한국어 음성 파일을 요청했어요. 다 받으면 다시 눌러 주세요",
-  modelReady: "음성 파일을 받았어요. 눌러서 말해 주세요",
-  modelFailed: "음성 파일을 받지 못했어요. 인터넷에 연결하고 다시 눌러 주세요",
-  error: `음성 인식에 문제가 생겼어요.\n${TYPE}`,
+/** 말하기 막대의 두 줄 */
+const MESSAGE: Record<VoicePhase, readonly [string, string]> = {
+  idle: ["눌러서 말하기", "틀려도 나중에 고칠 수 있어요"],
+  starting: ["준비하고 있어요", "잠시만 기다려 주세요"],
+  listening: ["듣고 있어요", ""],
+  finishing: ["글로 옮기고 있어요", "잠시만 기다려 주세요"],
+  done: ["눌러서 이어 말하기", ""],
+  noSpeech: ["소리를 듣지 못했어요", "다시 눌러서 말해 주세요"],
+  denied: ["마이크가 꺼져 있어요", "눌러서 권한을 켜 주세요"],
+  unsupported: ["말하기를 쓸 수 없어요", "위 칸을 눌러 적어 주세요"],
+  dictationOff: ["받아쓰기가 꺼져 있어요", "설정 > 일반 > 키보드에서 켜기"],
+  modelDownloading: ["음성 파일을 받고 있어요", "처음 한 번만 받아요"],
+  modelRequested: ["음성 파일을 요청했어요", "다 받으면 다시 눌러 주세요"],
+  modelReady: ["음성 파일을 받았어요", "눌러서 말해 주세요"],
+  modelFailed: ["음성 파일을 받지 못했어요", "인터넷을 확인하고 다시 누르기"],
+  error: ["음성 인식에 문제가 생겼어요", "다시 누르거나 적어 주세요"],
 };
 
-const ITEMS = ["고객 이름", "작업 날짜", "주소", "작업 내용", "수량", "금액"];
+const ITEMS = "고객 이름 · 작업 날짜 · 주소 · 작업 내용 · 수량 · 금액";
+const QUIET_MS = 5000; // 이만큼 새 글이 없으면 소리가 안 들린다고 알린다
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 const toDirect = () => router.replace(startBlank());
 
-// 2-a 음성 견적, 2-e 마이크 권한 없음, 정리 중, 정리 실패
+// 음성 견적(받아쓰기 1~7), 2-e 마이크 권한 없음
 export default function VoiceEstimate() {
   const { phase, text, setText, errorCode, toggle } = useVoiceInput("");
   const [step, setStep] = useState<"talk" | "organizing" | "failed">("talk");
   const [editing, setEditing] = useState(false);
   const [deniedSeen, setDeniedSeen] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [quiet, setQuiet] = useState(false);
   const listening = phase === "listening";
   const busy = listening || phase === "starting" || phase === "finishing";
   const said = text.trim();
+  const stopped = said && (phase === "idle" || phase === "done");
 
-  // 웹은 브라우저가 음성을 밖으로 보내므로 안내를 읽고 눌러야 켠다.
   useEffect(() => {
-    if (Platform.OS !== "web") toggle();
-  }, [toggle]);
+    if (!listening) return;
+    const timer = setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [listening]);
+  useEffect(() => {
+    setQuiet(false);
+    if (!listening) return;
+    const timer = setTimeout(() => setQuiet(true), QUIET_MS);
+    return () => clearTimeout(timer);
+  }, [listening, text]);
   useEffect(() => {
     if (phase !== "denied") setDeniedSeen(false);
   }, [phase]);
@@ -59,86 +71,122 @@ export default function VoiceEstimate() {
     return () => clearTimeout(timer);
   }, [step, text]);
 
+  const again = () => {
+    setText("");
+    setSeconds(0);
+    if (!busy) toggle();
+  };
+  const edit = () => {
+    if (busy) toggle();
+    setEditing(true);
+  };
+  const [line, note] = quiet ? ["소리가 잘 안 들려요", "조금 더 크게 말해 주세요"] : stopped ? MESSAGE.done : MESSAGE[phase];
+  const under = quiet ? note : listening ? clock(seconds) : stopped ? (seconds ? `${clock(seconds)}에서 멈췄어요` : "이어서 말할 수 있어요") : `${note}${(phase === "error" || phase === "modelFailed") && errorCode ? ` (${errorCode})` : ""}`;
+
   return (
     <Screen
       title="음성 견적"
+      page="list"
+      smallTitle
       left="back"
       onLeft={() => goBack("/new")}
-      right={{ label: "직접입력하기", onPress: toDirect }}
-      backdrop={<Glow loud={busy && !said} moving={listening} />}
+      right={{ label: "직접 입력하기", onPress: toDirect }}
       footer={
         <Button
           label="견적서 만들기"
-          disabled={!said}
+          disabled={!said || busy}
           onPress={() => {
-            if (listening) toggle();
             setEditing(false);
             setStep("organizing");
           }}
         />
       }
     >
-      <View className="-mb-4 grow px-4 pt-[1.1875rem]">
-        {editing ? (
-          <TextInput
-            className="p-0 text-2xl font-semibold leading-9 text-neutral-800"
-            style={fontOf("font-semibold")}
-            accessibilityLabel="말한 내용"
-            autoFocus
-            multiline
-            scrollEnabled={false}
-            value={text}
-            onChangeText={setText}
-            onBlur={() => setEditing(false)}
-          />
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={said || "견적 내용을 말해주세요"}
-            accessibilityHint="누르면 직접 적거나 고칠 수 있어요"
-            onPress={() => {
-              if (busy) toggle();
-              setEditing(true);
-            }}
-          >
-            <Text className="text-2xl font-semibold leading-9 text-neutral-800">{said ? `“ ${said} “` : "견적 내용을 말해주세요"}</Text>
-          </Pressable>
-        )}
-        <View className="gap-1 pt-5">
-          {ITEMS.map((item) => (
-            <Text key={item} className={`text-sm ${said ? "text-neutral-600" : "text-neutral-700"}`}>
-              {item}
-            </Text>
-          ))}
+      <View className="-mb-[1.125rem] grow pt-2">
+        <Text className="text-2xl font-semibold text-neutral-900" accessibilityRole="header">
+          견적 내용을 말해주세요
+        </Text>
+        <Text className="pt-1.5 text-sm text-neutral-600">{said && !busy ? "빠진 게 있으면 이어서 말해 주세요" : "순서는 상관없어요. 이 6가지만 들어가면 돼요"}</Text>
+        <Text className="pt-1 text-sm font-semibold text-main">{ITEMS}</Text>
+        <View className="flex-row items-center justify-between pt-[1.125rem]">
+          <Text className="text-sm text-neutral-700">{said || busy ? "말한 내용" : "예시"}</Text>
+          {said && !busy ? (
+            <View className="flex-row gap-4">
+              <Tool icon="rotate-ccw" label="다시 말하기" onPress={again} />
+              <Tool icon="edit-2" label="고치기" onPress={edit} />
+            </View>
+          ) : null}
         </View>
         <Pressable
-          className="min-h-[8.75rem] grow items-center justify-end active:opacity-60"
+          className={`mt-1.5 min-h-[10rem] grow rounded-xl border bg-white p-3 ${busy ? "border-main" : "border-neutral-200"} ${said || busy ? "" : "items-center justify-center"}`}
           accessibilityRole="button"
-          accessibilityLabel={listening ? "듣고 있어요. 누르면 멈춰요" : MESSAGE[phase]}
+          accessibilityLabel={said || "말한 내용. 비어 있음"}
+          accessibilityHint="누르면 직접 적거나 고칠 수 있어요"
+          onPress={edit}
+        >
+          {said || busy ? (
+            <Text className="text-lg font-medium text-neutral-900">
+              {text}
+              {listening ? <Text className="text-lg text-main">|</Text> : null}
+            </Text>
+          ) : (
+            <>
+              <Text className="text-center text-lg font-medium text-neutral-700">{"“내일 김민수 고객님 댁\n에어컨 청소 두 대요.\n주소는 강남 래미안 101동 1203호고,\n금액은 16만 원이에요.”"}</Text>
+              {Platform.OS === "web" ? (
+                <Text className="pt-4 text-center text-xs text-neutral-500">{"웹에서는 브라우저가 음성을 글로 바꿔요.\n실제 고객 정보는 말하지 마세요."}</Text>
+              ) : null}
+            </>
+          )}
+        </Pressable>
+        <Pressable
+          className="mt-3 h-[4.5rem] flex-row items-center rounded-full bg-white pl-6 pr-2 active:opacity-80"
+          accessibilityRole="button"
+          accessibilityLabel={`${line}. ${listening ? "누르면 멈춰요" : under}`}
           onPress={() => {
             setEditing(false);
             toggle();
           }}
         >
-          <Text className={`text-center text-sm font-semibold ${busy ? "text-white" : "text-neutral-800"}`} accessibilityLiveRegion="polite">
-            {MESSAGE[phase]}
-            {(phase === "error" || phase === "modelFailed") && errorCode ? ` (${errorCode})` : ""}
-          </Text>
-          {Platform.OS === "web" && !busy ? (
-            <Text className="pt-1 text-center text-xs text-neutral-700">
-              웹에서는 브라우저가 음성을 글로 바꿔요.{"\n"}실제 고객 정보는 말하지 마세요.
-            </Text>
-          ) : null}
+          <View className="flex-1 gap-0.5" accessibilityLiveRegion="polite">
+            <View className="flex-row items-center gap-1.5">
+              {listening && !quiet ? <View className="h-2 w-2 rounded-full bg-danger" /> : null}
+              <Text className="text-base font-semibold text-neutral-900">{line}</Text>
+            </View>
+            <Text className="text-sm text-neutral-600" numberOfLines={1}>{under}</Text>
+          </View>
+          {listening ? <Waves quiet={quiet} /> : null}
+          <View className={`h-14 w-14 items-center justify-center rounded-full ${stopped ? "bg-[#7683ff]" : "bg-main"}`}>
+            {busy ? (
+              <View className="flex-row gap-1.5">
+                <View className="h-[1.375rem] w-1.5 rounded-sm bg-white" />
+                <View className="h-[1.375rem] w-1.5 rounded-sm bg-white" />
+              </View>
+            ) : (
+              <Icon name="mic" size={24} color={COLOR.white} />
+            )}
+          </View>
         </Pressable>
       </View>
 
+      <Sheet open={editing} onClose={() => setEditing(false)} title="받아쓴 글 고치기">
+        {editing ? (
+          <MessageEditor
+            value={text}
+            hint="잘못 받아쓴 곳만 고치면 돼요"
+            onCancel={() => setEditing(false)}
+            onSave={(value) => {
+              setText(value);
+              setEditing(false);
+            }}
+          />
+        ) : null}
+      </Sheet>
       <OrganizeDialogs
         step={step}
         onClose={() => setStep("talk")}
         onAgain={() => {
           setStep("talk");
-          setText("");
-          if (!busy) toggle();
+          again();
         }}
       />
       <Sheet
@@ -160,29 +208,39 @@ export default function VoiceEstimate() {
   );
 }
 
-const LOUD = require("../../../assets/art/voice-loud.png");
-const QUIET = require("../../../assets/art/voice-quiet.png");
-
-/** 아래에서 번지는 보라 빛. 듣는 동안 천천히 숨 쉬고, 소리 크기를 재지는 않는다. */
-function Glow({ loud, moving }: { loud: boolean; moving: boolean }) {
-  const level = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    let live = true;
-    const to = (toValue: number, duration: number) => Animated.timing(level, { toValue, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: Platform.OS !== "web" });
-    const [high, low] = loud ? [1, 0.65] : [0.35, 0];
-    to(loud ? high : low, 300).start();
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (live && moving && !reduce) Animated.loop(Animated.sequence([to(high, 900), to(low, 900)])).start();
-    });
-    return () => {
-      live = false;
-      level.stopAnimation();
-    };
-  }, [level, loud, moving]);
+function Tool({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Image source={QUIET} style={{ width: "100%", height: "100%" }} resizeMode="stretch" accessible={false} />
-      <Animated.Image source={LOUD} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%", opacity: level }]} resizeMode="stretch" accessible={false} />
+    <Pressable className="flex-row items-center gap-1 active:opacity-50" hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} accessibilityRole="button" onPress={onPress}>
+      <Icon name={icon} size={14} color={COLOR.gray} />
+      <Text className="text-sm font-medium text-neutral-700">{label}</Text>
+    </Pressable>
+  );
+}
+
+const BARS = [8, 16, 10, 24, 14, 30, 18, 26, 12, 20, 32, 16, 22, 10];
+
+/** 듣는 동안 움직이는 막대. 소리 크기를 재지는 않는다. */
+function Waves({ quiet }: { quiet: boolean }) {
+  const beat = useLoop(1200);
+  const scale = useScale();
+  return (
+    <View className="mr-7 h-8 flex-row items-center gap-1" accessible={false}>
+      {(quiet ? BARS.slice(0, 8) : BARS).map((height, i) => {
+        const at = (i % 7) / 7;
+        const size = quiet ? 4 : height;
+        return (
+          <Animated.View
+            key={i}
+            style={{
+              width: 4 * scale,
+              height: size * scale,
+              borderRadius: 2,
+              backgroundColor: quiet ? "#d1d5db" : "#7683ff",
+              transform: [{ scaleY: quiet ? 1 : beat.interpolate({ inputRange: [0, at, at + 0.001, 1], outputRange: [1 - at * 0.5, 0.5, 0.5, 1 - at * 0.5], extrapolate: "clamp" }) }],
+            }}
+          />
+        );
+      })}
     </View>
   );
 }

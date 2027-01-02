@@ -83,7 +83,7 @@ function TabBar({ active, fab }: { active: Tab; fab: boolean }) {
 }
 
 /** 피그마 화면 바탕: 흰색, 견적서 쓰기, 진행 현황, 거래 상세, 청구서와 안내 */
-const PAGE = { white: "#ffffff", make: "#f3f3f3", list: "#f6f6f6", deal: "#f6f6f6", bill: "#f6f6f6", sent: "#f2f5ff" };
+const PAGE = { white: "#ffffff", make: "#f6f6f6", list: "#f6f6f6", deal: "#f6f6f6", bill: "#f6f6f6", sent: "#f2f5ff" };
 /** 거래 상세, 청구서, 정산의 바탕은 위가 희고 아래로 옅은 회색이 된다. 웹과 폰의 속성 이름이 다르다. */
 const FADE = "linear-gradient(180deg, #ffffff 0%, #f7f8f9 10%, #f3f4f6 100%)";
 const fade = { backgroundImage: FADE, experimental_backgroundImage: FADE } as object;
@@ -106,7 +106,7 @@ type ScreenProps = {
   page?: keyof typeof PAGE;
   /** 화면 전체에 까는 그림 */
   backdrop?: ReactNode;
-  /** 제목이 작은 머리글(견적서 쓰기, 거래 상세) */
+  /** 바탕이 위아래로 옅어지지 않는 화면(견적서 쓰기, 입력) */
   smallTitle?: boolean;
   /** 제목 아래에 붙어 함께 고정되는 것 */
   top?: ReactNode;
@@ -131,8 +131,6 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, page = "b
   if (!open && !signedIn) return <Redirect href={started ? "/login" : "/start"} />;
   const back = PAGE[page];
   const faded = !smallTitle && !top && (page === "deal" || page === "bill");
-  const make = look === "check" || look === "make";
-  const ink = !make ? (smallTitle ? COLOR.dark : "#171c29") : COLOR.ink;
   return (
     <LookContext.Provider value={look}>
     <KeyboardAvoidingView
@@ -143,8 +141,8 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, page = "b
       {backdrop}
       <View style={{ paddingTop: insets.top, backgroundColor: backdrop || faded ? undefined : top ? PAGE.white : back }}>
         {title !== undefined ? (
-          <View className={`flex-row items-center justify-center px-16 ${smallTitle ? "h-14" : "h-[1.875rem]"}`}>
-            <Text className={smallTitle ? `text-base font-semibold ${make ? "text-neutral-950" : "text-neutral-900"}` : "text-xl font-medium text-neutral-900"} numberOfLines={1} accessibilityRole="header">
+          <View className={`flex-row items-center justify-center px-16 h-[1.875rem]`}>
+            <Text className="text-xl font-medium text-neutral-900" numberOfLines={1} accessibilityRole="header">
               {title}
             </Text>
             {left ? (
@@ -154,9 +152,7 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, page = "b
                 accessibilityLabel={left === "back" ? "뒤로" : "닫기"}
                 onPress={onLeft ?? (() => goBack())}
               >
-                <View style={{ transform: [{ translateX: (left === "close" ? 0 : make ? 8 : look === "new" ? 1.3 : 0) * scale }] }}>
-                  <Icon name={left === "back" ? "chevron-left" : "x"} size={look === "new" && left === "back" ? 16 : 24} color={ink} />
-                </View>
+                <Icon name={left === "back" ? "chevron-left" : "x"} size={24} color="#171c29" />
               </Pressable>
             ) : null}
             {right ? (
@@ -176,7 +172,7 @@ export function Screen({ title, left, onLeft, right, tab, fab = false, page = "b
       <ScrollView
         ref={scroll}
         className="flex-1"
-        contentContainerClassName={`grow gap-3 px-4 ${smallTitle ? "pt-2" : "pt-6"}`}
+        contentContainerClassName={`grow gap-3 px-4 pt-6`}
         contentContainerStyle={{ paddingBottom: tab ? insets.bottom + (fab ? 160 : 100) * scale : 32 }}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
@@ -506,27 +502,63 @@ export function TextTabs<T extends string>({ items, value, onChange }: { items: 
 }
 
 /** 견적을 만드는 네 단계 표시 */
+const MAKE = ["정리확인", "견적서 작성", "미리보기", "보내기"];
+
+/** 견적서 쓰기의 진행 막대. 지난 단계와 지금 단계가 칠해진다 */
 export function MakeSteps({ now }: { now: 1 | 2 | 3 | 4 }) {
-  const names = ["정리 확인", "견적서 작성", "미리보기", "보내기"];
-  const scale = useScale();
-  const edge = (n: number) => ((n === now ? 14 : 9) + 8) * scale;
   return (
-    <View className="-mx-[0.90625rem] h-[3.375rem] flex-row" accessible accessibilityLabel={`4단계 중 ${now}단계 ${names[now - 1]}`}>
-      {names.map((name, i) => {
-        const n = i + 1;
-        const on = n === now;
-        return (
-          <View key={name} className="flex-1 items-center">
-            {i < 3 ? <View className={`absolute top-[0.8125rem] h-0.5 rounded-sm ${n < now ? "bg-main-mid" : "bg-neutral-200"}`} style={{ left: "50%", right: "-50%", marginLeft: edge(n), marginRight: edge(n + 1) }} /> : null}
-            <View className="h-7 items-center justify-center">
-              <View className={`items-center justify-center rounded-full ${on ? "h-7 w-7 bg-main" : `h-[1.125rem] w-[1.125rem] ${n < now ? "bg-main-tint" : "bg-neutral-200"}`}`}>
-                {n < now ? <Icon name="check" size={10} color={COLOR.main} /> : <Text className={on ? "text-sm font-semibold text-white" : "text-2xs font-medium text-neutral-600"}>{n}</Text>}
-              </View>
-            </View>
-            <Text className={on ? "mt-1.5 text-sm font-semibold text-main" : "mt-2 text-2xs text-neutral-600"}>{name}</Text>
-          </View>
-        );
-      })}
+    <View className={`flex-row gap-1 ${now === 1 ? "" : "px-4 pt-2"}`} accessible accessibilityLabel={`4단계 중 ${now}단계 ${MAKE[now - 1]}`}>
+      {MAKE.map((name, i) => (
+        <View key={name} className="flex-1 gap-0.5">
+          <View className={`h-[0.3125rem] rounded-full ${i < now ? "bg-[#7683ff]" : "bg-neutral-200"}`} />
+          <Text className={`text-xs ${i < now ? "font-semibold text-[#7683ff]" : "text-neutral-400"}`}>{name}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** 누르면 아래로 펼쳐지는 목록 */
+export function Dropdown<T extends string>({ label, items, value, onChange }: { label: string; items: readonly { key: T; label: string; icon?: IconName }[]; value: T; onChange: (key: T) => void }) {
+  const [open, setOpen] = useState(false);
+  const now = items.find((item) => item.key === value)!;
+  return (
+    <View className="gap-2">
+      <Pressable
+        className="h-12 flex-row items-center justify-between rounded-md bg-neutral-100 px-3 active:bg-neutral-200"
+        accessibilityRole="button"
+        accessibilityLabel={`${label} ${now.label}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+      >
+        <Text className="text-base text-neutral-700">{now.label}</Text>
+        <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
+          <Icon name="chevron-down" size={16} />
+        </View>
+      </Pressable>
+      {open ? (
+        <View className="rounded-lg bg-white p-1" style={SHADOW.float}>
+          {items.map((item) => {
+            const on = item.key === value;
+            const icon = on ? "check" : item.icon;
+            return (
+              <Pressable
+                key={item.key}
+                className={`h-12 flex-row items-center justify-between rounded-md px-3 ${on ? "bg-main-soft" : "active:bg-neutral-100"}`}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                onPress={() => {
+                  onChange(item.key);
+                  setOpen(false);
+                }}
+              >
+                <Text className={`text-base ${on ? "text-main" : "text-neutral-700"}`}>{item.label}</Text>
+                {icon ? <Icon name={icon} size={16} color={on ? COLOR.main : COLOR.gray} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </View>
   );
 }

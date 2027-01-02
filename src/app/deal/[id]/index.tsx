@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { Icon } from "../../../components/icon";
+import { Art } from "../../../components/art";
+import { COLOR, Icon, SHADOW } from "../../../components/icon";
 import { Dot, pastFade } from "../../../components/steps";
 import { Text } from "../../../components/text";
 import { DateSheet } from "../../../components/calendar";
@@ -13,14 +14,16 @@ import { useFinishWork } from "../../../features/deal/useFinishWork";
 import { depositSplit, missingBusiness } from "../../../features/estimate/form";
 import { call, text } from "../../../features/send/share";
 import { SendSheet } from "../../../features/send/SendSheet";
-import { longDate, shortDate, stampDay } from "../../../lib/deal/date";
-import { isPrepaid, currentStep, dealName, formatWon, needsAccept, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal, type Payment } from "../../../lib/deal/deal";
+import { longDate, monthDay, shortDate } from "../../../lib/deal/date";
+import { isPrepaid, currentStep, dealName, formatWon, needsAccept, paidLabel, paidTotal, quoteTotal, remaining, statusLabel, type Deal } from "../../../lib/deal/deal";
 import { lineAmount, taxedVat } from "../../../lib/quote/calculateQuote";
+import { todayInSeoul } from "../../../lib/receivable/receivable";
 import { useApp, useBusinessOf, useDeal } from "../../../store/useApp";
 
+const dayOf = (at: string) => longDate(todayInSeoul(new Date(at)));
 const now = () => new Date().toISOString();
 
-type Step = { label: string; badge?: string; /** 여기부터는 지금 단계에만 보인다 */ note?: string; action?: ReactNode; more?: ReactNode };
+type Step = { label: string; badge?: string; /** 여기부터는 지금 단계에만 보인다 */ note?: string; /** 작은 글자 두 줄 */ small?: boolean; /** 글 대신 누르는 줄 */ link?: { label: string; onPress: () => void }; action?: ReactNode; more?: ReactNode };
 
 // 거래 상세: 9-a 수락 기다리기, 9-e 다시 보낼지 묻기, 9-i 확정, 15·15-e 작업 중, 15-a 계약금 묻기, 15-b 계약금 받음, 15-f 일부만 받음, 15-g·15-h 입금 기록 수정·삭제, 15-c 입금 기다리기, 20-a 선불 완료, 21-d 전부 받음
 export default function DealDetail() {
@@ -62,7 +65,6 @@ export default function DealDetail() {
   const askDeposit = working && deposit !== null && received === 0 && !notYet;
   const collecting = ["working", "done", "billing"].includes(stage);
   const drop = dropping === null ? undefined : deal.payments[dropping];
-  const payKind = (p: Payment) => `${shortDate(p.date)} ${p.deposit ? "계약금" : p.method}`;
 
   const edit = () => {
     patch({ form: null });
@@ -76,25 +78,14 @@ export default function DealDetail() {
     { label: "견적서 발송" },
     {
       label: "견적서 확정",
-      note: deal.acceptedAt
-        ? `${stampDay(deal.acceptedAt)} ${deal.acceptedBy === "owner" ? "직접 확정" : "고객이 수락"}`
-        : deal.viewedAt
-          ? `${stampDay(deal.viewedAt)} 고객이 견적서를 열어 봤어요`
-          : "고객이 아직 견적서를 열지 않았어요",
+      note: deal.acceptedAt ? `${dayOf(deal.acceptedAt)} ${deal.acceptedBy === "owner" ? "직접 확정" : "고객 수락"}` : "고객 수락 시 자동 확정돼요.\n직접 확정하기도 가능해요.",
+      small: !deal.acceptedAt,
       action:
         stage === "confirmed" ? (
           <Button small kind="step" label="작업 확정" onPress={() => updateWithUndo(deal.id, () => ({ stage: "working" }), "작업 중으로 옮겼어요")} />
         ) : (
           <Button small kind="step" label="견적 확정" onPress={confirm.show} />
         ),
-      more: (
-        <>
-          <Text className="text-sm text-neutral-500">
-            {stage === "confirmed" ? "일정을 확인하고 작업을 확정하세요." : "고객이 링크에서 수락하면 자동으로 완료돼요. 전화·문자로 확정했다면 직접 확정할 수 있어요."}
-          </Text>
-          {waiting ? <Button small kind="white" label="견적서 다시 보내기" onPress={resend} /> : null}
-        </>
-      ),
     },
     {
       label: "작업 · 납품",
@@ -110,16 +101,18 @@ export default function DealDetail() {
     },
     {
       label: "입금 확인",
-      note: deal.dueDate ? `입금 예정일 ${shortDate(deal.dueDate)}` : "입금일 미정",
+      note: deal.dueDate ? `입금 예정일 ${shortDate(deal.dueDate)}` : undefined,
+      link: deal.dueDate ? undefined : { label: "입금일 등록", onPress: () => setDating(deal) },
       action: <Button small kind="step" label="입금 완료" onPress={() => setPaying(deal)} />,
       more: deal.dueDate ? (
         <Button small kind="white" label="입금 안내" onPress={() => router.push(`/deal/${deal.id}/notice`)} />
-      ) : (
-        <Button small kind="white" label="입금 예정일 입력" onPress={() => setDating(deal)} />
-      ),
+      ) : undefined,
     },
   ];
 
+  const settling = stage === "done" || stage === "billing";
+  // 계약금을 기록한 뒤 작업 중에는 단추를 숨기고, 기록을 눌러 고친다(15-b, 15-f).
+  const canPay = collecting && left > 0 && !(working && received > 0);
   const paidLabelText = received && collecting ? paidLabel(deal) : null;
 
   return (
@@ -140,24 +133,44 @@ export default function DealDetail() {
           <DealHead deal={deal} label={left < 0 ? "더 받은 금액" : "남은 금액"} amount={Math.abs(left)} />
           <Rule />
           <View className="gap-2">
-            <Text className="text-sm font-semibold text-neutral-700">주요 일정</Text>
+            <Head title="주요 일정">{settling && !deal.dueDate ? <Button small icon="calendar" label="입금일 등록" kind="plain" onPress={() => setDating(deal)} /> : null}</Head>
             <View className="gap-1">
               <Plan label={deal.doneAt ? "작업일" : "작업 예정일"} value={deal.workDate ? longDate(deal.workDate) : ""} onPress={!working ? undefined : deal.workDate ? edit : workDate.show} />
-              {stage !== "paid" || deal.dueDate ? (
-                <Plan label="입금 예정일" value={deal.dueDate ? `${longDate(deal.dueDate)}${stage === "paid" ? "" : ` · ${due(deal).badge}`}` : ""} onPress={stage === "paid" ? undefined : () => setDating(deal)} />
+              {settling || (stage === "paid" && deal.dueDate) ? (
+                <Plan label="입금 예정일" value={deal.dueDate ? `${longDate(deal.dueDate)}${stage === "paid" ? "" : ` · ${due(deal).badge}`}` : ""} onPress={stage === "paid" || !deal.dueDate ? undefined : () => setDating(deal)} />
               ) : null}
             </View>
           </View>
           <Rule />
           <View className="gap-2">
-            <View className="min-h-[2.25rem] flex-row items-center justify-between">
-              <Text className="text-sm font-semibold text-neutral-700">금액 내역</Text>
-              {collecting && left > 0 ? <Button small icon="plus" label="입금 기록" kind="plain" onPress={() => setPaying(deal)} /> : null}
-            </View>
+            <Head title="금액 내역">{canPay ? <Button small icon="plus" label="입금 기록" kind="plain" onPress={() => setPaying(deal)} /> : null}</Head>
             <Amounts deal={deal} onFix={collecting ? setFixing : undefined} />
           </View>
         </View>
 
+        {waiting ? (
+          <Notice title={`${deal.viewedAt ? `${monthDay(todayInSeoul(new Date(deal.viewedAt)))}에 열람한\n` : ""}고객 수락을 기다리고 있어요`} text="수락하면 견적 확정으로 바뀌어요.">
+            <Tile low tone="soft" label="견적서 다시 보내기" onPress={resend} />
+          </Notice>
+        ) : null}
+        {stage === "confirmed" && deal.acceptedAt ? (
+          <Notice
+            title="견적이 확정되었어요"
+            text={`${deal.acceptedBy === "owner" ? "" : `${deal.customerName || "고객"}님이 `}${monthDay(todayInSeoul(new Date(deal.acceptedAt)))}에 ${deal.acceptedBy === "owner" ? "직접 확정했어요" : "견적을 수락했어요"}.\n일정을 확인하고 작업을 확정해주세요.`}
+          />
+        ) : null}
+        {prepaid && !paid ? (
+          <Notice title="현장에서 추가 금액이 생겼나요?" text="금액을 조정하여 청구할 수 있어요">
+            <View className="flex-row gap-[0.53125rem]">
+              <View className="flex-1">
+                <Tile low tone="soft" label="정산을 완료해요" onPress={() => router.setParams({ paid: "1" })} />
+              </View>
+              <View className="flex-1">
+                <Tile low tone="primary" label="청구서 보내기" onPress={() => router.push(`/deal/${deal.id}/bill`)} />
+              </View>
+            </View>
+          </Notice>
+        ) : null}
         {again ? (
           <View className="gap-3 rounded-xl bg-main-tint p-4">
             <View>
@@ -179,7 +192,7 @@ export default function DealDetail() {
           <View className="gap-3 rounded-xl bg-main-tint p-4">
             <View>
               <Text className="text-base font-semibold text-neutral-700">계약금을 받으셨나요?</Text>
-              <Text className="text-xs text-neutral-600">견적서상의 계약금과 달라도 입력할 수 있어요</Text>
+              <Text className="text-sm text-neutral-600">견적서상의 계약금과 달라도 입력할 수 있어요</Text>
             </View>
             <View className="flex-row gap-[0.53125rem]">
               <View className="flex-1">
@@ -203,7 +216,7 @@ export default function DealDetail() {
             진행 단계
           </Text>
           <View className={`-mx-3 ${at > steps.length ? "opacity-50" : ""}`}>
-            {steps.map(({ label, note, badge, action, more }, i) => {
+            {steps.map(({ label, note, small, link, badge, action, more }, i) => {
               const n = i + 1;
               const done = n < at;
               if (n === at)
@@ -211,9 +224,15 @@ export default function DealDetail() {
                   <View key={`now-${label}`} className={`gap-3 rounded-xl bg-main-soft p-4 ${i ? "mt-3" : ""}`}>
                     <View className="flex-row items-center gap-4">
                       <Dot at="now" />
-                      <View className="flex-1" accessible accessibilityLabel={`${n}단계 ${label} 진행 중. ${note ?? ""}`}>
+                      <View className="flex-1" accessible={!link} accessibilityLabel={`${n}단계 ${label} 진행 중. ${note ?? ""}`}>
                         <Text className="text-base font-semibold text-main-strong">{label}</Text>
-                        {note ? <Text className="text-sm text-neutral-500">{note}</Text> : null}
+                        {note ? <Text className={`${small ? "text-xs" : "text-sm"} text-neutral-500`}>{note}</Text> : null}
+                        {link ? (
+                          <Pressable className="flex-row items-center gap-1 self-start active:opacity-50" hitSlop={12} accessibilityRole="button" onPress={link.onPress}>
+                            <Icon name="calendar" size={12} color={COLOR.gray} />
+                            <Text className="text-sm text-neutral-500 underline">{link.label}</Text>
+                          </Pressable>
+                        ) : null}
                       </View>
                       <View className="min-w-[6.8125rem]">{action}</View>
                     </View>
@@ -259,25 +278,13 @@ export default function DealDetail() {
         )}
 
         {stage === "billing" ? <Button label={deal.billedAt ? "보낸 청구서 보기" : "청구서 보내기"} kind="white" onPress={() => router.push(`/deal/${deal.id}/${deal.billedAt ? "bill-preview" : "bill"}`)} /> : null}
-        {prepaid && !paid ? (
-          <Pressable
-            className="flex-row items-center gap-4 rounded-xl bg-white p-4 active:bg-neutral-200"
-            accessibilityRole="button"
-            onPress={() => router.push(`/deal/${deal.id}/bill`)}
-          >
-            <View className="flex-1">
-              <Text className="text-xs font-medium text-neutral-500">현장에서 추가 금액이 생겼나요?</Text>
-              <Text className="text-base font-semibold text-neutral-600">추가 금액 청구하기</Text>
-            </View>
-            <Icon name="chevron-right" size={16} />
-          </Pressable>
-        ) : null}
       </View>
 
-      <Sheet open={menu.open} onClose={menu.hide} title="거래 메뉴">
+      <Sheet open={menu.open} onClose={menu.hide} title="거래 메뉴" bare="date">
         {canEdit ? <MenuItem
+          icon="edit"
           title="견적서 수정하기"
-          text={waiting ? "고친 뒤 고객에게 다시 알려요" : "고치면 고객 수락이 취소되고 다시 수락받아야 해요\n작업 중인 거래는 작업 중 상태가 그대로 유지돼요"}
+          text={waiting ? "수정한 뒤 고객에게 다시 보내요" : "고객 수락이 취소되고 다시 수락받아야 해요\n작업 중인 거래 상태는 유지돼요"}
           onPress={() => {
             menu.hide();
             edit();
@@ -285,8 +292,8 @@ export default function DealDetail() {
         /> : null}
         {deal.phone ? (
           <>
-            <MenuItem title="전화하기" text={deal.phone} onPress={() => void call(deal.phone)} />
-            <MenuItem title="문자 보내기" text={deal.phone} onPress={() => void text(deal.phone)} />
+            <MenuItem icon="phone" title="전화하기" text={deal.phone} onPress={() => void call(deal.phone)} />
+            <MenuItem icon="message-square" title="문자 보내기" text={deal.phone} onPress={() => void text(deal.phone)} />
           </>
         ) : null}
       </Sheet>
@@ -323,21 +330,19 @@ export default function DealDetail() {
           />
         </Pair>
       </Dialog>
-      <Dialog open={drop !== undefined} onClose={() => setDropping(null)} title="입금 기록을 삭제할까요?">
+      <Dialog
+        open={drop !== undefined}
+        onClose={() => setDropping(null)}
+        title="입금 기록을 삭제할까요?"
+        text={`${working && deposit && deal.payments.length === 1 ? "삭제하면 계약금 수령 여부를 다시 확인해요." : `삭제하면 남은 금액이 ${formatWon(left + (drop?.amount ?? 0))}으로 바뀌어요.`}\n삭제한 기록은 되돌릴 수 없어요.`}
+      >
         {drop ? (
-          <>
-            <Text className="text-center text-base font-semibold text-neutral-900">
-              {payKind(drop)} · {formatWon(drop.amount)}
-            </Text>
-            <View className="gap-1 rounded-xl bg-neutral-100 p-3">
-              <Text className="text-sm font-semibold text-neutral-900">삭제하면</Text>
-              <Text className="text-sm text-neutral-600">
-                {working && deposit && deal.payments.length === 1 ? "계약금을 받았는지 다시 물어봐요" : `남은 금액이 ${formatWon(left + drop.amount)}으로 바뀌어요`}
-              </Text>
-            </View>
-          </>
+          <View className="flex-row items-center gap-1 rounded-lg bg-neutral-100 p-4">
+            <Text className="text-sm text-neutral-700">{drop.deposit ? "계약금" : drop.method}</Text>
+            <Text className="flex-1 text-sm text-neutral-400">{longDate(drop.date)}</Text>
+            <Text className="text-sm font-medium text-neutral-700">{formatWon(drop.amount)}</Text>
+          </View>
         ) : null}
-        <Text className="text-center text-sm text-neutral-500">삭제한 기록은 되돌릴 수 없어요.</Text>
         <Pair>
           <Button
             label="취소"
@@ -348,6 +353,7 @@ export default function DealDetail() {
             }}
           />
           <Button
+            kind="dark"
             label="삭제"
             onPress={() => {
               if (dropping !== null) removePayment(deal.id, dropping);
@@ -430,11 +436,39 @@ function Plan({ label, value, onPress }: { label: string; value: string; onPress
   );
 }
 
-function MenuItem({ title, text, onPress }: { title: string; text: string; onPress: () => void }) {
+/** 카드 안의 작은 제목과 오른쪽 단추 */
+const Head = ({ title, children }: { title: string; children: ReactNode }) => (
+  <View className={`flex-row items-center justify-between ${children ? "min-h-[2.25rem]" : ""}`}>
+    <Text className="text-sm font-semibold text-neutral-700">{title}</Text>
+    {children}
+  </View>
+);
+
+/** 지금 할 일을 알려 주는 옅은 보라 카드 */
+const Notice = ({ title, text, children }: { title: string; text: string; children?: ReactNode }) => (
+  <View className="gap-4 rounded-xl bg-main-tint p-4">
+    <View>
+      <Text className="text-base font-semibold text-neutral-700">{title}</Text>
+      <Text className="text-sm text-neutral-600">{text}</Text>
+    </View>
+    {children}
+  </View>
+);
+
+function MenuItem({ icon, title, text, onPress }: { icon: "edit" | "phone" | "message-square"; title: string; text: string; onPress: () => void }) {
   return (
-    <Pressable className="min-h-[4rem] justify-center gap-0.5 active:opacity-50" accessibilityRole="button" onPress={onPress}>
-      <Text className="text-base font-semibold text-neutral-900">{title}</Text>
-      <Text className="text-sm text-neutral-500">{text}</Text>
+    <Pressable className="flex-row items-center gap-3 rounded-lg bg-white p-3 active:bg-main-soft" style={SHADOW.action} accessibilityRole="button" onPress={onPress}>
+      {icon === "edit" ? (
+        <Art name="pencil" size={48} />
+      ) : (
+        <View className="h-12 w-12 items-center justify-center rounded-lg bg-main-tint">
+          <Icon name={icon} size={20} color={COLOR.main} />
+        </View>
+      )}
+      <View className="flex-1 gap-0.5">
+        <Text className="text-base font-medium text-neutral-700">{title}</Text>
+        <Text className="text-xs text-neutral-600">{text}</Text>
+      </View>
     </Pressable>
   );
 }

@@ -27,7 +27,7 @@ export default function CopyDeal() {
       look="new"
       left="back"
       footer={
-        <View className="-mt-4 px-4 pb-0.5 pt-4">
+        <View className="-mt-4 pb-0.5 pt-4">
           <CtaBack />
           <Button
             label="이 내용으로 쓰기"

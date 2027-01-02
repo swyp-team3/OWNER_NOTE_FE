@@ -8,6 +8,7 @@ import { Button, Field, Label, PickField } from "../../components/ui";
 import { useToday } from "../../components/useToday";
 import { longDate } from "../../lib/deal/date";
 import { useApp } from "../../store/useApp";
+import { Tags } from "../deal/parts";
 import { followDue, formatBizNumber, formatPhone, MAX_LENGTH, type EstimateForm } from "./form";
 
 type Props = { open: boolean; onClose: () => void; form: EstimateForm };
@@ -39,24 +40,7 @@ function CustomerBody({ form, onClose }: Props) {
       <Field label="연락처" placeholder="010-0000-0000" maxLength={MAX_LENGTH.phone} keyboardType="phone-pad" value={info.phone} onChangeText={(v) => edit({ phone: formatPhone(v) })} />
       <View className="gap-1.5">
         <Label plain text="고객 구분" />
-        <View className="flex-row gap-1 rounded-lg bg-neutral-100 p-1">
-          {CUSTOMER_TYPES.map(({ key, label }) => {
-            const on = key === info.customerType;
-            return (
-              <Pressable
-                key={key}
-                className={`h-10 flex-1 items-center justify-center rounded-md ${on ? "bg-white" : ""}`}
-                style={on ? SHADOW.card : undefined}
-                hitSlop={{ top: 4, bottom: 4 }}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                onPress={() => edit({ customerType: key })}
-              >
-                <Text className={`text-sm ${on ? "font-semibold text-main" : "text-neutral-700"}`}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Tags items={CUSTOMER_TYPES} value={info.customerType} onChange={(customerType) => edit({ customerType })} />
       </View>
       {info.customerType === "business" ? (
         <>
@@ -73,6 +57,7 @@ function CustomerBody({ form, onClose }: Props) {
       ) : null}
       <Field label="주소" placeholder="작업할 곳의 주소" maxLength={MAX_LENGTH.address} value={info.address} onChangeText={(address) => edit({ address })} />
       <Button
+        kind="dark"
         label="저장"
         onPress={() => {
           editForm(info);
@@ -113,6 +98,7 @@ function WorkBody({ form, error, onClose }: Props & { error?: string }) {
       />
       <PickField label="작업 날짜" need="선택" value={workDate ? longDate(workDate) : ""} placeholder="날짜 선택" onPress={date.show} />
       <Button
+        kind="dark"
         label="저장"
         onPress={() => {
           const moved = workDate !== form.workDate;
@@ -148,6 +134,7 @@ function NoteBody({ form, onClose }: Props) {
     <>
       <Field placeholder="예) 주차 공간이 있으면 미리 알려 주세요" accessibilityLabel="고객에게 전달할 내용" maxLength={MAX_LENGTH.note} multiline autoFocus value={note} onChangeText={setNote} />
       <Button
+        kind="dark"
         label="저장"
         onPress={() => {
           editForm({ note });

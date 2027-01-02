@@ -43,7 +43,7 @@ const TILE = {
   tint: ["bg-main-tint active:bg-main-line", "text-main-deep"],
   primary: ["bg-main active:bg-main-pressed", "text-white"],
   soft: ["bg-main-soft active:bg-main-tint", "text-main"],
-  home: ["bg-main-tint active:bg-main-line", "text-main"],
+  done: ["bg-main-pressed active:bg-main-strong", "text-white"],
 } as const;
 
 type TileProps = {
@@ -148,9 +148,11 @@ export function Amounts({ deal, onFix }: { deal: Deal; onFix?: (index: number) =
       <View className="shrink flex-row flex-wrap items-center gap-x-1.5">
         <Text className="text-sm text-neutral-700">{label}</Text>
         {date ? <Text className="text-sm text-neutral-400">{date}</Text> : null}
+      </View>
+      <View className="flex-row items-center gap-0.5">
+        <Text className="text-sm font-medium text-neutral-700">{value}</Text>
         {arrow ? <Icon name="chevron-right" size={16} /> : null}
       </View>
-      <Text className="text-sm font-medium text-neutral-700">{value}</Text>
     </View>
   );
   return (
@@ -159,8 +161,8 @@ export function Amounts({ deal, onFix }: { deal: Deal; onFix?: (index: number) =
       {deal.added.map((a, i) => row(`a${i}`, `추가 · ${a.name}`, "", `+ ${formatWon(a.amount)}`))}
       {deal.deducted.map((a, i) => row(`d${i}`, `빼는 금액 · ${a.name}`, "", `- ${formatWon(a.amount)}`))}
       {deal.payments.map((p, i) => {
-        const label = p.deposit ? "계약금" : `입금 · ${p.method}`;
-        const line = row(`p${i}`, label, monthDay(p.date), `- ${formatWon(p.amount)}`, !!onFix);
+        const label = p.deposit ? (deal.deposit.kind === "all" ? "선불 금액" : "계약금") : `입금 · ${p.method}`;
+        const line = row(`p${i}`, label, longDate(p.date), `- ${formatWon(p.amount)}`, !!onFix);
         return onFix ? (
           <Pressable
             key={`p${i}`}
@@ -211,7 +213,7 @@ function DatePick({ label, value, date, onChange, min, max }: { label: string; v
 /** 21-a 입금 기록, 15-g 입금 기록 수정. deal이 null이면 닫혀 있다. */
 export function PaymentSheet({ deal, ...props }: PaymentProps & EditProps & { deal: Deal | null }) {
   return (
-    <Sheet form pinned open={deal !== null} onClose={props.onClose} title={props.index === undefined ? "입금 받은 금액을 입력해주세요" : "입금 기록 수정"}>
+    <Sheet form pinned open={deal !== null} onClose={props.onClose} title={props.index === undefined ? "입금 받은 금액을 입력해주세요" : "수정할 금액을 입력해주세요"}>
       {deal ? <PaymentBody deal={deal} {...props} /> : null}
     </Sheet>
   );
@@ -295,7 +297,7 @@ function PaymentBody({ deal, index, onClose, onPaid, onDelete }: PaymentProps & 
         {old ? (
           <Twin>
             <Button label="삭제" kind="plain" onPress={() => onDelete?.()} />
-            <Button label="완료" disabled={!readWon(amount)} onPress={save} />
+            <Button label="저장" disabled={!readWon(amount)} onPress={save} />
           </Twin>
         ) : (
           <Button label="완료" disabled={!readWon(amount)} onPress={save} />

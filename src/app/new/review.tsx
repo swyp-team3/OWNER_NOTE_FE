@@ -8,7 +8,7 @@ import { Text } from "../../components/text";
 import { DateSheet } from "../../components/calendar";
 import { Dialog, LeaveDialog, Sheet, useOpen } from "../../components/overlay";
 import { useToday } from "../../components/useToday";
-import { Button, Card, Field, Line, MakeSteps, Pair, PickField, Screen } from "../../components/ui";
+import { Button, Card, Field, MakeSteps, Pair, PickField, Screen } from "../../components/ui";
 import { ItemSheet, type ItemTarget } from "../../features/estimate/ItemSheet";
 import { followDue, formatPhone, MAX_LENGTH } from "../../features/estimate/form";
 import { nextToWrite } from "../../features/estimate/organize";
@@ -17,8 +17,6 @@ import { formatWon } from "../../lib/deal/deal";
 import { lineAmount } from "../../lib/quote/calculateQuote";
 import { useApp } from "../../store/useApp";
 import { CtaBack } from "./voice";
-
-const BOX = "gap-4 rounded-xl bg-white p-4";
 
 // 4 말한 내용 확인, 4-a 붙여넣은 글 확인
 export default function Review() {
@@ -70,11 +68,11 @@ export default function Review() {
 
   return (
     <Screen
-      title="정리 결과 확인"
-      page="make"
+      title="견적서 내용"
+      page="white"
       smallTitle
       look="check"
-      left="close"
+      left="back"
       onLeft={() => setLeaving(() => () => router.dismissTo("/"))}
       footer={
         <View className="-mt-4 flex-row gap-2 pt-4">
@@ -88,23 +86,18 @@ export default function Review() {
         </View>
       }
     >
-      <View className="-mb-2 gap-4">
+      <View className="-mb-2 gap-6">
         <MakeSteps now={1} />
-        <View className="flex-row items-center gap-3 rounded-xl bg-white p-4" style={SHADOW.card}>
-          <View className="h-[3.25rem] w-[3.25rem] items-center justify-center rounded-xl bg-main-soft">
-            <Art name="quote" size={36} />
+        <View className="flex-row items-center gap-3 rounded-lg bg-white p-3" style={SHADOW.float}>
+          <Art name="won" size={48} />
+          <View className="flex-1">
+            <Text className="text-sm font-semibold text-neutral-950">{title}</Text>
+            <Text className="text-xs text-neutral-600">{text}</Text>
           </View>
-          <View className="flex-1 gap-0.5">
-            <Text className="text-base font-semibold text-neutral-950">{title}</Text>
-            <Text className="text-sm text-neutral-700">{text}</Text>
-            <Pressable className="flex-row items-center gap-0.5 self-start pt-1 active:opacity-50" accessibilityRole="button" hitSlop={{ top: 4, bottom: 16, right: 16 }} onPress={words.show}>
-              <Text className="text-sm font-medium text-neutral-950">{pasted ? "붙여넣은 글 보기" : "말한 내용 보기"}</Text>
-              <Icon name="chevron-right" size={16} color={COLOR.ink} />
-            </Pressable>
-          </View>
+          <Button small kind="soft" label="원본 보기" accessibilityLabel={pasted ? "붙여넣은 글 보기" : "말한 내용 보기"} onPress={words.show} />
         </View>
-        <View className={BOX} style={SHADOW.card}>
-          <Text className="text-base font-semibold text-neutral-950" accessibilityRole="header">
+        <View className="gap-4">
+          <Text className="text-sm font-medium text-neutral-900" accessibilityRole="header">
             고객 정보
           </Text>
           <Field label="이름" placeholder="이름을 입력해 주세요" maxLength={MAX_LENGTH.name} {...field("customerName")} />
@@ -117,10 +110,10 @@ export default function Review() {
           />
           <Field label="주소" placeholder="주소를 입력해 주세요" maxLength={MAX_LENGTH.address} multiline className="min-h-[4.375rem] min-w-0 flex-1 px-0 py-[0.6875rem] text-base text-neutral-950" {...field("address")} />
         </View>
-        <View className={BOX} style={SHADOW.card}>
+        <View className="gap-4">
           <View className="flex-row items-center gap-1" accessible accessibilityRole="header" accessibilityLabel={`견적 품목 ${form.lines.length}개`}>
-            <Text className="text-base font-semibold text-neutral-950">견적 품목</Text>
-            <Text className="text-sm text-neutral-600">{form.lines.length}개</Text>
+            <Text className="text-sm font-medium text-neutral-900">견적 품목</Text>
+            <Text className="text-sm font-medium text-neutral-900">{form.lines.length}개</Text>
           </View>
           {form.lines.length ? (
             <View className="gap-2">
@@ -132,8 +125,8 @@ export default function Review() {
                   onPress={() => setItem({ index: i })}
                 >
                   <View className="flex-1 gap-0.5">
-                    <Text className="text-base font-medium text-neutral-950">{line.name || "작업 이름 없음"}</Text>
-                    <Text className="text-sm text-neutral-600">
+                    <Text className="text-sm font-semibold text-neutral-950">{line.name || "작업 이름 없음"}</Text>
+                    <Text className="text-xs text-neutral-600">
                       {line.quantity}
                       {line.unit}
                       {line.unitPrice === null ? "" : ` × ${formatWon(line.unitPrice)}`}
@@ -149,9 +142,8 @@ export default function Review() {
           ) : (
             <Button small kind="plain" icon="plus" label="품목 추가" onPress={() => setItem({ index: null })} />
           )}
-          <Line />
-          <View className="flex-row items-center justify-between gap-4">
-            <Text className="text-base font-medium text-neutral-950">금액 합계</Text>
+          <View className="flex-row items-center justify-between gap-4 pt-2">
+            <Text className="text-sm font-semibold text-neutral-950">금액 합계</Text>
             <Text className="shrink text-right text-xl font-semibold text-neutral-950">{formatWon(sum)}</Text>
           </View>
         </View>

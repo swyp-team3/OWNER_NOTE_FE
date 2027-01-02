@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import { Platform, Pressable, TextInput, View } from "react-native";
-import { Art } from "../../components/art";
 import { COLOR, Icon } from "../../components/icon";
 import { fontOf, Text } from "../../components/text";
 import { Badge, Screen } from "../../components/ui";
@@ -8,6 +7,7 @@ import { remaining, type Deal, type SendVia } from "../../lib/deal/deal";
 import { useApp, useBusinessOf } from "../../store/useApp";
 import { DealHead, Tile, Twin, useDue } from "../deal/parts";
 import { QuotePaper } from "../deal/QuotePaper";
+import { KakaoButton } from "./KakaoButton";
 import { savePaper } from "./savePaper";
 import { copyText, openSend, quoteLink } from "./share";
 
@@ -21,12 +21,16 @@ type Props = {
   onSent: (copied: boolean) => void;
   /** 보내기 직전에 확인한다. 글을 돌려주면 보내지 않고 그 글을 알린다. */
   blocked?: () => string | undefined;
+  /** 상태 표시. 없으면 입금 예정일까지 남은 날 */
+  badge?: string;
+  /** PDF 저장 없이 문자와 카카오만 */
+  short?: boolean;
   /** 메시지 위에 두는 것(입금 안내의 말투) */
   children?: ReactNode;
 };
 
 /** 메시지를 그 자리에서 고치고 보낼 방법을 고르는 화면(16-d 청구서 보내기, 18 입금 안내 보내기) */
-export function SendPage({ title, deal, paper, message, onMessage, onSent, blocked, children }: Props) {
+export function SendPage({ title, deal, paper, message, onMessage, onSent, blocked, badge, short = false, children }: Props) {
   const business = useBusinessOf(deal);
   const say = useApp((s) => s.say);
   const due = useDue()(deal);
@@ -55,26 +59,24 @@ export function SendPage({ title, deal, paper, message, onMessage, onSent, block
       title={title}
       left="back"
       footer={
-        <View className="gap-2.5">
-          <Pressable
-            className={`min-h-[3rem] flex-row items-center justify-center gap-3 rounded-md bg-[#fee500] p-3 active:scale-[0.97] active:opacity-80 ${empty ? "opacity-40" : ""}`}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: empty }}
-            disabled={empty}
-            onPress={() => void send("kakao")}
-          >
-            <Art name="kakao" size={18} />
-            <Text className="text-base font-medium text-black/[0.85]">카카오로 보내기</Text>
-          </Pressable>
+        paper === "bill" && !short ? (
+          <View className="gap-2.5">
+            <KakaoButton label="카카오로 보내기" disabled={empty} onPress={() => void send("kakao")} />
+            <Twin>
+              <Tile tone="white" label="문자로 보내기" disabled={empty} onPress={() => void send("sms")} />
+              <Tile tone="white" label={saving ? "만드는 중" : "PDF로 저장"} onPress={() => void savePdf()} />
+            </Twin>
+          </View>
+        ) : (
           <Twin>
             <Tile tone="white" label="문자로 보내기" disabled={empty} onPress={() => void send("sms")} />
-            <Tile tone="white" label={saving ? "만드는 중" : "PDF로 저장"} onPress={() => void savePdf()} />
+            <KakaoButton label="카카오로 보내기" disabled={empty} onPress={() => void send("kakao")} />
           </Twin>
-        </View>
+        )
       }
     >
       <View className="gap-4 rounded-xl bg-white p-4">
-        <Badge text={due.badge} tone={due.tone} />
+        <Badge text={badge ?? due.badge} tone={badge ? "main" : due.tone} />
         <DealHead deal={deal} label="청구금액" amount={remaining(deal)} />
       </View>
       <View className="gap-6 rounded-xl bg-white p-4">

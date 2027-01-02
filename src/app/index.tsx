@@ -100,7 +100,7 @@ export default function Home() {
                   <Text className="text-base font-semibold text-neutral-900">{formatWon(waiting.reduce((sum, d) => sum + remaining(d), 0))}</Text>
                   <Text className="text-xs text-neutral-500">받을 예정인 돈{late ? ` · 예정일 지남 ${late}건` : ""}</Text>
                 </View>
-                <Button small kind="plain" label="보기" accessibilityLabel="받을 예정인 돈 보기" onPress={() => router.dismissTo("/settle")} />
+                <Button small kind="soft" label="보기" accessibilityLabel="받을 예정인 돈 보기" onPress={() => router.dismissTo("/settle")} />
               </View>
             ) : null}
           </View>

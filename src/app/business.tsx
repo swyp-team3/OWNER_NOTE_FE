@@ -74,7 +74,7 @@ function Fill({ mode, from }: { mode: "first" | "send" | "quote"; from?: string 
 
   return (
     <Screen
-      title="내 정보 입력"
+      title="내 정보"
       page="make"
       smallTitle
       look="make"

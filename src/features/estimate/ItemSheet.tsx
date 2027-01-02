@@ -148,10 +148,10 @@ export function LineFields({ old, usual, check = false, hint, sumLabel, sum, ref
       {onRemove || onCancel ? (
         <Duo left={88}>
           <Button label={onRemove ? "삭제" : "취소"} kind="plain" onPress={(onRemove ?? onCancel)!} />
-          <Button label="저장" onPress={save} />
+          <Button kind="dark" label="저장" onPress={save} />
         </Duo>
       ) : (
-        <Button label="저장" onPress={save} />
+        <Button kind="dark" label="저장" onPress={save} />
       )}
     </>
   );

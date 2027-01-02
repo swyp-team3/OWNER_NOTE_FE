@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
+import { COLOR, Icon } from "../../components/icon";
 import { Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
 import { Button, LookContext, Pair } from "../../components/ui";
 import type { Deal, SendVia } from "../../lib/deal/deal";
 import { useApp, useBusinessOf } from "../../store/useApp";
 import { QuotePaper } from "../deal/QuotePaper";
+import { KakaoButton } from "./KakaoButton";
 import { linkNote, MessageEditor } from "./MessageEditor";
 import { savePaper } from "./savePaper";
 import { openSend, quoteLink, sendMessage, type SendKind } from "./share";
@@ -95,18 +97,20 @@ function Body({ kind, deal, message, onEdit, onClose, onSent, onPdfOnly }: Props
 
   return (
     <LookContext.Provider value={kind === "quote" ? "check" : "base"}>
-      <View className="gap-2 rounded-xl bg-neutral-100 p-4">
-        <View className="flex-row items-start justify-between">
-          <Text className="text-xs text-neutral-600">함께 보낼 메시지</Text>
-          <Pressable className="-my-3 -mr-3 min-h-[2.75rem] min-w-[2.75rem] items-center justify-center px-3 active:opacity-50" accessibilityRole="button" accessibilityLabel="메시지 수정" onPress={onEdit}>
-            <Text className="text-sm font-medium text-neutral-700">수정</Text>
+      <View className="gap-1.5">
+        <View className="flex-row items-center justify-between">
+          <Text className="text-sm text-neutral-700">함께 보낼 메시지 · {link} 링크 포함</Text>
+          <Pressable className="flex-row items-center gap-1 active:opacity-50" hitSlop={{ top: 13, bottom: 13, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="메시지 수정" onPress={onEdit}>
+            <Icon name="edit-2" size={14} color={COLOR.gray} />
+            <Text className="text-xs text-neutral-500">수정</Text>
           </Pressable>
         </View>
-        <Text className="text-sm text-neutral-950">{message}</Text>
-        <Text className="text-xs font-medium text-main">{link} 링크 포함</Text>
+        <View className="rounded-xl border border-neutral-200 bg-white p-3">
+          <Text className="text-base text-neutral-900">{message}</Text>
+        </View>
       </View>
       <View className="gap-2">
-        <Button label={`카카오톡으로 ${verb}`} onPress={() => void send("kakao")} />
+        <KakaoButton label={`카카오로 ${verb}`} onPress={() => void send("kakao")} />
         <Pair>
           <Button label={`문자로 ${verb}`} kind="plain" onPress={() => void send("sms")} />
           <Button label={saving ? "만드는 중" : pdfOnly ? "PDF로만 저장" : "PDF로 저장"} kind="plain" onPress={() => void savePdf()} />

@@ -37,6 +37,7 @@ function Body({ deal }: { deal: Deal }) {
       title="입금 안내 보내기"
       deal={deal}
       paper={deal.billedAt ? "bill" : "quote"}
+      short
       message={message}
       onMessage={setEdited}
       onSent={(copied) => {

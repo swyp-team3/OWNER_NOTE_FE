@@ -6,7 +6,7 @@ import { Text } from "../../components/text";
 import { DateSheet } from "../../components/calendar";
 import { COLOR, Icon } from "../../components/icon";
 import { useOpen, LeaveDialog } from "../../components/overlay";
-import { Button, Chips, ErrorText, Field, goBack, Label, Line, MakeSteps, Screen } from "../../components/ui";
+import { Button, Dropdown, ErrorText, Field, goBack, Line, MakeSteps, Screen } from "../../components/ui";
 import { useToday } from "../../components/useToday";
 import { dealToForm, depositSplit, formAmounts, formErrors, readWon, VAT_LABEL, type EstimateForm } from "../../features/estimate/form";
 import { CUSTOMER_TYPES, CustomerSheet, NoteSheet, WorkSheet } from "../../features/estimate/InfoSheets";
@@ -17,12 +17,12 @@ import { formatNumber, formatWon, type Deposit } from "../../lib/deal/deal";
 import { lineAmount, sharedVat } from "../../lib/quote/calculateQuote";
 import { useApp, useDeal } from "../../store/useApp";
 
-const DEPOSITS: { key: Deposit["kind"]; label: string }[] = [
+const DEPOSITS: { key: Deposit["kind"]; label: string; icon?: "edit-2" }[] = [
   { key: "none", label: "없음" },
   { key: "30", label: "30%" },
   { key: "50", label: "50%" },
   { key: "all", label: "전액 선불" },
-  { key: "custom", label: "직접 입력" },
+  { key: "custom", label: "직접 입력", icon: "edit-2" },
 ];
 
 // 6 견적서 작성, 6-c 사업자 고객, 6-b 나가기 확인, 9-d 발송 후 수정
@@ -129,14 +129,14 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
       onLeft={() => (dirty ? setLeaving(() => () => (sent ? router.dismissTo(`/deal/${form.dealId}`) : goBack("/new"))) : go(() => (patch({ form: null }), router.back())))}
       footer={
         <BottomBar>
-          <View className="flex-row items-center gap-4">
-            <Text className="flex-1 text-xl font-semibold text-neutral-950" accessibilityLabel={`합계 ${amounts ? formatWon(amounts.total) : "계산할 수 없음"}`}>
-              {amounts ? formatWon(amounts.total) : "계산할 수 없음"}
-            </Text>
-            <View className="w-[11rem]">
-              <Button label={sent ? "수정 내용 저장" : "미리보기"} onPress={save} />
+          <View className="flex-row items-center justify-between gap-2 px-2 pb-5" accessible accessibilityLabel={`금액 합계 ${amounts ? formatWon(amounts.total) : "계산할 수 없음"}`}>
+            <View className="flex-row items-center gap-1">
+              <Text className="text-base font-semibold text-neutral-950">금액 합계</Text>
+              <Text className="text-xs text-neutral-600">부가세 {vat === "none" ? "미적용" : "포함"}</Text>
             </View>
+            <Text className={`shrink text-right font-bold text-neutral-950 ${amounts ? "text-2xl" : "text-base"}`}>{amounts ? formatWon(amounts.total) : "계산할 수 없음"}</Text>
           </View>
+          <Button label={sent ? "수정 내용 저장" : "미리보기"} onPress={save} />
         </BottomBar>
       }
     >
@@ -154,13 +154,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
         </Panel>
 
         <Panel>
-          <View className="flex-row items-center justify-between">
-            <Title text="견적 품목" note={`${form.lines.length}개`} />
-            <Pressable className="-my-3 -mr-2 min-h-[2.75rem] flex-row items-center gap-1 px-2 active:opacity-50" accessibilityRole="button" accessibilityLabel="품목 추가" onPress={() => setItem({ index: null })}>
-              <Icon name="plus" size={16} color={COLOR.main} />
-              <Text className="text-sm font-medium text-main">품목 추가</Text>
-            </Pressable>
-          </View>
+          <Title text="견적 품목" note={`${form.lines.length}개`} apart />
           <View>
             {form.lines.map((line, i) => (
               <Fragment key={i}>
@@ -168,7 +162,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
                 <Pressable className="flex-row items-center gap-2 py-2 active:opacity-50" accessibilityRole="button" accessibilityHint="품목 고치기" onPress={() => setItem({ index: i })}>
                   <View className="flex-1 gap-0.5">
                     <Text className={`text-base ${tried && !line.name.trim() ? "text-danger" : "text-neutral-950"}`}>{line.name || "품목 이름 없음"}</Text>
-                    <Text className="text-xs text-neutral-600">
+                    <Text className="text-sm text-neutral-600">
                       {line.quantity}
                       {line.unit} × {line.unitPrice === null ? "금액 없음" : formatWon(line.unitPrice)}
                       {` · 부가세 ${VAT_LABEL[line.vatMode ?? form.vatMode]}`}
@@ -183,17 +177,20 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
             ))}
           </View>
           {errors?.lines ? <ErrorText text={errors.lines} /> : null}
-          <Line />
+          <Button small kind="plain" icon="plus" label="품목 추가" onPress={() => setItem({ index: null })} />
+        </Panel>
+
+        <Panel>
           {amounts ? (
             <>
               <View className="gap-1">
                 <Sum label="공급가액" amount={amounts.supply} />
                 {vat === "none" ? null : <Sum label="부가세 (10%)" amount={amounts.vat} />}
               </View>
-              <View className="h-px bg-neutral-950" />
+              <View className="h-px bg-neutral-300" />
               <View className="flex-row flex-wrap items-center justify-between gap-x-4">
-                <Text className="text-base font-semibold text-neutral-950">최종 견적 금액</Text>
-                <Text className="text-2xl font-semibold text-main">{formatWon(amounts.total)}</Text>
+                <Text className="text-base font-semibold text-neutral-600">최종 견적 금액</Text>
+                <Text className="text-base font-semibold text-neutral-900">{formatWon(amounts.total)}</Text>
               </View>
             </>
           ) : (
@@ -202,10 +199,10 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
         </Panel>
 
         <Panel>
-          <Title text="돈 받는 방법" note="선택" />
+          <Title text="결제 방법" note="(선택)" />
           <View className="gap-2">
-            <Label plain text="계약금" />
-            <Chips line items={DEPOSITS} value={form.deposit.kind} onChange={(kind) => editForm({ deposit: { ...form.deposit, kind } })} />
+            <Text className="text-sm text-neutral-600">계약금</Text>
+            <Dropdown label="계약금" items={DEPOSITS} value={form.deposit.kind} onChange={(kind) => editForm({ deposit: { ...form.deposit, kind } })} />
           </View>
           {form.deposit.kind === "custom" ? (
             <Field
@@ -235,7 +232,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
             onPress={dueDate.show}
           >
             <View className="flex-1 gap-0.5">
-              <Text className="text-sm text-neutral-700">입금 예정일</Text>
+              <Text className="text-sm text-neutral-600">입금 예정일</Text>
               <Text className={`text-base font-medium ${form.dueDate ? "text-neutral-950" : "text-neutral-500"}`}>
                 {form.dueDate ? `${longDate(form.dueDate)}${form.dueDate === form.workDate ? " · 작업 당일" : ""}` : "미정"}
               </Text>
@@ -245,7 +242,7 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
         </Panel>
 
         <Panel className="px-4 py-1">
-          <Brief label="고객에게 전달할 내용" text={form.note.trim()} empty="선택 · 비고에 넣을 말이 있으면 써 주세요" onPress={note.show} />
+          <Brief label="전달 내용" text={form.note.trim()} empty="선택 · 비고에 넣을 말이 있으면 써 주세요" onPress={note.show} />
           <Line />
           <Brief
             label="내 정보"
@@ -280,10 +277,10 @@ function Editor({ form, sent }: { form: EstimateForm; sent: boolean }) {
   );
 }
 
-const Title = ({ text, note }: { text: string; note: string }) => (
-  <View className="flex-row items-center gap-1" accessible accessibilityRole="header" accessibilityLabel={`${text} ${note}`}>
-    <Text className="text-base font-semibold text-neutral-950">{text}</Text>
-    <Text className="text-sm text-neutral-600">{note}</Text>
+const Title = ({ text, note, apart = false }: { text: string; note: string; apart?: boolean }) => (
+  <View className={`flex-row items-center gap-1 ${apart ? "justify-between" : ""}`} accessible accessibilityRole="header" accessibilityLabel={`${text} ${note}`}>
+    <Text className="text-sm font-medium text-neutral-700">{text}</Text>
+    <Text className={`text-sm text-neutral-500 ${apart ? "font-medium" : ""}`}>{note}</Text>
   </View>
 );
 
@@ -305,8 +302,7 @@ function Summary({ label, title, empty, onPress, children }: { label: string; ti
   return (
     <Pressable className="flex-row items-center gap-2 py-3 active:opacity-50" accessibilityRole="button" accessibilityHint={`${label} 정보 고치기`} onPress={onPress}>
       <View className="flex-1 gap-0.5">
-        <Text className="text-xs text-neutral-600">{label}</Text>
-        <Text className={`text-lg font-semibold ${title ? "text-neutral-950" : "text-neutral-500"}`}>{title || empty}</Text>
+        <Text className={`text-base font-semibold ${title ? "text-neutral-900" : "text-neutral-500"}`}>{title || empty}</Text>
         {children}
       </View>
       <Icon name="chevron-right" size={16} color={COLOR.gray} />

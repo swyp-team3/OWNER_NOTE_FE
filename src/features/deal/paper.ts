@@ -1,5 +1,5 @@
 import { shortDate, weekday } from '../../lib/deal/date.ts';
-import { adjustmentLine, formatNumber, formatWon, fullName, koreanAmount, nextBillNo, remaining, type Deal } from '../../lib/deal/deal.ts';
+import { adjustmentLine, formatNumber, formatWon, fullName, nextBillNo, remaining, type Deal } from '../../lib/deal/deal.ts';
 import { calculateQuote, lineAmount, taxedVat, vatShares } from '../../lib/quote/calculateQuote.ts';
 import { todayInSeoul } from '../../lib/receivable/receivable.ts';
 import { depositSplit, EMPTY_BUSINESS, type BusinessInfo } from '../estimate/form.ts';
@@ -52,44 +52,67 @@ export function paperData(deal: Deal, business: BusinessInfo | null, kind: 'quot
   return { bill, from, rows, supply, vat, due, issued, vatNote, terms, work, account, note, quoteSum: quote.total };
 }
 
-export const closing = (deal: Deal, bill: boolean) =>
-  bill ? '이 청구서는 세금계산서를 대신하지 않습니다.' : taxedVat(deal.lines, deal.vatMode) === 'none' ? '부가가치세를 적용하지 않은 금액입니다.' : '위 금액은 부가가치세 포함 금액입니다.';
+export const closing = (bill: boolean) => (bill ? '이 청구서는 세금계산서를 대신하지 않습니다.' : '이 견적서의 유효기간은 견적일로부터 14일입니다.');
+
+/** 표 아래의 금액 줄. 마지막 줄을 칠해서 보인다. */
+export function paperSums(deal: Deal, data: ReturnType<typeof paperData>): [string, string][] {
+  const { bill, supply, vat, vatNote, due, quoteSum } = data;
+  const head: [string, string][] = [['공급가액', formatNumber(supply)], ['세액', formatNumber(vat)]];
+  if (!bill) return [...head, [`총 합계(${vatNote})`, formatWon(quoteSum)]];
+  return [
+    ...head,
+    [`합계(${vatNote})`, formatNumber(supply + vat)],
+    ...deal.deducted.map((a): [string, string] => [`빼는 금액 · ${a.name}`, `− ${formatNumber(a.amount)}`]),
+    ...deal.payments.map((p): [string, string] => [`${p.deposit ? '계약금' : '입금'} · ${shortDate(p.date)}`, `− ${formatNumber(p.amount)}`]),
+    ['청구금액', formatWon(due)],
+  ];
+}
+
+/** '기타 사항'의 줄. 비어 있는 선택 칸은 빠진다. */
+export const paperNotes = (deal: Deal, { bill, work, terms, note }: ReturnType<typeof paperData>): [string, string][] =>
+  (bill
+    ? [['견적 번호', deal.no], ['입금 예정일', deal.dueDate ? dots(deal.dueDate) : ''], ['비고', note]]
+    : [['작업 날짜', work], ['작업 장소', deal.address], ['결제 조건', terms], ['비고', note]]
+  ).filter((row): row is [string, string] => Boolean(row[1]));
+
+/** 공급자 칸의 이름과 값. 등록번호와 업태·종목은 적었을 때만 나온다. */
+export function paperFrom({ from, account }: ReturnType<typeof paperData>): [string, string][] {
+  const kind = [from.bizType, from.bizItem].filter(Boolean);
+  return [
+    ...(from.number ? [['사업자 등록번호', from.number] as [string, string]] : []),
+    ['대표자', from.ceo || '미입력'],
+    ...(kind.length ? [[kind.length === 2 ? '업태 및 종목' : from.bizType ? '업태' : '종목', kind.join(' / ')] as [string, string]] : []),
+    ['연락처', from.phone || '미입력'],
+    ['소재지', from.address || '미입력'],
+    ['입금처', account],
+  ];
+}
 
 const esc = (value: unknown) => String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!).replace(/\n/g, '<br>');
 
-/** 폰에서 PDF로 저장할 종이. 내용과 순서는 QuotePaper와 같다. */
+/** 폰에서 PDF로 저장할 종이(A4). 내용과 순서는 QuotePaper와 같다. */
 export function paperHtml(deal: Deal, business: BusinessInfo | null, kind: 'quote' | 'bill'): string {
-  const { bill, from, rows, supply, vat, due, issued, vatNote, terms, work, account, note, quoteSum } = paperData(deal, business, kind);
-  const wide = (label: string, value: string) => `<tr><th class="l">${label}</th><td colspan="3">${esc(value || '미입력')}</td></tr>`;
-  const twin = (a: string, x: string, b: string, y: string) => `<tr><th class="l">${a}</th><td>${esc(x || '미입력')}</td><th class="l s">${b}</th><td>${esc(y || '미입력')}</td></tr>`;
-  const total = (label: string, value: string, strong = '') => `<tr class="${strong || 't'}"><th colspan="5">${esc(label)}</th><td class="r" colspan="2">${esc(value)}</td></tr>`;
-  const dates = bill
-    ? [`청구번호 ${paperNo(deal, bill)}`, `청구일자 ${dots(issued)}`, deal.dueDate ? `입금 예정일 ${dots(deal.dueDate)}` : '']
-    : [deal.sentAt ? `견적번호 ${paperNo(deal, bill)}` : '', `견적일자 ${dots(issued)}`, '유효기간 견적일로부터 14일'];
+  const data = paperData(deal, business, kind);
+  const { bill, from, rows, issued } = data;
+  const sums = paperSums(deal, data);
+  const pair = ([a, b]: [string, string]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`;
+  const rule = (name: string) => `<h2>${name}</h2>`;
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
-@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font:12px/1.5 "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif;color:#171717;word-break:keep-all;overflow-wrap:anywhere;-webkit-print-color-adjust:exact}
-h1{margin:0 0 16px;text-align:center;font-size:28px;letter-spacing:12px;text-indent:12px}.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}.top b{font-size:17px}.top div:last-child{text-align:right}
-table{width:100%;border-collapse:collapse;border:1.5px solid #222832;margin-bottom:12px}th,td{border:1px solid #d1d5db;padding:7px 8px;text-align:left;vertical-align:middle}th{background:#e5e7eb;text-align:center;font-weight:700}th.l{background:#f3f4f6;font-weight:400;text-align:left;width:92px}th.s{width:56px}tr{break-inside:avoid}
-.r{text-align:right;white-space:nowrap}.c{text-align:center;white-space:nowrap}.big td,.sum td{font-size:15px;font-weight:700;text-align:right}.sum th{width:150px}.t th{font-weight:400}p{text-align:center;color:#525252;margin:0}</style></head><body>
-<h1>${bill ? '청구서' : '견적서'}</h1>
-<div class="top"><div><b>${esc(fullName(deal) || '고객')} 귀하</b><br>${customerNo(deal) ? `${esc(customerNo(deal))}<br>` : ''}아래와 같이 ${bill ? '청구' : '견적'}합니다.</div><div>${dates.filter(Boolean).map(esc).join('<br>')}</div></div>
-<table><tr><th colspan="4">공급자</th></tr>${from.number ? wide('등록번호', from.number) : ''}${twin('상호', from.name, '성명', from.ceo)}${wide('사업장 주소', from.address)}${from.bizType && from.bizItem ? twin('업태', from.bizType, '종목', from.bizItem) : from.bizType || from.bizItem ? wide(from.bizType ? '업태' : '종목', from.bizType || from.bizItem) : ''}${wide('전화', from.phone)}</table>
-<table>${bill ? '' : wide('작업명', deal.title)}<tr class="sum"><th>${bill ? '청구금액<br>(남은 금액)' : '합계금액<br>(공급가액+세액)'}</th><td colspan="3">일금 ${koreanAmount(due)} 원정<br>(₩${formatNumber(due)})</td></tr></table>
-<table><tr><th>No</th><th>품명 / 규격</th><th>단위</th><th>수량</th><th>단가</th><th>공급가액</th><th>세액</th></tr>${rows
-    .map(
-      (row, i) =>
-        `<tr><td class="c">${i + 1}</td><td>${esc(row.name)}</td><td class="c">${esc(row.unit)}</td><td class="r">${row.quantity}</td><td class="r">${formatNumber(row.unitPrice)}</td><td class="r">${formatNumber(row.supply)}</td><td class="r">${formatNumber(row.vat)}</td></tr>`,
-    )
-    .join('')}<tr><th colspan="5">합 계</th><td class="r"><b>${formatNumber(supply)}</b></td><td class="r"><b>${formatNumber(vat)}</b></td></tr>${
-    bill
-      ? total(`합계 (${vatNote})`, formatNumber(supply + vat)) +
-        (deal.deducted.map((a) => total(`빼는 금액 · ${a.name}`, `− ${formatNumber(a.amount)}`)).join('') || total('빼는 금액', '0')) +
-        deal.payments.map((p) => total(`기입금 · ${shortDate(p.date)}${p.deposit ? ' 계약금' : ''}`, `− ${formatNumber(p.amount)}`)).join('') +
-        total('청구금액', formatWon(due), 'big')
-      : total(`총 합계 (${vatNote})`, formatWon(quoteSum), 'big')
-  }</table>
-<table>${bill ? wide('견적 번호', deal.no) : wide('작업일', work) + (deal.address ? wide('작업 장소', deal.address) : '') + wide('결제 조건', terms)}${wide('입금 계좌', account)}${note ? wide('비고', note) : ''}</table>
-<p>${closing(deal, bill)}</p></body></html>`;
+@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font:500 13.5px/1.6 "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif;color:#171c29;word-break:keep-all;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:44px}h1{margin:0;font-size:24px;line-height:40px;font-weight:600;color:#000}header span,.who small,dt,dd{color:#505761}small{font-size:13.5px}.who b{display:block;font-size:16px;line-height:32px;font-weight:600}
+dl{margin:10px 0 0}dl div{display:flex;padding:2.5px 0}dt{flex:none;width:72px;font-weight:400}dd{margin:0}h2{display:flex;align-items:center;gap:13px;margin:32px 0 6px;font-size:13.5px;font-weight:500;color:#3e444e}h2:after{content:"";flex:1;border-top:1px solid #a4a8af}
+table{width:100%;border-collapse:collapse}th{padding:9px 3px;color:#6f737c;font-weight:400;text-align:left}td{padding:10px 3px;border-top:1px solid #e5e7eb;vertical-align:top}tr{break-inside:avoid}.r{text-align:right;white-space:nowrap}.c{text-align:center;white-space:nowrap}
+.sum{border-top:1px solid #a4a8af;padding-top:12px}.sum p{display:flex;justify-content:space-between;margin:0;padding:4px 3px;break-inside:avoid}.sum b{font-weight:600}.sum p:last-child{margin-top:6px;padding:11px 8px;border-radius:5px;background:#f3f4f6;font-weight:600}.sum p:last-child b{font-size:16px}
+.etc{margin:0}.etc div{padding:9px 0;border-top:1px solid #e5e7eb}.etc div:first-child{border:0}.from{margin-top:36px}.from dl{display:flex;flex-wrap:wrap;margin-top:4px}.from dl div{margin-right:12px;padding:3px 0}.from dt{width:auto;margin-right:8px}footer{margin-top:28px;color:#6f737c;font-weight:400}</style></head><body>
+<header><h1>${bill ? '청구서' : '견적서'}</h1><span>${esc(paperNo(deal, bill))}</span></header>
+<div class="who"><small>수신자</small><b>${esc(fullName(deal) || '고객')} 귀하</b>${customerNo(deal) ? `<small>${esc(customerNo(deal))}</small>` : ''}<dl>${pair(['작업명', deal.title])}${pair([bill ? '청구일' : '견적일', dots(issued)])}</dl></div>
+${rule('견적 내용')}<table><tr><th>No.</th><th>품명/규격</th><th class="c">단위</th><th class="c">수량</th><th class="r">단가</th><th class="r">공급가액</th><th class="r">세액</th></tr>${rows
+    .map((row, i) => `<tr><td>${i + 1}</td><td>${esc(row.name)}</td><td class="c">${esc(row.unit)}</td><td class="c">${row.quantity}</td><td class="r">${formatNumber(row.unitPrice)}</td><td class="r">${formatNumber(row.supply)}</td><td class="r">${formatNumber(row.vat)}</td></tr>`)
+    .join('')}</table>
+<div class="sum">${sums.map(([a, b]) => `<p><span>${esc(a)}</span><b>${esc(b)}</b></p>`).join('')}</div>
+${rule('기타 사항')}<dl class="etc">${paperNotes(deal, data).map(pair).join('')}</dl>
+<div class="who from"><small>공급자</small><b>${esc(from.name || '미입력')}</b><dl>${paperFrom(data).map(pair).join('')}</dl></div>
+<footer>${closing(bill)}</footer></body></html>`;
 }
 
 /** 저장할 파일 이름. 파일 이름에 쓸 수 없는 글자는 뺀다. */

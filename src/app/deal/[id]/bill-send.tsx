@@ -23,6 +23,7 @@ function Body({ deal: saved }: { deal: Deal }) {
       title="청구서 보내기"
       deal={deal}
       paper="bill"
+      badge="청구 중"
       message={message}
       onMessage={setMessage}
       blocked={() => (useApp.getState().deals.find((d) => d.id === deal.id)?.billedAt ? "이미 보낸 청구서예요" : undefined)}

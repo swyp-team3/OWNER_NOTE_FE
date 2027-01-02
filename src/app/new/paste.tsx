@@ -62,9 +62,7 @@ export default function Paste() {
         <View className="-mt-4 gap-4 pb-0.5">
           <CtaBack />
           <Text className="text-center text-xs text-neutral-500">고객·날짜·주소·작업·금액을 찾아 정리해요</Text>
-          <View className="px-4">
-            <Button label="견적 항목으로 정리" disabled={!text.trim()} onPress={() => setStep("organizing")} />
-          </View>
+          <Button label="견적 항목으로 정리" disabled={!text.trim()} onPress={() => setStep("organizing")} />
         </View>
       }
     >
