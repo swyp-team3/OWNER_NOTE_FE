@@ -169,12 +169,28 @@ const VAT_TEXT: Record<Kind, Record<VatMode, string>> = {
   deducted: { separate: "별도: 금액에 부가세 10%를 더해서 빼요", included: "포함: 금액 안에 부가세가 이미 들어 있어요", none: "미적용: 부가세를 계산하지 않아요" },
 };
 
+/** 셀 수 있는 한도를 넘는 금액이면 null */
+function safely(count: () => number): number | null {
+  try {
+    return count();
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
 /** 16-a 추가 금액, 16-g 빼는 금액 */
 function AdjustBody({ deal, kind, index, onClose }: { deal: Deal; kind: Kind; index: number | null; onClose: () => void }) {
   const { adjust } = useApp.getState();
   const usual = useApp(vatFor); // 새 항목에는 설정의 부가세 기본값이 먼저 들어간다
   const old = index === null ? null : deal[kind][index];
   const room = remaining(deal) + (old?.amount ?? 0); // 뺄 수 있는 가장 큰 금액
+  const put = (next: Adjustment) => (index === null ? [...deal[kind], next] : deal[kind].map((a, i) => (i === index ? next : a)));
+  const refuse = (amount: number | null) => {
+    if (amount === 0) return "금액을 입력해 주세요";
+    if (amount === null || safely(() => remaining({ ...deal, [kind]: put({ name: "", note: "", amount }) })) === null) return "금액이 너무 커요. 수량과 단가를 확인해 주세요";
+    return kind === "deducted" && amount > room ? `${formatWon(Math.max(room, 0))}까지 뺄 수 있어요` : undefined;
+  };
   const close = (items: Adjustment[]) => {
     adjust(deal.id, kind, items);
     onClose();
@@ -185,12 +201,9 @@ function AdjustBody({ deal, kind, index, onClose }: { deal: Deal; kind: Kind; in
       usual={usual}
       hint={VAT_TEXT[kind]}
       sumLabel={kind === "added" ? "청구에 더할 금액" : "청구에서 뺄 금액"}
-      sum={({ vatMode, ...line }) => calculateQuote([line], vatMode).total}
-      refuse={(amount) => (!amount ? "금액을 입력해 주세요" : kind === "deducted" && amount > room ? `${formatWon(Math.max(room, 0))}까지 뺄 수 있어요` : undefined)}
-      onSave={({ name, ...line }) => {
-        const next = { name, note: old?.note ?? "", amount: calculateQuote([line], line.vatMode).total, line };
-        close(index === null ? [...deal[kind], next] : deal[kind].map((a, i) => (i === index ? next : a)));
-      }}
+      sum={({ vatMode, ...line }) => safely(() => calculateQuote([line], vatMode).total)}
+      refuse={refuse}
+      onSave={({ name, ...line }) => close(put({ name, note: old?.note ?? "", amount: calculateQuote([line], line.vatMode).total, line }))}
       onRemove={old ? () => close(deal[kind].filter((_, i) => i !== index)) : undefined}
       onCancel={onClose}
     />

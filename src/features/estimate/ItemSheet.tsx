@@ -65,9 +65,10 @@ type LineFieldsProps = {
   check?: boolean;
   hint: Record<VatMode, string>;
   sumLabel: string;
-  sum: (line: Omit<FullLine, "name" | "unit">) => number;
+  /** 너무 커서 계산할 수 없으면 null */
+  sum: (line: Omit<FullLine, "name" | "unit">) => number | null;
   /** 저장할 수 없는 금액이면 그 까닭 */
-  refuse?: (sum: number) => string | undefined;
+  refuse?: (sum: number | null) => string | undefined;
   onSave: (line: FullLine) => void;
   onRemove?: () => void;
   onCancel?: () => void;
@@ -142,7 +143,7 @@ export function LineFields({ old, usual, check = false, hint, sumLabel, sum, ref
       </View>
       <View className="flex-row flex-wrap items-center justify-between gap-x-4 rounded-lg bg-neutral-100 px-4 py-3">
         <Text className="text-sm font-medium text-neutral-700">{sumLabel}</Text>
-        <Text className="text-xl font-semibold text-neutral-950">{formatWon(total)}</Text>
+        <Text className="text-xl font-semibold text-neutral-950">{total === null ? "계산할 수 없음" : formatWon(total)}</Text>
       </View>
       {onRemove || onCancel ? (
         <Duo left={88}>
