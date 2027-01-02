@@ -17,6 +17,8 @@
     "expo-speech-recognition": "58.1.2",
     "expo-sqlite": "~57.0.7",
     "expo-status-bar": "~57.0.1",
+    "lottie-react-native": "~7.3.8",
+    "lottie-web": "5.13.0",
     "nativewind": "^4.2.7",
     "react": "19.2.3",
     "react-dom": "19.2.3",
