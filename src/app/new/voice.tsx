@@ -149,7 +149,7 @@ export default function VoiceEstimate() {
         text="말로 견적을 쓰려면 마이크를 사용할 수 있어야 해요."
       >
         <View className="items-center rounded bg-neutral-100 px-4 py-3">
-          <Text className="text-sm text-neutral-600">{Platform.OS === "web" ? "주소창 왼쪽 버튼 > 마이크 허용" : "설정 > 워크앤페이 > 마이크 켜기"}</Text>
+          <Text className="text-sm text-neutral-600">{Platform.OS === "web" ? "주소창 왼쪽 버튼 > 마이크 허용" : "설정 > 워크엔 > 마이크 켜기"}</Text>
         </View>
         <View className="gap-2 pt-2">
           {Platform.OS === "web" ? null : <Button kind="dark" label="설정에서 권한 켜기" onPress={() => void Linking.openSettings()} />}

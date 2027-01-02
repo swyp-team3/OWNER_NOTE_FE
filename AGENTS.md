@@ -41,7 +41,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 
-## Project rules (워크앤페이)
+## Project rules (워크엔)
 
 - 화면은 피그마 와이어프레임을 그대로 따른다. 화면 번호는 와이어프레임 번호를 쓰고 파일 위 주석에 적는다. 새 화면 번호를 만들지 않는다.
 - 공통 부품은 `src/components`에 있는 것부터 쓴다. 두 화면 이상이 쓰면 `components`, 거래·견적에 관한 것이면 `features`에 둔다.

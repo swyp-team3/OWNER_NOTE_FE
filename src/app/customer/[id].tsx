@@ -127,7 +127,7 @@ export default function CustomerView() {
             <ContactButtons phone={business?.phone ?? ""} />
             {business?.number ? <Text className="text-xs text-neutral-500">사업자등록번호 {business.number}</Text> : null}
           </View>
-          <Text className="pt-2 text-center text-xs text-neutral-500">워크앤페이로 만든 견적서</Text>
+          <Text className="pt-2 text-center text-xs text-neutral-500">워크엔으로 만든 견적서</Text>
           <TextLink label="나도 말로 견적서 만들기 ›" center onPress={() => say("앱 소개 화면은 준비하고 있어요")} />
         </>,
         waiting ? (
