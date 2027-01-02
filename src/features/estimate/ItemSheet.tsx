@@ -7,7 +7,7 @@ import { Button, ErrorText, Field, Label, Segment, selectAll } from "../../compo
 import { formatNumber, formatWon } from "../../lib/deal/deal";
 import { lineAmount, type VatMode } from "../../lib/quote/calculateQuote";
 import { useApp, vatFor } from "../../store/useApp";
-import { MAX_LENGTH, readWon, retitle, VAT_HINT, VAT_ITEMS } from "./form";
+import { MAX_LENGTH, readWon, retitle, VAT_HINT, VAT_ITEMS, type LineForm } from "./form";
 import { Duo } from "./parts";
 
 /** index가 null이면 새 품목. check면 빈칸을 처음부터 빨갛게 보인다 */
@@ -29,24 +29,67 @@ function Body({ index, check = false, onClose }: { index: number | null; check?:
   const usual = useApp(vatFor); // 새 품목에는 설정의 부가세 기본값이 먼저 들어간다
   const editForm = useApp((s) => s.editForm);
   const old = index === null ? null : lines[index];
+
+  return (
+    <LineFields
+      old={old ? { ...old, vatMode: old.vatMode ?? whole } : null}
+      usual={usual}
+      check={check}
+      hint={VAT_HINT}
+      sumLabel="금액"
+      sum={lineAmount}
+      onSave={({ vatMode, ...rest }) => {
+        const line = { ...rest, ...(vatMode !== whole && { vatMode }) };
+        editForm({
+          lines: index === null ? [...lines, line] : lines.map((l, i) => (i === index ? line : l)),
+          ...(old && { title: retitle(title, old, line) }),
+        });
+        onClose();
+      }}
+      onRemove={
+        old
+          ? () => {
+              editForm({ lines: lines.filter((_, i) => i !== index) });
+              onClose();
+            }
+          : undefined
+      }
+    />
+  );
+}
+
+type FullLine = LineForm & { unitPrice: number; vatMode: VatMode };
+type LineFieldsProps = {
+  old: (LineForm & { vatMode: VatMode }) | null;
+  usual: VatMode;
+  check?: boolean;
+  hint: Record<VatMode, string>;
+  sumLabel: string;
+  sum: (line: Omit<FullLine, "name" | "unit">) => number;
+  /** 저장할 수 없는 금액이면 그 까닭 */
+  refuse?: (sum: number) => string | undefined;
+  onSave: (line: FullLine) => void;
+  onRemove?: () => void;
+  onCancel?: () => void;
+};
+
+/** 품목 한 줄을 쓰는 칸. 견적 품목(6-a)과 청구서의 추가·빼는 금액(16-a, 16-g)이 같이 쓴다. */
+export function LineFields({ old, usual, check = false, hint, sumLabel, sum, refuse, onSave, onRemove, onCancel }: LineFieldsProps) {
   const [name, setName] = useState(old?.name ?? "");
   const [count, setCount] = useState(String(old?.quantity ?? 1));
   const [unit, setUnit] = useState(old?.unit ?? "");
   const [price, setPrice] = useState<number | null>(old?.unitPrice ?? null);
-  const [vat, setVat] = useState<VatMode>(old ? (old.vatMode ?? whole) : usual);
+  const [vat, setVat] = useState<VatMode>(old?.vatMode ?? usual);
   const [tried, setTried] = useState(check);
   const quantity = Number(count);
+  const total = sum({ quantity: quantity || 0, unitPrice: price ?? 0, vatMode: vat });
+  const refused = price !== null && quantity ? refuse?.(total) : undefined;
   const step = (by: number) => setCount(String(Math.round((quantity + by) * 10) / 10));
 
   const save = () => {
     setTried(true);
-    if (!name.trim() || price === null || !quantity) return;
-    const line = { name: name.trim(), quantity, unit: unit.trim(), unitPrice: price, ...(vat !== whole && { vatMode: vat }) };
-    editForm({
-      lines: index === null ? [...lines, line] : lines.map((l, i) => (i === index ? line : l)),
-      ...(old && { title: retitle(title, old, line) }),
-    });
-    onClose();
+    if (!name.trim() || price === null || !quantity || refused) return;
+    onSave({ name: name.trim(), quantity, unit: unit.trim(), unitPrice: price, vatMode: vat });
   };
 
   return (
@@ -86,7 +129,7 @@ function Body({ index, check = false, onClose }: { index: number | null; check?:
             placeholder="0"
             keyboardType="number-pad"
             value={price === null ? "" : formatNumber(price)}
-            error={tried && price === null ? "단가를 입력해 주세요" : undefined}
+            error={tried && price === null ? "단가를 입력해 주세요" : refused}
             onChangeText={(v) => setPrice(readWon(v))}
           />
         </View>
@@ -95,26 +138,19 @@ function Body({ index, check = false, onClose }: { index: number | null; check?:
       <View className="gap-1.5">
         <Label plain text="부가세" />
         <Segment items={VAT_ITEMS} value={vat} onChange={setVat} />
-        <Text className="text-xs text-neutral-600">{VAT_HINT[vat]}</Text>
+        <Text className="text-xs text-neutral-600">{hint[vat]}</Text>
       </View>
       <View className="flex-row flex-wrap items-center justify-between gap-x-4 rounded-lg bg-neutral-100 px-4 py-3">
-        <Text className="text-sm font-medium text-neutral-700">금액</Text>
-        <Text className="text-xl font-semibold text-neutral-950">{formatWon(lineAmount({ quantity: quantity || 0, unitPrice: price ?? 0 }))}</Text>
+        <Text className="text-sm font-medium text-neutral-700">{sumLabel}</Text>
+        <Text className="text-xl font-semibold text-neutral-950">{formatWon(total)}</Text>
       </View>
-      {index === null ? (
-        <Button label="저장" onPress={save} />
-      ) : (
+      {onRemove || onCancel ? (
         <Duo left={88}>
-          <Button
-            label="삭제"
-            kind="plain"
-            onPress={() => {
-              editForm({ lines: lines.filter((_, i) => i !== index) });
-              onClose();
-            }}
-          />
+          <Button label={onRemove ? "삭제" : "취소"} kind="plain" onPress={(onRemove ?? onCancel)!} />
           <Button label="저장" onPress={save} />
         </Duo>
+      ) : (
+        <Button label="저장" onPress={save} />
       )}
     </>
   );

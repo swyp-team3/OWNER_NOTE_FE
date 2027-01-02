@@ -65,7 +65,7 @@ export function sampleDeals(now: Date = new Date()): Deal[] {
     make(9, '한상우', '보일러 점검', 120_000, { ...accepted(9), stage: 'billing', workDate: day(-5), doneAt: at(-5, '16:10'), billedAt: at(-5, '17:00'), dueDate: day(-2) }),
     make(13, '이준호', '간판 LED 교체', 800_000, {
       ...accepted(13), stage: 'billing', customerType: 'business', company: '○○카페', deposit: { kind: 'custom', amount: 300_000 }, workDate: day(-4), doneAt: at(-4, '18:20'), billedAt: at(-4, '18:30'), dueDate: today,
-      added: [{ name: '전원 배선 교체', note: '현장 확인 후 추가', amount: 50_000 }],
+      added: [{ name: '전원 배선 교체', note: '', amount: 50_000, line: { quantity: 1, unit: '식', unitPrice: 50_000, vatMode: 'included' } }],
       payments: [{ amount: 300_000, date: day(-11), method: '계좌이체', deposit: true }],
       billNote: '배선 교체 비용이 추가되었습니다.',
     }),

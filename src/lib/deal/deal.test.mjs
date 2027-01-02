@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, addMonths, monthCells, shortDate, stamp, weekday, weekEnd } from './date.ts';
-import { chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES, needsAccept, dealMonth, reviseQuote, changeDeal, isToday } from './deal.ts';
+import { adjustmentLine, chargedTotal, currentStep, dealName, depositDue, fullName, isPrepaid, isReceivable, koreanAmount, lastPaidDate, nextBillNo, nextQuoteNo, paidLabel, remaining, settledStage, statusLabel, STATUSES, needsAccept, dealMonth, reviseQuote, changeDeal, isToday } from './deal.ts';
+import { calculateQuote } from '../quote/calculateQuote.ts';
 
 const base = { lines: [{ name: '간판', quantity: 1, unitPrice: 800_000 }], vatMode: 'none', added: [], deducted: [], payments: [] };
 
@@ -138,4 +139,25 @@ test('오늘 처리할 거래는 작업일이나 입금 예정일이 오늘인 �
     ['working', today, null, true], ['working', past, today, false], ['confirmed', today, today, false],
     ['done', past, today, true], ['billing', null, today, true], ['billing', today, past, false], ['paid', today, today, false],
   ]) assert.equal(isToday({ stage, workDate, dueDate }, today), want, `${stage} ${workDate} ${dueDate}`);
+});
+
+test('청구할 금액은 항목마다 부가세까지 계산해 더하고 뺀다 (기능명세서 청구서 보내기의 예)', () => {
+  const base = { lines: [{ name: '간판', unit: '식', quantity: 1, unitPrice: 800_000 }], vatMode: 'included', added: [], deducted: [], payments: [{ amount: 300_000, date: '2026-12-10', method: '계좌이체', deposit: true }] };
+  const item = (vatMode) => {
+    const line = { quantity: 1, unit: '식', unitPrice: 50_000, vatMode };
+    return [{ name: '배선', note: '', amount: calculateQuote([line], vatMode).total, line }];
+  };
+  assert.equal(remaining(base), 500_000);
+  assert.deepEqual(['included', 'none', 'separate'].map((vat) => remaining({ ...base, added: item(vat) })), [550_000, 550_000, 555_000]);
+  assert.deepEqual(['included', 'none', 'separate'].map((vat) => remaining({ ...base, deducted: item(vat) })), [450_000, 450_000, 445_000]);
+});
+
+test('금액만 적던 때의 추가 금액도 한 줄로 읽고, 다시 계산해도 금액이 같다', () => {
+  const old = (amount, vatMode, vatIncluded) => adjustmentLine({ lines: [], vatMode }, { name: '부품', note: '', amount, vatIncluded });
+  assert.deepEqual(old(50_000, 'separate'), { quantity: 1, unit: '', unitPrice: 50_000, vatMode: 'included' });
+  assert.deepEqual(old(50_000, 'none', false), { quantity: 1, unit: '', unitPrice: 50_000, vatMode: 'none' });
+  for (const typed of [50_000, 12_345, 5, 99]) {
+    const amount = calculateQuote([{ quantity: 1, unitPrice: typed }], 'separate').total;
+    assert.deepEqual(old(amount, 'separate', false), { quantity: 1, unit: '', unitPrice: typed, vatMode: 'separate' });
+  }
 });

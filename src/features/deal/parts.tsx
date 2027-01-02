@@ -157,7 +157,7 @@ export function Amounts({ deal, onFix }: { deal: Deal; onFix?: (index: number) =
     <View className="gap-1">
       {row("quote", "견적 금액", "", formatWon(quoteTotal(deal)))}
       {deal.added.map((a, i) => row(`a${i}`, `추가 · ${a.name}`, "", `+ ${formatWon(a.amount)}`))}
-      {deal.deducted.map((a, i) => row(`d${i}`, `차감 · ${a.name}`, "", `- ${formatWon(a.amount)}`))}
+      {deal.deducted.map((a, i) => row(`d${i}`, `빼는 금액 · ${a.name}`, "", `- ${formatWon(a.amount)}`))}
       {deal.payments.map((p, i) => {
         const label = p.deposit ? "계약금" : `입금 · ${p.method}`;
         const line = row(`p${i}`, label, monthDay(p.date), `- ${formatWon(p.amount)}`, !!onFix);

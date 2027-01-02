@@ -1,4 +1,4 @@
-import { calculateQuote, type QuoteLine, type VatMode } from '../quote/calculateQuote.ts';
+import { calculateQuote, splitVat, taxedVat, type QuoteLine, type VatMode } from '../quote/calculateQuote.ts';
 import type { BusinessInfo, EstimateForm } from '../../features/estimate/form.ts';
 import { remainingAmount, todayInSeoul } from '../receivable/receivable.ts';
 
@@ -10,8 +10,9 @@ export type PayMethod = '계좌이체' | '현금' | '카드' | '기타';
 
 export type DealLine = QuoteLine & { name: string; unit: string };
 export type Deposit = { kind: 'none' | '30' | '50' | 'all' | 'custom'; amount: number }; // amount는 직접 입력일 때만 쓴다
-/** amount는 부가세까지 넣은 금액이다. vatIncluded는 사장님이 적은 숫자에 부가세가 들어 있었는지이고, 없으면 들어 있던 것으로 본다. */
-export type Adjustment = { name: string; note: string; amount: number; vatIncluded?: boolean };
+export type AdjustmentLine = Omit<DealLine, 'name'> & { vatMode: VatMode };
+/** amount는 부가세까지 넣어 실제로 더하거나 빼는 금액이다. line이 없는 것은 금액만 적던 때의 기록이고, 그때 적은 숫자에 부가세가 들어 있었는지가 vatIncluded다(없으면 들어 있음). */
+export type Adjustment = { name: string; note: string; amount: number; line?: AdjustmentLine; vatIncluded?: boolean };
 export type Payment = { amount: number; date: string; method: PayMethod; deposit: boolean };
 
 export type Deal = {
@@ -129,7 +130,14 @@ export function quoteTotal(deal: Pick<Deal, 'lines' | 'vatMode'>): number {
 
 const sum = (items: readonly { amount: number }[]) => items.reduce((total, item) => total + item.amount, 0);
 
-// 가정, 팀 확인 필요: 추가·차감 금액은 부가세가 들어간 최종 금액으로 본다(와이어프레임 16번 계산).
+/** 추가·빼는 금액의 수량, 단가, 부가세. 부가세는 항목마다 따로 고른다(기능명세서 '청구서 보내기' 2027-01-02). */
+export function adjustmentLine(deal: Pick<Deal, 'lines' | 'vatMode'>, { amount, line, vatIncluded }: Adjustment): AdjustmentLine {
+  if (line) return line;
+  const vatMode = taxedVat(deal.lines, deal.vatMode);
+  const separate = vatMode !== 'none' && vatIncluded === false;
+  return { quantity: 1, unit: '', unitPrice: separate ? splitVat(amount, vatMode).supply : amount, vatMode: vatMode === 'none' ? 'none' : separate ? 'separate' : 'included' };
+}
+
 export function remaining(deal: Pick<Deal, 'lines' | 'vatMode' | 'added' | 'deducted' | 'payments'>): number {
   return remainingAmount({
     quoted: quoteTotal(deal),

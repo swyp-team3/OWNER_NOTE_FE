@@ -33,3 +33,13 @@ test('보내기 전에는 견적번호를 넣지 않는다', () => {
   assert.ok(!/견적번호|Q-2026/.test(paperHtml(draft, me, 'quote')));
   assert.ok(!paperName(draft, 'quote').includes('Q-2026'));
 });
+test('청구서 줄의 세액은 항목마다 고른 부가세를 따른다', () => {
+  const line = (vatMode, quantity = 1) => ({ quantity, unit: '개', unitPrice: 50_000, vatMode });
+  const add = (amount, l) => ({ name: '배선', note: '', amount, line: l });
+  const { rows, due } = paperData({ ...deal, payments: [], added: [add(50_000, line('none')), add(50_000, line('included')), add(110_000, line('separate', 2))] }, me, 'bill');
+  assert.deepEqual(rows.slice(1).map((r) => [r.unit, r.quantity, r.unitPrice, r.supply, r.vat]), [['개', 1, 50_000, 50_000, 0], ['개', 1, 45_455, 45_455, 4_545], ['개', 2, 50_000, 100_000, 10_000]]);
+  assert.equal(rows.reduce((n, r) => n + r.supply + r.vat, 0), due);
+  const free = { ...deal, vatMode: 'none', payments: [], added: [] };
+  assert.equal(paperData(free, me, 'bill').vatNote, '부가세 미적용');
+  assert.equal(paperData({ ...free, added: [add(55_000, line('separate'))] }, me, 'bill').vatNote, '부가세 포함');
+});

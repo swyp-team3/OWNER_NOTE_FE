@@ -47,7 +47,7 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
     supply: fit([formatNumber(supply)], 56),
     vat: fit([formatNumber(vat)], 46),
   };
-  const numbers = (bill ? 0 : w.unit) + w.count + w.price + w.supply + w.vat;
+  const numbers = w.unit + w.count + w.price + w.supply + w.vat;
   // 품명 칸이 좁아지면 품명을 윗줄로 올려, 세액과 총 합계가 화면 밖으로 나가지 않게 한다. 그래도 넘치는 금액만 옆으로 민다.
   const tall = box > 0 && (w.no + numbers + 90) * scale > box;
   const minWidth = tall ? numbers * scale + 2 : 0;
@@ -140,12 +140,10 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
                   </Cell>
                 </>
               )}
-              {bill ? null : (
-                <Cell w={tall ? undefined : w.unit} look="head" align="center">
-                  단위
-                </Cell>
-              )}
-              <Cell w={tall && bill ? undefined : w.count} look="head" align="center">
+              <Cell w={tall ? undefined : w.unit} look="head" align="center">
+                단위
+              </Cell>
+              <Cell w={w.count} look="head" align="center">
                 수량
               </Cell>
               <Cell w={w.price} look="head" align="center">
@@ -177,12 +175,10 @@ export function QuotePaper({ deal, business, kind = "quote", onOpenQuote }: Pape
                     <Cell>{row.name}</Cell>
                   </>
                 )}
-                {bill ? null : (
-                  <Cell w={tall ? undefined : w.unit} align="center">
-                    {row.unit}
-                  </Cell>
-                )}
-                <Cell w={tall && bill ? undefined : w.count} align="right">
+                <Cell w={tall ? undefined : w.unit} align="center">
+                  {row.unit}
+                </Cell>
+                <Cell w={w.count} align="right">
                   {row.quantity}
                 </Cell>
                 <Cell w={w.price} align="right">
