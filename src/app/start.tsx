@@ -16,7 +16,7 @@ const PAGES = [
   { label: "견적 대기", title: "보낸 견적을 놓치지 않게", text: "답을 기다리는 견적을 한곳에서 확인하세요" },
   { label: "작업 중", title: "수락되면 바로 작업으로", text: "지금 하고 있는 작업을 모아서 볼 수 있어요" },
   { label: "작업 완료", title: "끝난 일은 깔끔하게 완료", text: "마친 작업을 완료해보세요" },
-  { label: "진행 현황", title: "견적부터 완료까지 한 눈에", text: "지금 챙길 일이 몇 건인지 바로 보여요" },
+  { label: "진행 현황", title: "견적부터 완료까지 한눈에", text: "지금 챙길 일이 몇 건인지 바로 보여요" },
 ];
 const LAST = PAGES.length - 1;
 const ICONS: object[] = [
