@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, BackHandler, PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "../components/insets";
 import { Motion } from "../components/motion";
 import { Text } from "../components/text";
 import { Button } from "../components/ui";

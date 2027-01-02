@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Keyboard, KeyboardAvoidingView, Modal, Pla
 import { Icon, SHADOW } from "./icon";
 import { useScale } from "./scale";
 import { Text } from "./text";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "./insets";
 import { create } from "zustand";
 import { useApp } from "../store/useApp";
 import { Button } from "./ui";

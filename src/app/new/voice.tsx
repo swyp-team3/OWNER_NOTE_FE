@@ -7,7 +7,7 @@ import { useScale } from "../../components/scale";
 import { fontOf, Text } from "../../components/text";
 import { Sheet } from "../../components/overlay";
 import { Button, goBack, Pair, Screen } from "../../components/ui";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "../../components/insets";
 import { organize, startBlank } from "../../features/estimate/organize";
 import { useVoiceInput, type VoicePhase } from "../../features/voice/useVoiceInput";
 

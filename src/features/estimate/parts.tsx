@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "../../components/insets";
 import { SHADOW } from "../../components/icon";
 import { useScale } from "../../components/scale";
 

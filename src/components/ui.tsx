@@ -5,7 +5,7 @@ import { Art } from "./art";
 import { COLOR, Icon, SHADOW, type IconName } from "./icon";
 import { useScale } from "./scale";
 import { fontOf, Text } from "./text";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "./insets";
 import { useApp } from "../store/useApp";
 
 export type Tab = "home" | "list" | "settle" | "settings";
