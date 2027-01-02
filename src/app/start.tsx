@@ -31,7 +31,7 @@ const TILES = [
   { label: "작업 완료", count: 12, x: 295.5 },
 ];
 
-// 피그마 온보딩1~5(375×812)의 자리. 그림은 330 상자에 그리고 가운데 220만 보인다.
+// 피그마 온보딩1~5(375×812, 상태 줄 62)의 자리. 그림은 330 상자에 그리고 가운데 220만 보인다.
 const ART = { size: 330, y: 290, small: 36 / 220, smallY: 276 };
 const useNativeDriver = Platform.OS !== "web";
 const touch = Platform.OS === "web" ? ({ touchAction: "pan-y" } as object) : null;
@@ -49,8 +49,8 @@ export default function Start() {
   const now = useRef(0); // 지금 화면에 보이는 자리. 움직이는 도중에 잡아도 거기서 이어 간다
   const unit = Math.min(width / 375, 1.15);
   const step = width * 0.6; // 한 장을 넘길 때 그림이 움직이는 거리
-  const tall = Math.min((height - insets.top - insets.bottom) / 734, 1); // 짧은 폰에서는 세로 간격과 그림을 줄인다
-  const y = (value: number) => insets.top + (value - 44) * tall;
+  const tall = Math.min((height - insets.top - insets.bottom) / 716, 1); // 짧은 폰에서는 세로 간격과 그림을 줄인다
+  const y = (value: number) => insets.top + (value - 62) * tall;
 
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setStill);
@@ -111,7 +111,7 @@ export default function Start() {
         {fillSamples ? (
           <Pressable
             className="absolute left-1 z-10 min-h-[2.75rem] justify-center px-3 active:opacity-50"
-            style={{ top: insets.top + 11 }}
+            style={{ top: insets.top - 7 }}
             accessibilityRole="button"
             onPress={() => {
               fillSamples();
@@ -122,7 +122,7 @@ export default function Start() {
           </Pressable>
         ) : null}
         {page < LAST ? (
-          <Pressable className="absolute right-1 z-10 min-h-[2.75rem] justify-center px-3 active:opacity-50" style={{ top: insets.top + 11 }} accessibilityRole="button" onPress={leave}>
+          <Pressable className="absolute right-1 z-10 min-h-[2.75rem] justify-center px-3 active:opacity-50" style={{ top: insets.top - 7 }} accessibilityRole="button" onPress={leave}>
             <Text className="text-sm font-semibold text-neutral-600">건너뛰기</Text>
           </Pressable>
         ) : null}
